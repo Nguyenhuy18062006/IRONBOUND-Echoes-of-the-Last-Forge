@@ -19,7 +19,9 @@
 - [x] Build lại `:html:standalone` và `:lwjgl3:installDist` bằng Gradle đặt cache trong dự án.
 - [x] Kiểm tra render và thao tác Trại Tro Tàn trên Chrome. Xem [kiểm thử](TESTING.md).
 - [x] Đọc cấu hình thể lực và né từ manifest MVP, hiển thị thể lực trong HUD khám phá, kiểm tra các mốc né bằng smoke test.
-- [ ] Xác minh va chạm, timing và hành vi khi chơi lại đầy đủ cả ba đợt.
+- [x] Kiểm tra mô phỏng đủ ba đợt F2 gồm tấn công, nhặt vàng/bình, mở cổng, thắng, thua và chơi lại.
+- [x] Nối đòn thường, tích lực, đỡ, phản đòn và cửa sổ né của Smith với sát thương thực ở lối vào.
+- [ ] Tích hợp cấp 3/7 với hai kỹ năng Smith, sau đó mở rộng các lớp và họ vũ khí.
 - [ ] Chọn định dạng Tiled và thử map layer trên GWT/LWJGL3.
 - [ ] Hoàn thiện các tương tác Trại Tro Tàn gồm lò rèn, thương nhân, kho và hội thoại NPC.
 - [ ] Xây Chương I theo sơ đồ phòng, đặt bẫy, kho báu, boss và lối bí mật.

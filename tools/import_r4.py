@@ -110,10 +110,12 @@ def audit():
 def stage_scene():
     mvp = read_json(CHAPTERS[0])
     scenes = [scene for scene in mvp["scenes"] if scene["id"] in ("camp", "dungeon_entry")]
-    asset_ids = {"hero.idle", "hero.run", "hero.dodge"}
+    asset_ids = {"hero.idle", "hero.run", "hero.dodge", "hero.attack", "hero.guard_parry_heavy",
+                 "hero.hurt_defeat", "vfx.combat"}
     for scene in scenes:
         asset_ids.add(scene["background"])
         asset_ids.update(prop["asset"] for prop in scene["props"])
+        asset_ids.update(spawn["asset"] for spawn in scene["enemySpawns"])
 
     output = RUNTIME / "exploration"
     output.mkdir(parents=True, exist_ok=True)
@@ -130,10 +132,22 @@ def stage_scene():
         record["path"] = target.relative_to(RUNTIME).as_posix()
         assets[asset_id] = record
     progression = read_json(SOURCE / "IRONBOUND_Item_Progression_Manifest.json")
+    smith = next(hero for hero in progression["heroRoster"]["heroDefinitions"] if hero["id"] == "hero.smith")
+    stats = dict(progression["player"]["baseStats"])
+    items = {item["id"]: item for item in progression["items"]}
+    for equipped in progression["player"]["startingEquipped"].values():
+        for stat, value in items[equipped].get("stats", {}).items():
+            stats[stat] = stats.get(stat, 0) + value
+    combat = progression["difficultyDesign"]
+    rat = next(enemy for enemy in combat["enemyProfiles"] if enemy["enemyAssetId"] == "enemy.rat")
     mission = next(m for m in progression["missionSystem"]["missionCatalog"] if m["sceneId"] == "camp")
     audio = read_json(SOURCE / "audio/Audio_Manifest.json")
     audio_paths = ["audio/music/music_camp.ogg", "audio/ambience/amb_camp.ogg"]
-    for path in audio_paths:
+    sfx = {event: audio["tracks"][audio["eventBindings"][event]["track"]]
+           for event in ("combat.hit.hammer", "combat.guard", "combat.dodge", "combat.hurt", "combat.parry",
+                         "death.commit")}
+    sfx["rat.lunge"] = audio["tracks"][audio["enemyAttackBindings"]["rat.lunge"]["active"]]
+    for path in audio_paths + sorted({effect["path"] for effect in sfx.values()}):
         target = RUNTIME / path
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(SOURCE / path, target)
@@ -144,11 +158,18 @@ def stage_scene():
         "mission": mission,
         "audio": dict(zip(("music", "ambience"), audio_paths)),
         "busDefaultsDb": audio["busDefaultsDb"],
+        "sfx": {event: {key: effect[key] for key in ("path", "bus")} for event, effect in sfx.items()},
         "actions": {
             "stamina": mvp["combatTimingSuggestions"]["actionRules"]["stamina"],
             "dodge": mvp["combatTimingSuggestions"]["actionRules"]["dodge"],
             "explorationDodgeCooldownSeconds": 0.82,
+            "contactFrames": mvp["combatTimingSuggestions"]["attackContactFrame"],
+            "smithPrimary": smith["primaryAttack"],
+            "heavy": mvp["combatTimingSuggestions"]["actionRules"]["heavy"],
+            "guard": mvp["combatTimingSuggestions"]["actionRules"]["guard"],
+            "parry": mvp["combatTimingSuggestions"]["actionRules"]["parry"],
         },
+        "combat": {"smith": stats, "rat": rat},
     }
     (output / "scenes.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
@@ -187,4 +208,5 @@ if __name__ == "__main__":
         raise SystemExit(1)
     if len(sys.argv) == 2:
         stage_scene()
-        stage_font(sys.argv[1])
+        if sys.argv[1] != "--scene":
+            stage_font(sys.argv[1])

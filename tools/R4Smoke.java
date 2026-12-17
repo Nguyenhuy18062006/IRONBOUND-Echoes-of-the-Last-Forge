@@ -21,6 +21,7 @@ public final class R4Smoke extends ApplicationAdapter {
     private int phase = 0;
     private byte[] menu;
     private byte[] camp;
+    private byte[] dungeon;
     private long start;
     private String screenshot;
 
@@ -100,9 +101,28 @@ public final class R4Smoke extends ApplicationAdapter {
             case 5:
                 require(scene.room.id.equals("dungeon_entry") && scene.x == 36 && scene.y == 302, "entered dungeon");
                 require(!Arrays.equals(camp, pixels()), "dungeon rendered");
+                dungeon = pixels();
+                scene.x = 352;
+                scene.y = 295;
+                held = Input.Keys.D;
+                phase = 8;
+                break;
+            case 8:
+                if (scene.x < 353) break;
+                held = -1;
+                pressed = Input.Keys.F;
+                phase = 9;
+                break;
+            case 9:
+                if (scene.combat.rats()[0].hp == 36) break;
+                require(scene.combat.swinging() && !Arrays.equals(dungeon, pixels()), "keyboard hammer hit and rendered");
+                phase = 10;
+                break;
+            case 10:
+                if (scene.combat.swinging()) break;
                 scene.x = 30;
                 pressed = Input.Keys.E;
-                phase++;
+                phase = 6;
                 break;
             case 6:
                 require(scene.room.id.equals("camp") && scene.x == 574 && scene.y == 285, "returned to camp");
@@ -116,7 +136,7 @@ public final class R4Smoke extends ApplicationAdapter {
                 require(scene.room.id.equals("camp") && !scene.questStarted(), "quest gate stays locked after reset");
                 checkMovement(scene);
                 checkDodgeAction();
-                System.out.println("PASS: LWJGL3 render, movement, dodge, stamina, collisions, quest gate, round trip and reset");
+                System.out.println("PASS: LWJGL3 render, keyboard hammer, movement, stamina, collisions, quest gate and reset");
                 Gdx.app.exit();
                 break;
         }

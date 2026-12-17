@@ -84,6 +84,144 @@
         ]
       }
     },
+    "enemy.rat": {
+      "path": "exploration/enemy-rat.png",
+      "kind": "sprite",
+      "width": 256,
+      "height": 192,
+      "grid": {
+        "cellWidth": 64,
+        "cellHeight": 64,
+        "columns": 4,
+        "rows": 3,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        32,
+        49
+      ],
+      "nativeFacing": "left",
+      "animations": {
+        "move": {
+          "frames": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              0
+            ]
+          ],
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "frames": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              1
+            ]
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "hurt": {
+          "frames": [
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          "fps": 10,
+          "loop": false
+        },
+        "defeat": {
+          "frames": [
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              2
+            ]
+          ],
+          "fps": 5,
+          "loop": false
+        }
+      }
+    },
+    "hero.attack": {
+      "path": "exploration/hero-attack.png",
+      "kind": "sprite",
+      "width": 256,
+      "height": 64,
+      "grid": {
+        "cellWidth": 64,
+        "cellHeight": 64,
+        "columns": 4,
+        "rows": 1,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        32,
+        58
+      ],
+      "nativeFacing": "right",
+      "animations": {
+        "attack": {
+          "frames": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              0
+            ]
+          ],
+          "fps": 11,
+          "loop": false
+        }
+      }
+    },
     "hero.dodge": {
       "path": "exploration/hero-dodge.png",
       "kind": "sprite",
@@ -124,6 +262,206 @@
             ]
           ],
           "fps": 12,
+          "loop": false
+        }
+      }
+    },
+    "hero.guard_parry_heavy": {
+      "path": "exploration/hero-guard_parry_heavy.png",
+      "kind": "sprite",
+      "width": 320,
+      "height": 240,
+      "grid": {
+        "cellWidth": 80,
+        "cellHeight": 80,
+        "columns": 4,
+        "rows": 3,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        40,
+        69
+      ],
+      "nativeFacing": "right",
+      "animations": {
+        "guard_enter": {
+          "frames": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "guard_hold": {
+          "frames": [
+            [
+              1,
+              0
+            ]
+          ],
+          "fps": 1,
+          "loop": true
+        },
+        "guard_hit": {
+          "frames": [
+            [
+              2,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "fps": 10,
+          "loop": false
+        },
+        "guard_exit": {
+          "frames": [
+            [
+              3,
+              0
+            ]
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "parry_counter": {
+          "frames": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              1
+            ]
+          ],
+          "fps": 10,
+          "loop": false
+        },
+        "heavy_prepare": {
+          "frames": [
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          "fps": 6,
+          "loop": false
+        },
+        "heavy_hold": {
+          "frames": [
+            [
+              1,
+              2
+            ]
+          ],
+          "fps": 1,
+          "loop": true
+        },
+        "heavy_release": {
+          "frames": [
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              2
+            ]
+          ],
+          "fps": 7,
+          "loop": false
+        }
+      }
+    },
+    "hero.hurt_defeat": {
+      "path": "exploration/hero-hurt_defeat.png",
+      "kind": "sprite",
+      "width": 256,
+      "height": 128,
+      "grid": {
+        "cellWidth": 64,
+        "cellHeight": 64,
+        "columns": 4,
+        "rows": 2,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        32,
+        58
+      ],
+      "nativeFacing": "right",
+      "animations": {
+        "hurt": {
+          "frames": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              0
+            ]
+          ],
+          "fps": 10,
+          "loop": false
+        },
+        "defeat": {
+          "frames": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              1
+            ]
+          ],
+          "fps": 6,
           "loop": false
         }
       }
@@ -394,6 +732,93 @@
         34,
         56
       ]
+    },
+    "vfx.combat": {
+      "path": "exploration/vfx-combat.png",
+      "kind": "effect",
+      "width": 256,
+      "height": 192,
+      "grid": {
+        "cellWidth": 64,
+        "cellHeight": 64,
+        "columns": 4,
+        "rows": 3,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        32,
+        50
+      ],
+      "animations": {
+        "hammer_impact": {
+          "frames": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              0
+            ]
+          ],
+          "fps": 12,
+          "loop": false
+        },
+        "dodge_dust": {
+          "frames": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              1
+            ]
+          ],
+          "fps": 12,
+          "loop": false
+        },
+        "steam_burst": {
+          "frames": [
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              2
+            ]
+          ],
+          "fps": 9,
+          "loop": false
+        }
+      }
     }
   },
   "scenes": [
@@ -702,6 +1127,36 @@
     "telegraph": -4,
     "ui": -12
   },
+  "sfx": {
+    "combat.hit.hammer": {
+      "path": "audio/sfx/hammer_impact.wav",
+      "bus": "sfx"
+    },
+    "combat.guard": {
+      "path": "audio/sfx/guard.wav",
+      "bus": "sfx"
+    },
+    "combat.dodge": {
+      "path": "audio/sfx/dodge.wav",
+      "bus": "sfx"
+    },
+    "combat.hurt": {
+      "path": "audio/sfx/hurt.wav",
+      "bus": "sfx"
+    },
+    "combat.parry": {
+      "path": "audio/sfx/parry.wav",
+      "bus": "sfx"
+    },
+    "death.commit": {
+      "path": "audio/sfx/defeat.wav",
+      "bus": "sfx"
+    },
+    "rat.lunge": {
+      "path": "audio/sfx/dodge.wav",
+      "bus": "sfx"
+    }
+  },
   "actions": {
     "stamina": {
       "max": 100,
@@ -714,6 +1169,91 @@
       "invulnerabilityMs": 160,
       "startsAtMs": 40
     },
-    "explorationDodgeCooldownSeconds": 0.82
+    "explorationDodgeCooldownSeconds": 0.82,
+    "contactFrames": {
+      "hero.attack": 2,
+      "enemy.rat": 2,
+      "enemy.clockwork_guard": 2,
+      "enemy.jailer": 2
+    },
+    "smithPrimary": {
+      "rangePx": 43,
+      "cooldownMs": 480,
+      "attackMultiplier": 1.0,
+      "maxTargets": 3,
+      "staminaCost": 0
+    },
+    "heavy": {
+      "prepare": "heavy_prepare",
+      "hold": "heavy_hold",
+      "release": "heavy_release",
+      "minChargeMs": 300,
+      "maxChargeMs": 1100,
+      "staminaCost": 28,
+      "damageMultiplierRange": [
+        1.4,
+        2.1
+      ],
+      "contactFrameIndex": 1,
+      "effect": "vfx.combat/hammer_impact"
+    },
+    "guard": {
+      "enter": "guard_enter",
+      "hold": "guard_hold",
+      "onHit": "guard_hit",
+      "exit": "guard_exit",
+      "frontOnly": true,
+      "damageMitigationRatio": 0.7,
+      "staminaCostPerBlockedHit": 16,
+      "breakWhenNoStamina": true
+    },
+    "parry": {
+      "windowMsFromGuardInput": 140,
+      "successStaggerMs": 650,
+      "staminaCost": 12,
+      "animation": "parry_counter",
+      "contactFrameIndex": 2,
+      "counterRequiresSuccessfulParry": true
+    }
+  },
+  "combat": {
+    "smith": {
+      "maxHp": 110,
+      "attack": 16,
+      "defense": 8,
+      "maxEmber": 60,
+      "maxStamina": 100,
+      "critChancePct": 5,
+      "critDamageMultiplier": 1.5,
+      "thermalResistPct": 0,
+      "cooldownReductionPct": 0,
+      "moveSpeedPct": 5
+    },
+    "rat": {
+      "enemyAssetId": "enemy.rat",
+      "maxHp": 36,
+      "defense": 0,
+      "moveSpeedPxPerSec": 82,
+      "roleVi": "Quấy rối",
+      "attacks": [
+        {
+          "id": "rat.lunge",
+          "nameVi": "Lao cắn",
+          "rawDamage": 10,
+          "telegraphMs": 400,
+          "recoveryMs": 450,
+          "hitZone": {
+            "shape": "lane",
+            "lengthPx": 42,
+            "widthPx": 20,
+            "origin": "attacker_foot"
+          },
+          "guardRule": "blockable",
+          "damageType": "physical",
+          "assetAnimation": "attack"
+        }
+      ],
+      "counterplayVi": "Né ngang, sử dụng tầm đánh rộng; không lao đồng loạt."
+    }
   }
 }

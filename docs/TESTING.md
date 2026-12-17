@@ -14,14 +14,15 @@ Cả hai tác vụ đã build thành công với Gradle 9.4.1, JDK 26.0.1 và ca
 $out = (New-Item -ItemType Directory -Force build/r4-check/classes).FullName
 $tmp = (New-Item -ItemType Directory -Force build/r4-check/tmp).FullName
 $lib = (Resolve-Path frontend/lwjgl3/build/install/lwjgl3/lib).Path
-javac -encoding UTF-8 --release 8 -cp "$lib/*" -d $out tools/R4Smoke.java
+javac -encoding UTF-8 --release 8 -cp "$lib/*" -d $out tools/R4Smoke.java tools/CombatSmoke.java
+java -cp "$lib/*;$out" gearsmith.game.CombatSmoke
 java --enable-native-access=ALL-UNNAMED "-Djava.io.tmpdir=$tmp" "-Dorg.lwjgl.system.SharedLibraryExtractPath=$tmp" -cp "$lib/*;$out" R4Smoke
 ```
 
 ## Render
 
 - Desktop đã qua smoke test cửa sổ LWJGL3 ẩn ở 640×360. Test lấy pixel ở menu, Trại Tro Tàn và lối vào Hầm ngục để xác nhận khung hình đổi theo cảnh và theo chuyển động.
-- Chrome đã chạy bản standalone qua WebGL. Smoke test dùng input bàn phím, chụp các trạng thái menu, trại, nhận nhiệm vụ, cổng, lối vào và quay lại trại. Đối chiếu điểm ảnh với backdrop tương ứng và kiểm tra chữ tiếng Việt trên ảnh chụp.
+- Chrome đã chạy bản standalone qua WebGL. Smoke test dùng input bàn phím, chụp các trạng thái menu, trại, nhận nhiệm vụ, cổng, lối vào và quay lại trại. Lượt combat xác nhận chuột, vùng báo chiêu, hiệu ứng búa và HP giảm khi trúng đòn.
 - Nghiệm thu âm thanh bằng tai trên cả hai nền tảng. Kiểm tra nhạc và ambience bắt đầu sau khi vào trại, dừng khi xuống hầm và phát lại khi quay về.
 
 ## Chơi
@@ -33,6 +34,8 @@ java --enable-native-access=ALL-UNNAMED "-Djava.io.tmpdir=$tmp" "-Dorg.lwjgl.sys
 5. Nhấn Esc rồi Enter. Xác nhận bắt đầu lại và cổng khóa tới khi nhận nhiệm vụ.
 6. Về menu và nhấn F2. Chơi cả ba đợt của phòng thử, kiểm tra vàng, bình, cổng thoát và chơi lại.
 
-Smoke test desktop đã xác minh di chuyển qua input mô phỏng, chuẩn hóa đường chéo, né, biên, footprint, nhận nhiệm vụ, khóa cổng sau reset và đi về qua hai cảnh. Chrome đã chơi qua luồng nhận nhiệm vụ, vào hầm và trở về trại. Kiểm thử đủ ba đợt chiến đấu và nghe mix vẫn đang chờ.
+Smoke test desktop xác minh di chuyển, né, đòn F trúng chuột qua input mô phỏng, biên, footprint, nhận nhiệm vụ, khóa cổng sau reset và đi về qua hai cảnh. Chrome đã chơi qua luồng nhận nhiệm vụ, vào hầm và trở về trại. Ca mô phỏng F2 dùng vị trí ban đầu có kiểm soát cho từng đợt, sau đó chạy vòng lặp thật để kiểm tra đòn trúng, phát vàng/bình một lần, mở cổng sau đợt ba, thắng, chơi lại và thua khi đứng yên. Lượt chơi tay trọn phòng F2 và nghe mix vẫn chờ nghiệm thu.
 
-Ca kiểm thử né của Smith xác nhận chi phí 20 thể lực, độ trễ hồi 450 ms, hồi 20/giây tới giới hạn và từ chối né khi thiếu thể lực hoặc còn cooldown. Chrome cũng xác nhận thanh thể lực còn khoảng 80% sau một lần né. Kiểm thử trạng thái miễn nhiễm xác nhận mốc từ 40 đến trước 200 ms theo đồng hồ mô phỏng. Giai đoạn hiện tại kiểm tra trạng thái đó độc lập với sát thương.
+Ca kiểm thử né của Smith xác nhận chi phí 20 thể lực, độ trễ hồi 450 ms, hồi 20/giây tới giới hạn và từ chối né khi thiếu thể lực hoặc còn cooldown. Ca combat đối chiếu đòn một lần tại mốc tiếp xúc, giới hạn ba mục tiêu, vật cản, hủy tích lực sớm, tích lực tối đa, đỡ trước mặt/sau lưng, vỡ thế đỡ khi thiếu thể lực, parry và phản đòn. Chuột đánh trượt trong cửa sổ miễn nhiễm 40–200 ms theo đồng hồ mô phỏng và gây sát thương trở lại sau đó.
+
+JDK 26.0.1 phát cảnh báo API native của Gradle, phản xạ của GWT và JNI/deprecation của LWJGL3. GWT cũng từ chối `clone()` trên mảng đối tượng ở đường vẽ, đã thay bằng `System.arraycopy` và kiểm tra lại bằng build web. Các phiên bản công nghệ vẫn giữ nguyên.

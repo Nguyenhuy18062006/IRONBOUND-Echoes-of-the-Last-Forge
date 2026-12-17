@@ -25,11 +25,16 @@ public final class DodgeAction {
     }
 
     public boolean tryStart() {
-        if (active() || cooldownRemaining > 0 || stamina < cost) return false;
-        stamina -= cost;
-        regenRemaining = regenDelay;
+        if (active() || cooldownRemaining > 0 || !spend(cost)) return false;
         remaining = duration;
         cooldownRemaining = cooldown;
+        return true;
+    }
+
+    boolean spend(float amount) {
+        if (stamina < amount) return false;
+        stamina -= amount;
+        if (amount > 0) regenRemaining = regenDelay;
         return true;
     }
 

@@ -15,6 +15,8 @@ Hai đường chơi dùng bước mô phỏng 120 Hz. `Exploration` chỉ phụ 
 
 `DodgeAction` giữ thể lực, độ trễ hồi, cooldown và cửa sổ miễn nhiễm. `ExplorationView` đọc các trị số MVP từ JSON đã xuất và chọn frame né theo cùng bộ đếm thời gian. Thời lượng hoạt ảnh lấy từ bốn frame Smith, cự ly né gần với bản khám phá trước.
 
+`DungeonEncounter` xử lý mẫu đòn búa, tích lực, đỡ/phản đòn, HP và AI chuột ở lối vào. Mô phỏng dùng vùng đánh theo hướng và đường cắn hình dải. Sprite, marker báo chiêu và âm thanh đọc các mốc hoặc kết quả từ mô phỏng. Thông số trang bị khởi đầu của Smith và thông số chuột lấy từ manifest tiến trình. Đòn tích lực và phản đòn hiện dùng tầm đánh của búa đang trang bị, phản đòn dùng hệ số đòn thường.
+
 ## Bản đồ
 
 Trại và khu đi thử lối vào dùng JSON xuất từ manifest MVP. `tools/import_r4.py` giữ lưới, tọa độ chân, các ô sprite, vùng đi lại, footprint và điều kiện chuyển cảnh. Hệ tọa độ gốc trên trái, chân của nhân vật và đạo cụ dùng để sắp thứ tự vẽ. Render dùng khung 640×360, anchor theo dữ liệu và lọc nearest-neighbor. Có thể bổ sung bộ xuất từ Tiled khi cần chỉnh layer bằng trình biên tập.

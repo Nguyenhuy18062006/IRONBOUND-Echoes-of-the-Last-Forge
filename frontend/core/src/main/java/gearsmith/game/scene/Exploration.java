@@ -1,6 +1,7 @@
 package gearsmith.game.scene;
 
 import gearsmith.game.combat.DodgeAction;
+import gearsmith.game.combat.DungeonEncounter;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -19,12 +20,14 @@ public final class Exploration {
     public int facing;
     public boolean moving;
     public final DodgeAction dodge;
+    public final DungeonEncounter combat;
     private float aimX, aimY;
 
-    public Exploration(Map<String, Room> rooms, String starterFlag, DodgeAction dodge) {
+    public Exploration(Map<String, Room> rooms, String starterFlag, DodgeAction dodge, DungeonEncounter combat) {
         this.rooms = rooms;
         this.starterFlag = starterFlag;
         this.dodge = dodge;
+        this.combat = combat;
         reset();
     }
 
@@ -34,11 +37,13 @@ public final class Exploration {
         aimX = 1;
         aimY = 0;
         dodge.reset();
+        combat.reset();
         Room camp = rooms.get("camp");
         enter(camp, camp.spawnX, camp.spawnY);
     }
 
     private void enter(Room destination, float spawnX, float spawnY) {
+        if ("camp".equals(destination.id)) combat.leaveRoom();
         room = destination;
         x = spawnX;
         y = spawnY;
@@ -46,21 +51,38 @@ public final class Exploration {
     }
 
     public void step(float dt, float dx, float dy, boolean dodgePressed) {
+        step(dt, dx, dy, dodgePressed, false, false, false, false);
+    }
+
+    public void step(float dt, float dx, float dy, boolean dodgePressed, boolean attackPressed,
+                     boolean chargePressed, boolean chargeHeld, boolean guardHeld) {
+        if (combat.health() == 0) return;
+        boolean inDungeon = inDungeon();
         float length = (float) Math.sqrt(dx * dx + dy * dy);
-        if (!dodge.active() && length > 0) {
+        if (!dodge.active() && !combat.actionLocked() && length > 0) {
             aimX = dx / length;
             aimY = dy / length;
             if (dx != 0) facing = dx < 0 ? -1 : 1;
         }
-        if (dodgePressed) dodge.tryStart();
+        if (dodgePressed && !combat.actionLocked()) dodge.tryStart();
+        if (inDungeon) {
+            combat.handleInput(dt, aimX, aimY, attackPressed, chargePressed, chargeHeld, guardHeld, dodge);
+        }
         float oldX = x, oldY = y;
         float time = dodge.advance(dt);
         if (time > 0) {
             move(aimX * DODGE_SPEED * time, aimY * DODGE_SPEED * time);
-        } else if (length > 0) {
+        } else if (length > 0 && !combat.actionLocked() && !combat.guarding()) {
             move(aimX * SPEED * dt, aimY * SPEED * dt);
         }
         moving = x != oldX || y != oldY;
+        if (inDungeon) combat.step(dt, x, y, dodge, this::canOccupy);
+    }
+
+    public boolean inDungeon() { return "dungeon_entry".equals(room.id); }
+
+    private boolean canOccupy(float footX, float footY) {
+        return room.walkable.contains(footX, footY) && !blocked(footX, footY);
     }
 
     private void move(float dx, float dy) {
@@ -103,7 +125,7 @@ public final class Exploration {
     }
 
     public void interact() {
-        if (dodge.active()) return;
+        if (combat.health() == 0 || dodge.active() || combat.actionLocked()) return;
         if (nearbyBlacksmith() != null) {
             flags.add(starterFlag);
             return;

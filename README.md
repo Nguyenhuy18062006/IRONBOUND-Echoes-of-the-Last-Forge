@@ -10,6 +10,7 @@ After the Night of Fallen Embers, a smith with no memory wakes among the wreckag
 
 - Explore Ashen Camp and the dungeon entrance as the Smith Engineer. Speak with the master blacksmith to take the first quest and unlock the gate.
 - Move along two axes, dodge using stamina, and navigate around props and obstacles. The exploration interface uses Vietnamese text.
+- Fight the cellar rats at the dungeon entrance. Smith can swing, charge a heavy strike, guard, parry and follow up with a counter.
 - Press **F2** from the main menu to play the separate combat test room. It has hammer attacks, enemy telegraphs, three waves, loot and an exit gate.
 
 The campaign is in development. The roadmap covers four playable heroes, six weapon families, five chapters, RPG progression, forging, and checkpoints.
@@ -64,7 +65,9 @@ Open [localhost:8091](http://localhost:8091).
 | E | Speak with the master blacksmith or pass through a gate |
 | Space | Dodge |
 | F2 | Open the combat test room from the main menu |
-| Left click / F | Attack in the combat test room |
+| Left click / F | Attack in the dungeon entrance or combat test room. After a parry, use F to counter |
+| Hold and release R / right mouse | Charge and release a heavy strike in the dungeon entrance |
+| Shift | Guard in the dungeon entrance. Time the start of a guard to parry |
 | Esc | Return to the main menu |
 
 ## Development status
