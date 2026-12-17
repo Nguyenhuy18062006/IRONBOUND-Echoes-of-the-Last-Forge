@@ -11,8 +11,8 @@ public final class DungeonEncounter {
     private final Parry parry;
     private final Lunge lunge;
     private final Rat[] rats;
-    private final int maxHealth, defense;
-    private int health;
+    private final int baseMaxHealth, baseDefense;
+    private int health, maxHealth, defense, attack;
     private float hurtRemaining, hammerRemaining, hammerCooldown, hammerX, hammerY;
     private float chargeTime, swingDuration, swingContact, swingMultiplier, guardElapsed, guardHitRemaining;
     private float counterRemaining;
@@ -26,8 +26,8 @@ public final class DungeonEncounter {
         this.guard = guard;
         this.parry = parry;
         this.lunge = lunge;
-        this.maxHealth = maxHealth;
-        this.defense = defense;
+        this.baseMaxHealth = maxHealth;
+        this.baseDefense = defense;
         rats = new Rat[spawns.length];
         for (int i = 0; i < spawns.length; i++) {
             rats[i] = new Rat(spawns[i][0], spawns[i][1], lunge.health);
@@ -36,7 +36,9 @@ public final class DungeonEncounter {
     }
 
     public void reset() {
-        health = maxHealth;
+        health = maxHealth = baseMaxHealth;
+        defense = baseDefense;
+        attack = hammer.attack;
         hurtRemaining = hammerRemaining = hammerCooldown = guardHitRemaining = guardElapsed = chargeTime = 0;
         swingDuration = swingContact = swingMultiplier = 0;
         counterRemaining = 0;
@@ -48,6 +50,14 @@ public final class DungeonEncounter {
             rat.facing = -1;
             rat.windup = rat.recovery = rat.stagger = rat.hurt = rat.defeat = 0;
         }
+    }
+
+    public void applyLevelBonuses(int hpBonus, int attackBonus, int defenseBonus) {
+        int cap = baseMaxHealth + hpBonus;
+        if (health > 0) health = Math.min(cap, health + Math.max(0, cap - maxHealth));
+        maxHealth = cap;
+        attack = hammer.attack + attackBonus;
+        defense = baseDefense + defenseBonus;
     }
 
     public void leaveRoom() {
@@ -200,7 +210,7 @@ public final class DungeonEncounter {
             if (dx * hammerX + dy * hammerY < 0 || length(dx, dy) > hammer.range
                 || !clearLine(x, y, rat.x, rat.y, walkable)) continue;
             float critical = Math.random() < hammer.critChance ? hammer.critMultiplier : 1;
-            rat.hp = Math.max(0, rat.hp - damage(hammer.attack, swingMultiplier * critical, lunge.defense));
+            rat.hp = Math.max(0, rat.hp - damage(attack, swingMultiplier * critical, lunge.defense));
             hammerHit = true;
             rat.hurt = HURT_IMMUNITY;
             if (rat.hp == 0) rat.windup = 0;

@@ -2,6 +2,7 @@ package gearsmith.game;
 
 import gearsmith.game.combat.DodgeAction;
 import gearsmith.game.combat.DungeonEncounter;
+import gearsmith.game.progression.LevelProgression;
 
 /** Phát lại các tình huống combat ở bước mô phỏng 120 Hz. */
 public final class CombatSmoke {
@@ -12,8 +13,9 @@ public final class CombatSmoke {
         checkHammer();
         checkCharge();
         checkDefense();
+        checkProgression();
         checkCellar();
-        System.out.println("PASS: Smith hammer, charge, guard, dodge, hit gates, and all F2 waves");
+        System.out.println("PASS: Smith combat, EXP and level bonuses, and all F2 waves");
     }
 
     private static DungeonEncounter encounter(float... spawnXs) {
@@ -29,6 +31,38 @@ public final class CombatSmoke {
 
     private static DodgeAction dodge() {
         return new DodgeAction(100, 20, .45f, 20, 4 / 12f, .82f, .04f, .16f);
+    }
+
+    private static void checkProgression() {
+        LevelProgression progress = new LevelProgression(new LevelProgression.Level[] {
+            new LevelProgression.Level(1, 0, 0, 0, 0, 0),
+            new LevelProgression.Level(2, 80, 6, 3, 0, 0),
+            new LevelProgression.Level(3, 195, 12, 6, 1, 0),
+            new LevelProgression.Level(20, 7505, 114, 57, 9, 6)
+        });
+        require(progress.awardOnce("rat:a", 18), "first rat pays EXP");
+        require(!progress.awardOnce("rat:a", 18) && progress.experience() == 18, "same spawn only pays once");
+        progress.awardOnce("test:first-objective", 62);
+        require(progress.current().number == 2 && progress.nextThreshold() == 195, "cumulative threshold at level 2");
+        progress.awardOnce("test:second-objective", 115);
+        require(progress.current().number == 3 && progress.current().hpBonus == 12, "level bonuses are cumulative");
+        DungeonEncounter room = encounter(28);
+        DodgeAction dodge = dodge();
+        frames(room, dodge, 51, false, false, false, 1, FLOOR);
+        room.applyLevelBonuses(12, 1, 0);
+        room.applyLevelBonuses(12, 1, 0);
+        require(room.maxHealth() == 122 && room.health() == 113, "level adds only the new HP capacity once");
+        require(dodge.tryStart(), "spent twenty stamina");
+        dodge.applyLevelBonus(6);
+        require(Math.abs(dodge.staminaFraction() - 86f / 106) < .001f, "level adds only new stamina capacity");
+        frames(room, dodge, 42, false, false, false, 1, FLOOR);
+        frames(room, dodge, 25, true, false, false, 1, FLOOR);
+        require(room.rats()[0].hp == 19, "level attack applied once to committed hit");
+        progress.awardOnce("test:cap", Integer.MAX_VALUE);
+        require(progress.atCap() && progress.experience() == 7505, "EXP clamps at level cap");
+        progress.reset();
+        require(progress.current().number == 1 && progress.experience() == 0 && progress.awardOnce("rat:a", 18),
+            "new session clears EXP and one-time claim IDs");
     }
 
     private static void checkHammer() {

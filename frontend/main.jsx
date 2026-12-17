@@ -60,18 +60,18 @@ function App() {
 
   return (
     <main>
-      <header><h1>IRONBOUND</h1><p>Echoes of the Last Forge</p></header>
-      <div id="game" data-report-runs="true" aria-label="Hầm ngục bị lãng quên">
+      <header><h1>IRONBOUND</h1><p>Developer Mode</p></header>
+      <div id="game" data-developer-mode="true" data-report-runs="true" aria-label="Môi trường kiểm thử IRONBOUND">
         {gameError && <p role="alert">Không tải được game. Hãy tải lại trang.</p>}
       </div>
       <footer aria-label="Điều khiển">
         <span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> Di chuyển</span>
         <span><kbd>Chuột trái</kbd> / <kbd>F</kbd> Vung búa</span>
         <span><kbd>Space</kbd> Lăn né</span>
-        <span><kbd>Enter</kbd> Bắt đầu / chơi lại</span>
+        <span><kbd>F2</kbd> Phòng thử chiến đấu</span>
       </footer>
       <section aria-labelledby="results">
-        <h2 id="results">Kết quả Hầm ngục bị lãng quên</h2>
+        <h2 id="results">Kết quả phòng thử nghiệm</h2>
         <p role="status">{saveStatus}</p>
         {retry && <button onClick={() => save(retry)}>Thử lưu lại</button>}
         {board && <p>{board}</p>}

@@ -2,13 +2,13 @@ package gearsmith.game.combat;
 
 /** Stamina và thời gian né dùng chung giữa mô phỏng và hiển thị. */
 public final class DodgeAction {
-    private final float maxStamina, regenPerSecond, regenDelay, cost;
+    private final float baseMaxStamina, regenPerSecond, regenDelay, cost;
     private final float duration, cooldown, immunityStart, immunityEnd;
-    private float stamina, regenRemaining, cooldownRemaining, remaining;
+    private float maxStamina, stamina, regenRemaining, cooldownRemaining, remaining;
 
     public DodgeAction(float maxStamina, float regenPerSecond, float regenDelay, float cost,
                        float duration, float cooldown, float immunityStart, float immunityDuration) {
-        this.maxStamina = maxStamina;
+        this.baseMaxStamina = maxStamina;
         this.regenPerSecond = regenPerSecond;
         this.regenDelay = regenDelay;
         this.cost = cost;
@@ -20,8 +20,14 @@ public final class DodgeAction {
     }
 
     public void reset() {
-        stamina = maxStamina;
+        stamina = maxStamina = baseMaxStamina;
         regenRemaining = cooldownRemaining = remaining = 0;
+    }
+
+    public void applyLevelBonus(int bonus) {
+        float cap = baseMaxStamina + bonus;
+        stamina = Math.min(cap, stamina + Math.max(0, cap - maxStamina));
+        maxStamina = cap;
     }
 
     public boolean tryStart() {

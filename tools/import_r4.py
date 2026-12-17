@@ -11,7 +11,7 @@ from collections import Counter
 from pathlib import Path
 from xml.etree import ElementTree
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 
 PROJECT = Path(__file__).resolve().parents[1]
@@ -19,6 +19,10 @@ SOURCE = PROJECT / "frontend/art-source/release-r4/IRONBOUND - Echoes of the Las
 RUNTIME = PROJECT / "frontend/assets"
 CHAPTERS = [SOURCE / "IRONBOUND_MVP_Asset_Manifest.json"]
 CHAPTERS += [SOURCE / f"IRONBOUND_Ch{chapter}_Asset_Manifest.json" for chapter in range(2, 6)]
+CINEMATIC = SOURCE / "IRONBOUND_Cinematic_Manifest.json"
+PROGRESSION = SOURCE / "IRONBOUND_Item_Progression_Manifest.json"
+CANONICAL_ORDER = [path.name for path in (*CHAPTERS, CINEMATIC, PROGRESSION)]
+DESIGN_REVISION = "2.4.0-r4-runtime-art-audio"
 
 
 def read_json(path):
@@ -89,7 +93,12 @@ def audit():
                 if exit["target"] not in scene_ids:
                     issues.add(f"{scene['id']}: thiếu đích chuyển cảnh {exit['target']}")
 
-    progression = read_json(SOURCE / "IRONBOUND_Item_Progression_Manifest.json")
+    progression = read_json(PROGRESSION)
+    index = read_json(SOURCE / "IRONBOUND_Asset_Index.json")
+    if index["extendedLoadOrder"] != CANONICAL_ORDER or progression["canonicalManifestOrder"] != CANONICAL_ORDER:
+        issues.add("Thứ tự manifest lệch khỏi chuỗi MVP, chương II–V, cinematic và gameplay.")
+    if progression["designRevision"] != DESIGN_REVISION:
+        issues.add(f"Phiên bản gameplay khác {DESIGN_REVISION}.")
     missions = progression["missionSystem"]
     for mission in missions["missionCatalog"]:
         if mission["sceneId"] not in scene_ids:
@@ -119,6 +128,9 @@ def stage_scene():
 
     output = RUNTIME / "exploration"
     output.mkdir(parents=True, exist_ok=True)
+    menu = SOURCE / "7. UI & HUD Design System/IRONBOUND_Dark_Forge_Menu_Background.png"
+    with Image.open(menu) as image:
+        ImageOps.fit(image.convert("RGB"), (960, 540), Image.Resampling.LANCZOS).save(output / "main-menu.png")
     assets = {}
     for asset_id in sorted(asset_ids):
         record = dict(mvp["assets"][asset_id])
@@ -131,7 +143,7 @@ def stage_scene():
         shutil.copyfile(source, target)
         record["path"] = target.relative_to(RUNTIME).as_posix()
         assets[asset_id] = record
-    progression = read_json(SOURCE / "IRONBOUND_Item_Progression_Manifest.json")
+    progression = read_json(PROGRESSION)
     smith = next(hero for hero in progression["heroRoster"]["heroDefinitions"] if hero["id"] == "hero.smith")
     stats = dict(progression["player"]["baseStats"])
     items = {item["id"]: item for item in progression["items"]}
@@ -140,6 +152,12 @@ def stage_scene():
             stats[stat] = stats.get(stat, 0) + value
     combat = progression["difficultyDesign"]
     rat = next(enemy for enemy in combat["enemyProfiles"] if enemy["enemyAssetId"] == "enemy.rat")
+    levels = progression["levelProgression"]
+    rat_xp = next(reward["xp"] for reward in levels["enemyXp"] if reward["enemyAssetId"] == "enemy.rat")
+    for scene in scenes:
+        for spawn in scene["enemySpawns"]:
+            foot_x, foot_y = spawn["foot"]
+            spawn["id"] = f"{scene['id']}/{spawn['asset']}/{foot_x},{foot_y}"
     mission = next(m for m in progression["missionSystem"]["missionCatalog"] if m["sceneId"] == "camp")
     audio = read_json(SOURCE / "audio/Audio_Manifest.json")
     audio_paths = ["audio/music/music_camp.ogg", "audio/ambience/amb_camp.ogg"]
@@ -152,6 +170,8 @@ def stage_scene():
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(SOURCE / path, target)
     data = {
+        "designRevision": progression["designRevision"],
+        "manifestOrder": CANONICAL_ORDER,
         "render": mvp["render"],
         "assets": assets,
         "scenes": scenes,
@@ -170,6 +190,7 @@ def stage_scene():
             "parry": mvp["combatTimingSuggestions"]["actionRules"]["parry"],
         },
         "combat": {"smith": stats, "rat": rat},
+        "progression": {"levels": levels["tables"], "ratXp": rat_xp},
     }
     (output / "scenes.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 

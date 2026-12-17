@@ -4,7 +4,7 @@ Dự án dùng một Gradle Wrapper và tái sử dụng workspace hiện tại.
 
 | Phần | Trách nhiệm |
 | --- | --- |
-| `frontend/core` | `Exploration` quản lý tọa độ, va chạm, điều kiện mở lối và nhiệm vụ mở đầu. `ExplorationView` đọc JSON sang dữ liệu cảnh, nhận input và nối trạng thái với LibGDX. `CellarRun` quản lý luật phòng thử combat. `GearsmithGame` điều phối hai đường chơi và sự kiện kết thúc phòng thử. |
+| `frontend/core` | `GearsmithGame` điều phối menu và chiến dịch. `Exploration` quản lý tọa độ, va chạm và nhiệm vụ, còn `ExplorationView` nối JSON, input, hiển thị và âm thanh với libGDX. `DeveloperRoom` chứa trình bày phòng thử có mô phỏng `CellarRun`, chỉ khởi tạo khi Developer Mode được bật và người dùng nhấn F2. |
 | `frontend/html` | Launcher GWT, preload asset, phát hành web tĩnh tại `:html:standalone` và đóng gói bản có React tại `:html:dist`. |
 | `frontend/lwjgl3` | Launcher desktop và bản phân phối có asset trên classpath. |
 | `frontend` | Shell React/Vite thử nghiệm. Khi được bật, launcher chuyển kết quả sang shell bằng sự kiện JS ở ranh giới web. |
@@ -21,4 +21,4 @@ Hai đường chơi dùng bước mô phỏng 120 Hz. `Exploration` chỉ phụ 
 
 Trại và khu đi thử lối vào dùng JSON xuất từ manifest MVP. `tools/import_r4.py` giữ lưới, tọa độ chân, các ô sprite, vùng đi lại, footprint và điều kiện chuyển cảnh. Hệ tọa độ gốc trên trái, chân của nhân vật và đạo cụ dùng để sắp thứ tự vẽ. Render dùng khung 640×360, anchor theo dữ liệu và lọc nearest-neighbor. Có thể bổ sung bộ xuất từ Tiled khi cần chỉnh layer bằng trình biên tập.
 
-Phòng chiến đấu truy cập bằng F2 dùng cam cuộn của prototype. Hai cảnh R4 đầu tiên đều vừa khung 640×360.
+Phòng chiến đấu Developer Mode dùng cam cuộn của prototype. Hai cảnh R4 đầu tiên đều vừa khung 640×360. Xem [rà soát client](CLIENT_AUDIT.md) để đối chiếu launcher, manifest và phạm vi tài nguyên.

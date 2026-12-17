@@ -15,7 +15,8 @@ import java.lang.reflect.Proxy;
 import java.util.Arrays;
 
 public final class R4Smoke extends ApplicationAdapter {
-    private final GearsmithGame game = new GearsmithGame();
+    private final GearsmithGame game;
+    private final boolean developer;
     private int pressed = -1;
     private int held = -1;
     private int phase = 0;
@@ -25,6 +26,11 @@ public final class R4Smoke extends ApplicationAdapter {
     private long start;
     private String screenshot;
 
+    private R4Smoke(boolean developer) {
+        this.developer = developer;
+        game = new GearsmithGame(developer, null);
+    }
+
     public static void main(String[] args) {
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
         config.setInitialVisible(false);
@@ -32,8 +38,9 @@ public final class R4Smoke extends ApplicationAdapter {
         config.setForegroundFPS(120);
         config.setIdleFPS(120);
         config.setPreferencesConfig("build/r4-check/", com.badlogic.gdx.Files.FileType.Local);
-        R4Smoke smoke = new R4Smoke();
-        if (args.length > 0) smoke.screenshot = args[0];
+        boolean developer = args.length > 0 && "--developer".equals(args[0]);
+        R4Smoke smoke = new R4Smoke(developer);
+        if (args.length > 0 && !developer) smoke.screenshot = args[0];
         new Lwjgl3Application(smoke, config);
     }
 
@@ -56,12 +63,16 @@ public final class R4Smoke extends ApplicationAdapter {
         if (phase == 0) {
             game.render();
             menu = pixels();
-            pressed = Input.Keys.ENTER;
-            phase++;
+            pressed = Input.Keys.F2;
+            phase = 12;
             return;
         }
         game.render();
         pressed = -1;
+        if (phase >= 12) {
+            checkMenu();
+            return;
+        }
         Exploration scene = (Exploration) field(field(game, "exploration"), "exploration");
         switch (phase) {
             case 1:
@@ -120,24 +131,86 @@ public final class R4Smoke extends ApplicationAdapter {
                 break;
             case 10:
                 if (scene.combat.swinging()) break;
+                if (scene.combat.rats()[0].hp > 0) {
+                    pressed = Input.Keys.F;
+                    break;
+                }
+                require(scene.progression.experience() == 18 && scene.progression.current().number == 1
+                    && scene.progression.nextThreshold() == 80, "a real rat kill pays 18 EXP without unlocking level 2");
                 scene.x = 30;
                 pressed = Input.Keys.E;
                 phase = 6;
                 break;
             case 6:
                 require(scene.room.id.equals("camp") && scene.x == 574 && scene.y == 285, "returned to camp");
+                scene.y = 242;
+                pressed = Input.Keys.E;
+                phase = 11;
+                break;
+            case 11:
+                require(scene.inDungeon() && scene.combat.rats()[0].hp == 0 && scene.progression.experience() == 18,
+                    "re-entering preserves the defeated rat and does not pay again");
                 scene.reset();
                 scene.x = 574;
                 scene.y = 242;
                 pressed = Input.Keys.E;
-                phase++;
+                phase = 7;
                 break;
             case 7:
-                require(scene.room.id.equals("camp") && !scene.questStarted(), "quest gate stays locked after reset");
+                require(scene.room.id.equals("camp") && !scene.questStarted() && scene.progression.experience() == 0,
+                    "new game restores the quest gate and EXP");
                 checkMovement(scene);
                 checkDodgeAction();
                 System.out.println("PASS: LWJGL3 render, keyboard hammer, movement, stamina, collisions, quest gate and reset");
                 Gdx.app.exit();
+                break;
+        }
+    }
+
+    private void checkMenu() {
+        String screen = field(game, "screen").toString();
+        switch (phase) {
+            case 12:
+                if (developer) {
+                    require("DEVELOPER_ROOM".equals(screen) && field(game, "developerRoom") != null,
+                        "explicit Developer Mode enables F2");
+                    require(!Arrays.equals(menu, pixels()), "developer combat room rendered");
+                    System.out.println("PASS: Developer Mode F2 opens the separate combat room");
+                    Gdx.app.exit();
+                    break;
+                }
+                require("MENU".equals(screen) && field(game, "developerRoom") == null,
+                    "F2 ignored in player build and test room assets stay unloaded");
+                pressed = Input.Keys.DOWN;
+                phase++;
+                break;
+            case 13:
+                pressed = Input.Keys.ENTER;
+                phase++;
+                break;
+            case 14:
+                require("MENU".equals(screen) && field(game, "exploration") == null, "Continue disabled without saves");
+                pressed = Input.Keys.DOWN;
+                phase++;
+                break;
+            case 15:
+                pressed = Input.Keys.ENTER;
+                phase++;
+                break;
+            case 16:
+                require("SETTINGS".equals(screen), "settings opens");
+                pressed = Input.Keys.ENTER;
+                phase++;
+                break;
+            case 17:
+                require(Boolean.FALSE.equals(field(game, "audioEnabled")), "settings toggles master audio");
+                pressed = Input.Keys.ESCAPE;
+                phase++;
+                break;
+            case 18:
+                require("MENU".equals(screen), "settings closes");
+                pressed = Input.Keys.ENTER;
+                phase = 1;
                 break;
         }
     }

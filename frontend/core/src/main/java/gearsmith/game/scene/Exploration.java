@@ -2,6 +2,7 @@ package gearsmith.game.scene;
 
 import gearsmith.game.combat.DodgeAction;
 import gearsmith.game.combat.DungeonEncounter;
+import gearsmith.game.progression.LevelProgression;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -21,13 +22,20 @@ public final class Exploration {
     public boolean moving;
     public final DodgeAction dodge;
     public final DungeonEncounter combat;
+    public final LevelProgression progression;
+    private final String[] dungeonSpawnIds;
+    private final int ratExperience;
     private float aimX, aimY;
 
-    public Exploration(Map<String, Room> rooms, String starterFlag, DodgeAction dodge, DungeonEncounter combat) {
+    public Exploration(Map<String, Room> rooms, String starterFlag, DodgeAction dodge, DungeonEncounter combat,
+                       LevelProgression progression, String[] dungeonSpawnIds, int ratExperience) {
         this.rooms = rooms;
         this.starterFlag = starterFlag;
         this.dodge = dodge;
         this.combat = combat;
+        this.progression = progression;
+        this.dungeonSpawnIds = dungeonSpawnIds;
+        this.ratExperience = ratExperience;
         reset();
     }
 
@@ -38,6 +46,7 @@ public final class Exploration {
         aimY = 0;
         dodge.reset();
         combat.reset();
+        progression.reset();
         Room camp = rooms.get("camp");
         enter(camp, camp.spawnX, camp.spawnY);
     }
@@ -76,7 +85,23 @@ public final class Exploration {
             move(aimX * SPEED * dt, aimY * SPEED * dt);
         }
         moving = x != oldX || y != oldY;
-        if (inDungeon) combat.step(dt, x, y, dodge, this::canOccupy);
+        if (inDungeon) {
+            combat.step(dt, x, y, dodge, this::canOccupy);
+            if (combat.hammerHit()) rewardDefeatedRats();
+        }
+    }
+
+    private void rewardDefeatedRats() {
+        LevelProgression.Level previous = progression.current();
+        DungeonEncounter.Rat[] rats = combat.rats();
+        for (int i = 0; i < rats.length; i++) {
+            if (rats[i].hp == 0) progression.awardOnce(dungeonSpawnIds[i], ratExperience);
+        }
+        LevelProgression.Level current = progression.current();
+        if (current != previous) {
+            combat.applyLevelBonuses(current.hpBonus, current.attackBonus, current.defenseBonus);
+            dodge.applyLevelBonus(current.staminaBonus);
+        }
     }
 
     public boolean inDungeon() { return "dungeon_entry".equals(room.id); }

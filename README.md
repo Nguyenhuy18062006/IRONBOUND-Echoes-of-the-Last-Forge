@@ -11,7 +11,7 @@ After the Night of Fallen Embers, a smith with no memory wakes among the wreckag
 - Explore Ashen Camp and the dungeon entrance as the Smith Engineer. Speak with the master blacksmith to take the first quest and unlock the gate.
 - Move along two axes, dodge using stamina, and navigate around props and obstacles. The exploration interface uses Vietnamese text.
 - Fight the cellar rats at the dungeon entrance. Smith can swing, charge a heavy strike, guard, parry and follow up with a counter.
-- Press **F2** from the main menu to play the separate combat test room. It has hammer attacks, enemy telegraphs, three waves, loot and an exit gate.
+- Play from the Dark Forge main menu. New Game starts the campaign, Settings controls audio for the current session, and Exit closes the desktop client. Continue becomes available when campaign saves are implemented.
 
 The campaign is in development. The roadmap covers four playable heroes, six weapon families, five chapters, RPG progression, forging, and checkpoints.
 
@@ -44,7 +44,11 @@ Clone the repository and run commands from its root. On macOS or Linux, use `./g
 .\gradlew.bat :lwjgl3:run
 ```
 
-To build a desktop distribution, run `.\gradlew.bat :lwjgl3:installDist` and launch the script in `frontend/lwjgl3/build/install/lwjgl3/bin/`.
+To build a desktop distribution, run `.\gradlew.bat :lwjgl3:installDist` and launch `frontend\lwjgl3\build\install\lwjgl3\bin\lwjgl3.bat`.
+
+### Developer Mode
+
+Windows Desktop can opt in from the same launcher with `.\gradlew.bat :lwjgl3:run --args="--developer"` or by passing `--developer` to the installed script. Press **F2** from that menu to open the three-wave combat test room.
 
 ### Web
 
@@ -60,11 +64,11 @@ Open [localhost:8091](http://localhost:8091).
 
 | Input | Action |
 | --- | --- |
-| Enter | Explore Ashen Camp from the main menu or replay the combat room after a run |
+| Enter / left click | Activate a menu choice. Select New Game to explore Ashen Camp |
 | WASD / arrow keys | Move |
 | E | Speak with the master blacksmith or pass through a gate |
 | Space | Dodge |
-| F2 | Open the combat test room from the main menu |
+| F2 | Open the combat test room from the Developer Mode menu |
 | Left click / F | Attack in the dungeon entrance or combat test room. After a parry, use F to counter |
 | Hold and release R / right mouse | Charge and release a heavy strike in the dungeon entrance |
 | Shift | Guard in the dungeon entrance. Time the start of a guard to parry |

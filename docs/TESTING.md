@@ -17,6 +17,7 @@ $lib = (Resolve-Path frontend/lwjgl3/build/install/lwjgl3/lib).Path
 javac -encoding UTF-8 --release 8 -cp "$lib/*" -d $out tools/R4Smoke.java tools/CombatSmoke.java
 java -cp "$lib/*;$out" gearsmith.game.CombatSmoke
 java --enable-native-access=ALL-UNNAMED "-Djava.io.tmpdir=$tmp" "-Dorg.lwjgl.system.SharedLibraryExtractPath=$tmp" -cp "$lib/*;$out" R4Smoke
+java --enable-native-access=ALL-UNNAMED "-Djava.io.tmpdir=$tmp" "-Dorg.lwjgl.system.SharedLibraryExtractPath=$tmp" -cp "$lib/*;$out" R4Smoke --developer
 ```
 
 ## Render
@@ -32,7 +33,8 @@ java --enable-native-access=ALL-UNNAMED "-Djava.io.tmpdir=$tmp" "-Dorg.lwjgl.sys
 3. Gặp thợ trưởng, nhấn E rồi đi tới cổng và nhấn E. Xác nhận tới đúng tọa độ đầu Hầm ngục.
 4. Đến mép trái, nhấn E để quay về trại. Xác nhận nhiệm vụ vẫn đã nhận.
 5. Nhấn Esc rồi Enter. Xác nhận bắt đầu lại và cổng khóa tới khi nhận nhiệm vụ.
-6. Về menu và nhấn F2. Chơi cả ba đợt của phòng thử, kiểm tra vàng, bình, cổng thoát và chơi lại.
+6. Kiểm tra F2 trong menu người chơi không mở phòng thử, Continue ở trạng thái chưa khả dụng và Settings bật/tắt âm thanh. Mở Developer Mode riêng bằng `--developer`, nhấn F2 rồi chơi cả ba đợt, kiểm tra vàng, bình, cổng thoát và chơi lại.
+7. Hạ một chuột bằng phím F. Kiểm tra nhận 18 EXP, quay về trại rồi trở lại hầm và xác nhận chuột đã hạ vẫn nằm yên, EXP giữ nguyên. Tạo New Game để kiểm tra EXP trở về 0.
 
 Smoke test desktop xác minh di chuyển, né, đòn F trúng chuột qua input mô phỏng, biên, footprint, nhận nhiệm vụ, khóa cổng sau reset và đi về qua hai cảnh. Chrome đã chơi qua luồng nhận nhiệm vụ, vào hầm và trở về trại. Ca mô phỏng F2 dùng vị trí ban đầu có kiểm soát cho từng đợt, sau đó chạy vòng lặp thật để kiểm tra đòn trúng, phát vàng/bình một lần, mở cổng sau đợt ba, thắng, chơi lại và thua khi đứng yên. Lượt chơi tay trọn phòng F2 và nghe mix vẫn chờ nghiệm thu.
 

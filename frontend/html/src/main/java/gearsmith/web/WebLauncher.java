@@ -3,6 +3,7 @@ package gearsmith.web;
 import com.badlogic.gdx.ApplicationListener;
 import com.badlogic.gdx.backends.gwt.GwtApplication;
 import com.badlogic.gdx.backends.gwt.GwtApplicationConfiguration;
+import com.google.gwt.dom.client.Element;
 import com.google.gwt.user.client.ui.RootPanel;
 import gearsmith.game.GearsmithGame;
 
@@ -16,8 +17,10 @@ public final class WebLauncher extends GwtApplication {
 
     @Override
     public ApplicationListener createApplicationListener() {
-        return "true".equals(RootPanel.get("game").getElement().getAttribute("data-report-runs"))
-            ? new GearsmithGame(this::publishResult) : new GearsmithGame();
+        Element container = RootPanel.get("game").getElement();
+        boolean developer = "true".equals(container.getAttribute("data-developer-mode"));
+        boolean reportRuns = developer && "true".equals(container.getAttribute("data-report-runs"));
+        return new GearsmithGame(developer, reportRuns ? this::publishResult : null);
     }
 
     private native void publishResult(boolean won, int gold, int wave, int durationMs) /*-{

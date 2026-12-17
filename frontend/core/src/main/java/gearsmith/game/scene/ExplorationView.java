@@ -13,6 +13,7 @@ import com.badlogic.gdx.utils.JsonValue;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import gearsmith.game.combat.DodgeAction;
 import gearsmith.game.combat.DungeonEncounter;
+import gearsmith.game.progression.LevelProgression;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -39,6 +40,7 @@ public final class ExplorationView {
     private float accumulator, animationTime, sceneTime, defeatTime;
     private String lastAnimation = "";
     private boolean pendingDodge, pendingAttack, pendingCharge;
+    private boolean audioEnabled = true;
 
     public ExplorationView(Texture pixel) {
         this.pixel = pixel;
@@ -61,7 +63,12 @@ public final class ExplorationView {
         JsonValue objective = mission.get("requiredObjectives").get(0);
         questTitle = mission.getString("titleVi");
         DungeonEncounter encounter = readCombat(data.get("actions"), data.get("combat"), spawns);
-        exploration = new Exploration(rooms, objective.getString("flag"), readDodge(data.get("actions")), encounter);
+        JsonValue progress = data.get("progression");
+        String[] spawnIds = new String[spawns.size];
+        int spawnIndex = 0;
+        for (JsonValue spawn : spawns) spawnIds[spawnIndex++] = spawn.getString("id");
+        exploration = new Exploration(rooms, objective.getString("flag"), readDodge(data.get("actions")), encounter,
+            readProgression(progress.get("levels")), spawnIds, progress.getInt("ratXp"));
         DungeonEncounter.Rat[] rats = encounter.rats();
         visibleRats = new DungeonEncounter.Rat[rats.length];
         System.arraycopy(rats, 0, visibleRats, 0, rats.length);
@@ -79,6 +86,17 @@ public final class ExplorationView {
                 Gdx.app.error("ExplorationView", "Không tải được hiệu ứng âm thanh " + cue.name, error);
             }
         }
+    }
+
+    private static LevelProgression readProgression(JsonValue levels) {
+        LevelProgression.Level[] table = new LevelProgression.Level[levels.size];
+        int index = 0;
+        for (JsonValue level : levels) {
+            JsonValue bonus = level.get("bonusStats");
+            table[index++] = new LevelProgression.Level(level.getInt("level"), level.getInt("totalXpRequired"),
+                bonus.getInt("maxHp"), bonus.getInt("maxStamina"), bonus.getInt("attack"), bonus.getInt("defense"));
+        }
+        return new LevelProgression(table);
     }
 
     private DungeonEncounter readCombat(JsonValue actions, JsonValue profiles, JsonValue spawns) {
@@ -201,13 +219,18 @@ public final class ExplorationView {
         setCampAudio(false);
     }
 
+    public void setAudioEnabled(boolean enabled) {
+        audioEnabled = enabled;
+    }
+
     private void setCampAudio(boolean camp) {
+        boolean play = camp && audioEnabled;
         if (music != null) {
-            if (camp) music.play();
+            if (play) music.play();
             else music.pause();
         }
         if (ambience != null) {
-            if (camp) ambience.play();
+            if (play) ambience.play();
             else ambience.pause();
         }
     }
@@ -370,7 +393,7 @@ public final class ExplorationView {
 
     private void play(String event) {
         Sound effect = effects.get(event);
-        if (effect != null) effect.play(volumes.get(event));
+        if (audioEnabled && effect != null) effect.play(volumes.get(event));
     }
 
     private void drawHud(SpriteBatch batch) {
@@ -378,6 +401,10 @@ public final class ExplorationView {
         panel(batch, 10, height - 63, width - 20, 53);
         font.setColor(COPPER);
         font.draw(batch, exploration.room.name, 20, height - 17);
+        LevelProgression progress = exploration.progression;
+        String experience = "Lv " + progress.current().number + "  EXP " + progress.experience();
+        if (!progress.atCap()) experience += "/" + progress.nextThreshold();
+        font.draw(batch, experience, width - 355, height - 17);
         font.draw(batch, "Thể lực", width - 205, height - 17);
         batch.setColor(0.2f, 0.18f, 0.17f, 1);
         batch.draw(pixel, width - 145, height - 28, 122, 5);

@@ -21,6 +21,8 @@
 - [x] Đọc cấu hình thể lực và né từ manifest MVP, hiển thị thể lực trong HUD khám phá, kiểm tra các mốc né bằng smoke test.
 - [x] Kiểm tra mô phỏng đủ ba đợt F2 gồm tấn công, nhặt vàng/bình, mở cổng, thắng, thua và chơi lại.
 - [x] Nối đòn thường, tích lực, đỡ, phản đòn và cửa sổ né của Smith với sát thương thực ở lối vào.
+- [x] Tách F2 vào Developer Mode, thay menu thử nghiệm bằng nền Dark Forge, chỉ định một entry point Desktop.
+- [x] Nối EXP của ba chuột với bảng cấp R4 và khóa thưởng lặp trong cùng phiên.
 - [ ] Tích hợp cấp 3/7 với hai kỹ năng Smith, sau đó mở rộng các lớp và họ vũ khí.
 - [ ] Chọn định dạng Tiled và thử map layer trên GWT/LWJGL3.
 - [ ] Hoàn thiện các tương tác Trại Tro Tàn gồm lò rèn, thương nhân, kho và hội thoại NPC.
