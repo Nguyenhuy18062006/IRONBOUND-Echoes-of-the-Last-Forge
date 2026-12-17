@@ -1,0 +1,28 @@
+# Công việc
+
+## Foundation
+
+- [x] Kiểm tra module, công cụ, DOCX và tài nguyên gốc.
+- [x] So SHA-256, kích thước, mode ảnh và alpha.
+- [x] Sắp xếp asset runtime theo nhóm và giữ tư liệu gốc.
+- [x] Tạo bộ tài liệu dự án bằng tiếng Việt.
+- [x] Thêm entry point web tĩnh và đóng gói tài nguyên desktop.
+- [x] Build `:html:standalone` và `:lwjgl3:installDist` thành công bằng JDK 26.0.1.
+- [x] Chrome render bản tĩnh trên cổng 8091 và xác nhận Smith đi sang phải, đi lên qua phím D và W.
+- [x] Launcher LWJGL3 dùng asset đóng gói. Smoke test cửa sổ ẩn kiểm tra pixel nhân vật đổi vị trí sau input D và W.
+- JDK 26 phát cảnh báo phản xạ từ GWT và cảnh báo JNI từ LWJGL3 3.3.3. Hai smoke test đã chạy qua.
+
+## Sau Foundation
+
+- [x] Giải nén bộ R4 vào cây nguồn riêng, kiểm tra đường dẫn và hash có khai báo.
+- [x] Triển khai bản đồ Trại Tro Tàn và lối vào Hầm ngục từ manifest. Kiểm tra di chuyển, né, footbox, giao nhiệm vụ và chuyển cảnh bằng LWJGL3.
+- [x] Build lại `:html:standalone` và `:lwjgl3:installDist` bằng Gradle đặt cache trong dự án.
+- [x] Kiểm tra render và thao tác Trại Tro Tàn trên Chrome. Xem [kiểm thử](TESTING.md).
+- [ ] Xác minh va chạm, timing và hành vi khi chơi lại đầy đủ cả ba đợt.
+- [ ] Chọn định dạng Tiled và thử map layer trên GWT/LWJGL3.
+- [ ] Hoàn thiện các tương tác Trại Tro Tàn gồm lò rèn, thương nhân, kho và hội thoại NPC.
+- [ ] Xây Chương I theo sơ đồ phòng, đặt bẫy, kho báu, boss và lối bí mật.
+- [ ] Bổ sung animation quái, đòn đặc biệt và các phím tương tác, túi đồ, bản đồ, nhật ký, tạm dừng theo giai đoạn.
+- [ ] Chuẩn bị tài nguyên thật theo đặc tả trong [ASSETS_GUIDE.md](ASSETS_GUIDE.md).
+
+Công nghệ backend và deployment theo [ROADMAP.md](ROADMAP.md).

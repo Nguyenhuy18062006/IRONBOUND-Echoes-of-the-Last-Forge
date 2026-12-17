@@ -1,0 +1,10 @@
+spring:
+  datasource:
+    url: jdbc:h2:file:./database/data/gearsmith
+    username: sa
+    password: ""
+  sql:
+    init:
+      mode: always
+server:
+  address: 127.0.0.1

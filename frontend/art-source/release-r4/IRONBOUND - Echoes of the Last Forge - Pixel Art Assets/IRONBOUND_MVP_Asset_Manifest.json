@@ -1,0 +1,2067 @@
+{
+  "schemaVersion": "1.0",
+  "project": "IRONBOUND: Echoes of the Last Forge",
+  "scope": "MVP — Trại Tro Tàn và Chương I",
+  "rootFolderName": "IRONBOUND - Echoes of the Last Forge - Pixel Art Assets",
+  "designStatus": "Asset sheets inspected; coordinates, hitboxes, speeds and event IDs are suggested defaults, not yet engine-tested.",
+  "render": {
+    "logicalWidth": 640,
+    "logicalHeight": 360,
+    "coordinateOrigin": "top-left",
+    "filter": "nearest",
+    "gridCoordinates": "column,row, zero-based",
+    "frameRectFormula": "x=column*cellWidth; y=row*cellHeight; w=cellWidth; h=cellHeight",
+    "animationFacing": "flip horizontally for opposite direction",
+    "anchor": "center/bottom recommended per asset, aligns feet to world position",
+    "drawOrder": [
+      "background",
+      "floor decals",
+      "sprites sorted by foot.y",
+      "effects",
+      "HUD"
+    ],
+    "collision": "Only walkableRect and explicit footboxes/trap regions; background doors and wall decoration are visual only.",
+    "nativeSpriteFrameSize": "Draw each cell at native logical pixel dimensions (64px or 80px for Smith); use anchorPx, not a forced shared 64px draw rectangle. The 80px cells contain matching-size body with extra hammer clearance."
+  },
+  "heroAnimations": {
+    "idle": "hero.idle/idle",
+    "run": "hero.run/run",
+    "attack": "hero.attack/attack",
+    "dodge": "hero.dodge/dodge",
+    "hurt": "hero.hurt_defeat/hurt",
+    "defeat": "hero.hurt_defeat/defeat",
+    "guard_enter": "hero.guard_parry_heavy/guard_enter",
+    "guard_hold": "hero.guard_parry_heavy/guard_hold",
+    "guard_hit": "hero.guard_parry_heavy/guard_hit",
+    "guard_exit": "hero.guard_parry_heavy/guard_exit",
+    "parry_counter": "hero.guard_parry_heavy/parry_counter",
+    "heavy_prepare": "hero.guard_parry_heavy/heavy_prepare",
+    "heavy_hold": "hero.guard_parry_heavy/heavy_hold",
+    "heavy_release": "hero.guard_parry_heavy/heavy_release"
+  },
+  "combatTimingSuggestions": {
+    "attackContactFrame": {
+      "hero.attack": 2,
+      "enemy.rat": 2,
+      "enemy.clockwork_guard": 2,
+      "enemy.jailer": 2
+    },
+    "frameIndexBase": 0,
+    "notes": "Tune against actual animation and hitbox in engine. Lock combat zones until clear. Destroyed/open props select named cell rather than new PNG.",
+    "actionRules": {
+      "status": "Initial tuning values, not playtested. Use animation frame callbacks and state-machine gates.",
+      "stamina": {
+        "max": 100,
+        "regenPerSec": 20,
+        "regenDelayMs": 450
+      },
+      "guard": {
+        "enter": "guard_enter",
+        "hold": "guard_hold",
+        "onHit": "guard_hit",
+        "exit": "guard_exit",
+        "frontOnly": true,
+        "damageMitigationRatio": 0.7,
+        "staminaCostPerBlockedHit": 16,
+        "breakWhenNoStamina": true
+      },
+      "parry": {
+        "windowMsFromGuardInput": 140,
+        "successStaggerMs": 650,
+        "staminaCost": 12,
+        "animation": "parry_counter",
+        "contactFrameIndex": 2,
+        "counterRequiresSuccessfulParry": true
+      },
+      "heavy": {
+        "prepare": "heavy_prepare",
+        "hold": "heavy_hold",
+        "release": "heavy_release",
+        "minChargeMs": 300,
+        "maxChargeMs": 1100,
+        "staminaCost": 28,
+        "damageMultiplierRange": [
+          1.4,
+          2.1
+        ],
+        "contactFrameIndex": 1,
+        "effect": "vfx.combat/hammer_impact"
+      },
+      "dodge": {
+        "animation": "dodge",
+        "staminaCost": 20,
+        "invulnerabilityMs": 160,
+        "startsAtMs": 40
+      }
+    }
+  },
+  "assets": {
+    "bg.camp": {
+      "path": "6. Backgrounds (Biomes)/Stronghold Camp/Ashen_Camp_BeltScroll_Background_640x360.png",
+      "kind": "background",
+      "width": 640,
+      "height": 360
+    },
+    "bg.dungeon": {
+      "path": "6. Backgrounds (Biomes)/IRONBOUND_Ch1_Dungeon_Tileset_Pack/Forgotten_Dungeon_Corridor_Background_640x360.png",
+      "kind": "background",
+      "width": 640,
+      "height": 360
+    },
+    "bg.boss": {
+      "path": "6. Backgrounds (Biomes)/IRONBOUND_Ch1_Dungeon_Tileset_Pack/Forgotten_Dungeon_Jailer_Arena_640x360.png",
+      "kind": "background",
+      "width": 640,
+      "height": 360
+    },
+    "tile.camp": {
+      "path": "6. Backgrounds (Biomes)/Stronghold Camp/01_Camp_Ground_Tiles_32px.png",
+      "kind": "tileset",
+      "width": 128,
+      "height": 128,
+      "grid": {
+        "cellWidth": 32,
+        "cellHeight": 32,
+        "columns": 4,
+        "rows": 4,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      }
+    },
+    "tile.dungeon": {
+      "path": "6. Backgrounds (Biomes)/IRONBOUND_Ch1_Dungeon_Tileset_Pack/01_Dungeon_Floor_Tiles_32px.png",
+      "kind": "tileset",
+      "width": 128,
+      "height": 128,
+      "grid": {
+        "cellWidth": 32,
+        "cellHeight": 32,
+        "columns": 4,
+        "rows": 4,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      }
+    },
+    "prop.forge": {
+      "path": "6. Backgrounds (Biomes)/Stronghold Camp/Interactive Props/Camp_Forge_Station.png",
+      "kind": "sprite",
+      "width": 112,
+      "height": 102,
+      "anchorPx": [
+        56,
+        98
+      ]
+    },
+    "prop.merchant_stall": {
+      "path": "6. Backgrounds (Biomes)/Stronghold Camp/Interactive Props/Camp_Merchant_Stall.png",
+      "kind": "sprite",
+      "width": 102,
+      "height": 96,
+      "anchorPx": [
+        51,
+        92
+      ]
+    },
+    "prop.quest_board": {
+      "path": "6. Backgrounds (Biomes)/Stronghold Camp/Interactive Props/Camp_Quest_Board.png",
+      "kind": "sprite",
+      "width": 68,
+      "height": 60,
+      "anchorPx": [
+        34,
+        56
+      ]
+    },
+    "prop.cabinet": {
+      "path": "6. Backgrounds (Biomes)/Stronghold Camp/Interactive Props/Camp_Storage_Cabinet.png",
+      "kind": "sprite",
+      "width": 64,
+      "height": 58,
+      "anchorPx": [
+        32,
+        54
+      ]
+    },
+    "prop.campfire": {
+      "path": "6. Backgrounds (Biomes)/Stronghold Camp/Interactive Props/Camp_Campfire_States.png",
+      "kind": "sprite",
+      "width": 128,
+      "height": 64,
+      "grid": {
+        "cellWidth": 64,
+        "cellHeight": 64,
+        "columns": 2,
+        "rows": 1,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        32,
+        54
+      ],
+      "cells": {
+        "unlit": [
+          0,
+          0
+        ],
+        "lit": [
+          1,
+          0
+        ]
+      }
+    },
+    "prop.gate": {
+      "path": "6. Backgrounds (Biomes)/Stronghold Camp/Interactive Props/Camp_Dungeon_Gate_States.png",
+      "kind": "sprite",
+      "width": 256,
+      "height": 128,
+      "grid": {
+        "cellWidth": 128,
+        "cellHeight": 128,
+        "columns": 2,
+        "rows": 1,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        64,
+        121
+      ],
+      "cells": {
+        "closed": [
+          0,
+          0
+        ],
+        "open": [
+          1,
+          0
+        ]
+      }
+    },
+    "npc.archivist": {
+      "path": "1. Characters (Heroes)/NPCs/NPC_Archivist_Idle.png",
+      "kind": "sprite",
+      "width": 64,
+      "height": 64,
+      "anchorPx": [
+        32,
+        59
+      ]
+    },
+    "npc.guard": {
+      "path": "1. Characters (Heroes)/NPCs/NPC_Camp_Guard_Idle.png",
+      "kind": "sprite",
+      "width": 64,
+      "height": 64,
+      "anchorPx": [
+        32,
+        59
+      ]
+    },
+    "npc.blacksmith": {
+      "path": "1. Characters (Heroes)/NPCs/NPC_Master_Blacksmith_Idle.png",
+      "kind": "sprite",
+      "width": 64,
+      "height": 64,
+      "anchorPx": [
+        32,
+        59
+      ]
+    },
+    "npc.merchant": {
+      "path": "1. Characters (Heroes)/NPCs/NPC_Traveling_Merchant_Idle.png",
+      "kind": "sprite",
+      "width": 64,
+      "height": 64,
+      "anchorPx": [
+        32,
+        59
+      ]
+    },
+    "hero.idle": {
+      "path": "1. Characters (Heroes)/Smith Engineer Hero/Smith_Idle_SpriteSheet_4Frames_64px.png",
+      "kind": "sprite",
+      "width": 256,
+      "height": 64,
+      "grid": {
+        "cellWidth": 64,
+        "cellHeight": 64,
+        "columns": 4,
+        "rows": 1,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        32,
+        58
+      ],
+      "nativeFacing": "right",
+      "animations": {
+        "idle": {
+          "frames": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              0
+            ]
+          ],
+          "fps": 5,
+          "loop": true
+        }
+      }
+    },
+    "hero.run": {
+      "path": "1. Characters (Heroes)/Smith Engineer Hero/Smith_Run_SpriteSheet_4Frames_64px.png",
+      "kind": "sprite",
+      "width": 256,
+      "height": 64,
+      "grid": {
+        "cellWidth": 64,
+        "cellHeight": 64,
+        "columns": 4,
+        "rows": 1,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        32,
+        58
+      ],
+      "nativeFacing": "right",
+      "animations": {
+        "run": {
+          "frames": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              0
+            ]
+          ],
+          "fps": 10,
+          "loop": true
+        }
+      }
+    },
+    "hero.attack": {
+      "path": "1. Characters (Heroes)/Smith Engineer Hero/Smith_Attack_SpriteSheet_4Frames_64px.png",
+      "kind": "sprite",
+      "width": 256,
+      "height": 64,
+      "grid": {
+        "cellWidth": 64,
+        "cellHeight": 64,
+        "columns": 4,
+        "rows": 1,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        32,
+        58
+      ],
+      "nativeFacing": "right",
+      "animations": {
+        "attack": {
+          "frames": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              0
+            ]
+          ],
+          "fps": 11,
+          "loop": false
+        }
+      }
+    },
+    "hero.dodge": {
+      "path": "1. Characters (Heroes)/Smith Engineer Hero/Smith_Dodge_SpriteSheet_4Frames_64px.png",
+      "kind": "sprite",
+      "width": 256,
+      "height": 64,
+      "grid": {
+        "cellWidth": 64,
+        "cellHeight": 64,
+        "columns": 4,
+        "rows": 1,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        32,
+        58
+      ],
+      "nativeFacing": "right",
+      "animations": {
+        "dodge": {
+          "frames": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              0
+            ]
+          ],
+          "fps": 12,
+          "loop": false
+        }
+      }
+    },
+    "hero.hurt_defeat": {
+      "path": "1. Characters (Heroes)/Smith Engineer Hero/Smith_Hurt_Defeat_SpriteSheet_4x2_64px.png",
+      "kind": "sprite",
+      "width": 256,
+      "height": 128,
+      "grid": {
+        "cellWidth": 64,
+        "cellHeight": 64,
+        "columns": 4,
+        "rows": 2,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        32,
+        58
+      ],
+      "nativeFacing": "right",
+      "animations": {
+        "hurt": {
+          "frames": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              0
+            ]
+          ],
+          "fps": 10,
+          "loop": false
+        },
+        "defeat": {
+          "frames": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              1
+            ]
+          ],
+          "fps": 6,
+          "loop": false
+        }
+      }
+    },
+    "enemy.rat": {
+      "path": "3. Monsters & Bosses/Cellar Rat & Beetle/Cellar_Rat_Combat_SpriteSheet_4x3_64px.png",
+      "kind": "sprite",
+      "width": 256,
+      "height": 192,
+      "grid": {
+        "cellWidth": 64,
+        "cellHeight": 64,
+        "columns": 4,
+        "rows": 3,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        32,
+        49
+      ],
+      "nativeFacing": "left",
+      "animations": {
+        "move": {
+          "frames": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              0
+            ]
+          ],
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "frames": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              1
+            ]
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "hurt": {
+          "frames": [
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          "fps": 10,
+          "loop": false
+        },
+        "defeat": {
+          "frames": [
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              2
+            ]
+          ],
+          "fps": 5,
+          "loop": false
+        }
+      }
+    },
+    "enemy.clockwork_guard": {
+      "path": "3. Monsters & Bosses/Clockwork Guard/Clockwork_Guard_Combat_SpriteSheet_4x3_96px.png",
+      "kind": "sprite",
+      "width": 384,
+      "height": 288,
+      "grid": {
+        "cellWidth": 96,
+        "cellHeight": 96,
+        "columns": 4,
+        "rows": 3,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        48,
+        89
+      ],
+      "nativeFacing": "left",
+      "animations": {
+        "move": {
+          "frames": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              0
+            ]
+          ],
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "frames": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              1
+            ]
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "hurt": {
+          "frames": [
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          "fps": 10,
+          "loop": false
+        },
+        "defeat": {
+          "frames": [
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              2
+            ]
+          ],
+          "fps": 5,
+          "loop": false
+        }
+      }
+    },
+    "enemy.jailer": {
+      "path": "3. Monsters & Bosses/Mechanical Jailer (Chapter I Boss)/Mechanical_Jailer_Combat_SpriteSheet_4x3_128px.png",
+      "kind": "sprite",
+      "width": 512,
+      "height": 384,
+      "grid": {
+        "cellWidth": 128,
+        "cellHeight": 128,
+        "columns": 4,
+        "rows": 3,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        64,
+        115
+      ],
+      "nativeFacing": "left",
+      "animations": {
+        "move": {
+          "frames": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              0
+            ]
+          ],
+          "fps": 5,
+          "loop": true
+        },
+        "attack": {
+          "frames": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              1
+            ]
+          ],
+          "fps": 6,
+          "loop": false
+        },
+        "hurt": {
+          "frames": [
+            [
+              0,
+              2
+            ]
+          ],
+          "fps": 6,
+          "loop": false
+        },
+        "defeat": {
+          "frames": [
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              2
+            ]
+          ],
+          "fps": 4,
+          "loop": false
+        }
+      }
+    },
+    "dungeon.architecture": {
+      "path": "6. Backgrounds (Biomes)/IRONBOUND_Ch1_Dungeon_Tileset_Pack/Dungeon_Architecture_Props_64px.png",
+      "kind": "sprite",
+      "width": 256,
+      "height": 128,
+      "grid": {
+        "cellWidth": 64,
+        "cellHeight": 64,
+        "columns": 4,
+        "rows": 2,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        32,
+        61
+      ],
+      "cells": {
+        "gate_closed": [
+          0,
+          0
+        ],
+        "gate_open": [
+          1,
+          0
+        ],
+        "stone_arch": [
+          2,
+          0
+        ],
+        "bronze_arch": [
+          3,
+          0
+        ],
+        "stone_pillar": [
+          0,
+          1
+        ],
+        "iron_pillar": [
+          1,
+          1
+        ],
+        "copper_pillar": [
+          2,
+          1
+        ],
+        "stairs": [
+          3,
+          1
+        ]
+      }
+    },
+    "dungeon.container": {
+      "path": "6. Backgrounds (Biomes)/IRONBOUND_Ch1_Dungeon_Tileset_Pack/Dungeon_Container_States_48px.png",
+      "kind": "sprite",
+      "width": 192,
+      "height": 96,
+      "grid": {
+        "cellWidth": 48,
+        "cellHeight": 48,
+        "columns": 4,
+        "rows": 2,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        24,
+        45
+      ],
+      "cells": {
+        "crate_closed": [
+          0,
+          0
+        ],
+        "crate_damaged": [
+          1,
+          0
+        ],
+        "crate_broken": [
+          2,
+          0
+        ],
+        "barrel_closed": [
+          3,
+          0
+        ],
+        "chest_closed": [
+          0,
+          1
+        ],
+        "chest_open": [
+          1,
+          1
+        ],
+        "chest_empty": [
+          2,
+          1
+        ],
+        "barrel_open": [
+          3,
+          1
+        ]
+      }
+    },
+    "dungeon.mechanism": {
+      "path": "6. Backgrounds (Biomes)/IRONBOUND_Ch1_Dungeon_Tileset_Pack/Dungeon_Mechanism_Props_48px.png",
+      "kind": "sprite",
+      "width": 192,
+      "height": 96,
+      "grid": {
+        "cellWidth": 48,
+        "cellHeight": 48,
+        "columns": 4,
+        "rows": 2,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        24,
+        45
+      ],
+      "cells": {
+        "pipe_elbow": [
+          0,
+          0
+        ],
+        "pipe_straight": [
+          1,
+          0
+        ],
+        "pipe_valve": [
+          2,
+          0
+        ],
+        "pipe_gauge": [
+          3,
+          0
+        ],
+        "chain": [
+          0,
+          1
+        ],
+        "lantern": [
+          1,
+          1
+        ],
+        "lever": [
+          2,
+          1
+        ],
+        "wheel": [
+          3,
+          1
+        ]
+      }
+    },
+    "dungeon.trap": {
+      "path": "6. Backgrounds (Biomes)/IRONBOUND_Ch1_Dungeon_Tileset_Pack/Dungeon_Trap_Sprites_48px.png",
+      "kind": "sprite",
+      "width": 192,
+      "height": 48,
+      "grid": {
+        "cellWidth": 48,
+        "cellHeight": 48,
+        "columns": 4,
+        "rows": 1,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        24,
+        45
+      ],
+      "cells": {
+        "spike_retracted": [
+          0,
+          0
+        ],
+        "spike_low": [
+          1,
+          0
+        ],
+        "spike_extended": [
+          2,
+          0
+        ],
+        "saw": [
+          3,
+          0
+        ]
+      }
+    },
+    "dungeon.wall": {
+      "path": "6. Backgrounds (Biomes)/IRONBOUND_Ch1_Dungeon_Tileset_Pack/Dungeon_Wall_Tiles_32px.png",
+      "kind": "tileset",
+      "width": 128,
+      "height": 32,
+      "grid": {
+        "cellWidth": 32,
+        "cellHeight": 32,
+        "columns": 4,
+        "rows": 1,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "cells": {
+        "wall_0": [
+          0,
+          0
+        ],
+        "wall_1": [
+          1,
+          0
+        ],
+        "wall_2": [
+          2,
+          0
+        ],
+        "wall_3": [
+          3,
+          0
+        ]
+      }
+    },
+    "dungeon.grate": {
+      "path": "6. Backgrounds (Biomes)/IRONBOUND_Ch1_Dungeon_Tileset_Pack/Dungeon_Grate_Tiles_32px.png",
+      "kind": "tileset",
+      "width": 96,
+      "height": 32,
+      "grid": {
+        "cellWidth": 32,
+        "cellHeight": 32,
+        "columns": 3,
+        "rows": 1,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "cells": {
+        "iron_grate": [
+          0,
+          0
+        ],
+        "bronze_grate": [
+          1,
+          0
+        ],
+        "mesh_grate": [
+          2,
+          0
+        ]
+      }
+    },
+    "item.lore": {
+      "path": "4. Items, Runes & Crafting/Exploration & Lore/Exploration_Lore_Icons_32px.png",
+      "kind": "icon",
+      "width": 96,
+      "height": 64,
+      "grid": {
+        "cellWidth": 32,
+        "cellHeight": 32,
+        "columns": 3,
+        "rows": 2,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "cells": {
+        "journal": [
+          0,
+          0
+        ],
+        "note": [
+          1,
+          0
+        ],
+        "map": [
+          2,
+          0
+        ],
+        "ember_fragment": [
+          0,
+          1
+        ],
+        "blueprint": [
+          1,
+          1
+        ],
+        "valdren_crest": [
+          2,
+          1
+        ]
+      }
+    },
+    "item.armor": {
+      "path": "4. Items, Runes & Crafting/Equipment (Wearable Gear)/Equipment_Armor_Icons_32px.png",
+      "kind": "icon",
+      "width": 128,
+      "height": 64,
+      "grid": {
+        "cellWidth": 32,
+        "cellHeight": 32,
+        "columns": 4,
+        "rows": 2,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "cells": {
+        "leather_cap": [
+          0,
+          0
+        ],
+        "iron_helmet": [
+          1,
+          0
+        ],
+        "leather_armor": [
+          2,
+          0
+        ],
+        "iron_armor": [
+          3,
+          0
+        ],
+        "leather_gloves": [
+          0,
+          1
+        ],
+        "iron_gauntlets": [
+          1,
+          1
+        ],
+        "leather_boots": [
+          2,
+          1
+        ],
+        "iron_boots": [
+          3,
+          1
+        ]
+      }
+    },
+    "item.accessory": {
+      "path": "4. Items, Runes & Crafting/Equipment (Wearable Gear)/Equipment_Accessory_Icons_32px.png",
+      "kind": "icon",
+      "width": 128,
+      "height": 32,
+      "grid": {
+        "cellWidth": 32,
+        "cellHeight": 32,
+        "columns": 4,
+        "rows": 1,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "cells": {
+        "ring_bronze": [
+          0,
+          0
+        ],
+        "ring_iron": [
+          1,
+          0
+        ],
+        "ember_pendant": [
+          2,
+          0
+        ],
+        "blue_pendant": [
+          3,
+          0
+        ]
+      }
+    },
+    "item.loot": {
+      "path": "4. Items, Runes & Crafting/MVP_Loot_Rune_Icons_4x3_32px.png",
+      "kind": "icon",
+      "width": 128,
+      "height": 96,
+      "grid": {
+        "cellWidth": 32,
+        "cellHeight": 32,
+        "columns": 4,
+        "rows": 3,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "cells": {
+        "health_potion": [
+          0,
+          0
+        ],
+        "energy_potion": [
+          1,
+          0
+        ],
+        "repair_kit": [
+          2,
+          0
+        ],
+        "scrap": [
+          3,
+          0
+        ],
+        "coin": [
+          0,
+          1
+        ],
+        "prison_key": [
+          1,
+          1
+        ],
+        "forge_hammer": [
+          2,
+          1
+        ],
+        "copper_spring": [
+          3,
+          1
+        ],
+        "fire_rune": [
+          0,
+          2
+        ],
+        "ice_rune": [
+          1,
+          2
+        ],
+        "lightning_rune": [
+          2,
+          2
+        ],
+        "earth_rune": [
+          3,
+          2
+        ]
+      }
+    },
+    "vfx.combat": {
+      "path": "5. Effects (VFX)/VFX_Combat_SpriteSheet_4x3_64px.png",
+      "kind": "effect",
+      "width": 256,
+      "height": 192,
+      "grid": {
+        "cellWidth": 64,
+        "cellHeight": 64,
+        "columns": 4,
+        "rows": 3,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        32,
+        50
+      ],
+      "animations": {
+        "hammer_impact": {
+          "frames": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              0
+            ]
+          ],
+          "fps": 12,
+          "loop": false
+        },
+        "dodge_dust": {
+          "frames": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              1
+            ]
+          ],
+          "fps": 12,
+          "loop": false
+        },
+        "steam_burst": {
+          "frames": [
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              2
+            ]
+          ],
+          "fps": 9,
+          "loop": false
+        }
+      }
+    },
+    "ui.meter": {
+      "path": "7. UI & HUD Design System/UI_HUD_Meter_Frame_128x30.png",
+      "kind": "ui",
+      "width": 128,
+      "height": 30
+    },
+    "ui.panel": {
+      "path": "7. UI & HUD Design System/UI_Panel_Frame_192x108.png",
+      "kind": "ui",
+      "width": 192,
+      "height": 108
+    },
+    "ui.slots": {
+      "path": "7. UI & HUD Design System/UI_Inventory_Slots_2x1_64px.png",
+      "kind": "ui",
+      "width": 128,
+      "height": 64,
+      "grid": {
+        "cellWidth": 64,
+        "cellHeight": 64,
+        "columns": 2,
+        "rows": 1,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "cells": {
+        "normal": [
+          0,
+          0
+        ],
+        "selected": [
+          1,
+          0
+        ]
+      }
+    },
+    "ui.buttons": {
+      "path": "7. UI & HUD Design System/UI_Button_States_2x1_128x53.png",
+      "kind": "ui",
+      "width": 256,
+      "height": 53,
+      "grid": {
+        "cellWidth": 128,
+        "cellHeight": 53,
+        "columns": 2,
+        "rows": 1,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "cells": {
+        "normal": [
+          0,
+          0
+        ],
+        "selected": [
+          1,
+          0
+        ]
+      }
+    },
+    "hero.guard_parry_heavy": {
+      "path": "1. Characters (Heroes)/Smith Engineer Hero/Smith_Guard_Parry_Heavy_SpriteSheet_4x3_80px.png",
+      "kind": "sprite",
+      "width": 320,
+      "height": 240,
+      "grid": {
+        "cellWidth": 80,
+        "cellHeight": 80,
+        "columns": 4,
+        "rows": 3,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        40,
+        69
+      ],
+      "nativeFacing": "right",
+      "animations": {
+        "guard_enter": {
+          "frames": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "guard_hold": {
+          "frames": [
+            [
+              1,
+              0
+            ]
+          ],
+          "fps": 1,
+          "loop": true
+        },
+        "guard_hit": {
+          "frames": [
+            [
+              2,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "fps": 10,
+          "loop": false
+        },
+        "guard_exit": {
+          "frames": [
+            [
+              3,
+              0
+            ]
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "parry_counter": {
+          "frames": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              1
+            ]
+          ],
+          "fps": 10,
+          "loop": false
+        },
+        "heavy_prepare": {
+          "frames": [
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          "fps": 6,
+          "loop": false
+        },
+        "heavy_hold": {
+          "frames": [
+            [
+              1,
+              2
+            ]
+          ],
+          "fps": 1,
+          "loop": true
+        },
+        "heavy_release": {
+          "frames": [
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              2
+            ]
+          ],
+          "fps": 7,
+          "loop": false
+        }
+      }
+    },
+    "bg.dungeon_vault": {
+      "path": "6. Backgrounds (Biomes)/IRONBOUND_Ch1_Dungeon_Tileset_Pack/Forgotten_Dungeon_Secret_Vault_640x360.png",
+      "kind": "background",
+      "width": 640,
+      "height": 360
+    }
+  },
+  "scenes": [
+    {
+      "id": "camp",
+      "nameVi": "Trại Tro Tàn",
+      "background": "bg.camp",
+      "walkableRect": [
+        16,
+        235,
+        608,
+        109
+      ],
+      "playerSpawn": [
+        44,
+        314
+      ],
+      "props": [
+        {
+          "id": "forge",
+          "asset": "prop.forge",
+          "foot": [
+            78,
+            251
+          ],
+          "footbox": [
+            78,
+            20
+          ],
+          "interaction": "open_forge"
+        },
+        {
+          "id": "merchant_stall",
+          "asset": "prop.merchant_stall",
+          "foot": [
+            207,
+            249
+          ],
+          "footbox": [
+            73,
+            20
+          ],
+          "interaction": "open_shop"
+        },
+        {
+          "id": "quest_board",
+          "asset": "prop.quest_board",
+          "foot": [
+            332,
+            244
+          ],
+          "footbox": [
+            48,
+            12
+          ],
+          "interaction": "open_quest_log"
+        },
+        {
+          "id": "storage",
+          "asset": "prop.cabinet",
+          "foot": [
+            438,
+            247
+          ],
+          "footbox": [
+            48,
+            17
+          ],
+          "interaction": "open_storage"
+        },
+        {
+          "id": "dungeon_gate",
+          "asset": "prop.gate",
+          "foot": [
+            574,
+            241
+          ],
+          "cell": "open",
+          "interaction": "enter_dungeon"
+        },
+        {
+          "id": "campfire",
+          "asset": "prop.campfire",
+          "foot": [
+            320,
+            310
+          ],
+          "cell": "lit",
+          "footbox": [
+            22,
+            15
+          ],
+          "interaction": "rest"
+        },
+        {
+          "id": "smith_master",
+          "asset": "npc.blacksmith",
+          "foot": [
+            129,
+            275
+          ],
+          "interaction": "talk_blacksmith"
+        },
+        {
+          "id": "traveling_merchant",
+          "asset": "npc.merchant",
+          "foot": [
+            254,
+            270
+          ],
+          "interaction": "talk_merchant"
+        },
+        {
+          "id": "archivist",
+          "asset": "npc.archivist",
+          "foot": [
+            388,
+            265
+          ],
+          "interaction": "talk_archivist"
+        },
+        {
+          "id": "camp_guard",
+          "asset": "npc.guard",
+          "foot": [
+            526,
+            275
+          ],
+          "interaction": "talk_guard"
+        }
+      ],
+      "enemySpawns": [],
+      "exits": [
+        {
+          "target": "dungeon_entry",
+          "rect": [
+            544,
+            235,
+            68,
+            25
+          ],
+          "targetSpawn": [
+            36,
+            302
+          ],
+          "requires": "quest_ember_started"
+        }
+      ],
+      "objective": "Nhận nhiệm vụ tìm Mảnh Tàn Lửa."
+    },
+    {
+      "id": "dungeon_entry",
+      "nameVi": "Hầm ngục — lối vào",
+      "background": "bg.dungeon",
+      "walkableRect": [
+        16,
+        212,
+        608,
+        132
+      ],
+      "playerSpawn": [
+        36,
+        302
+      ],
+      "props": [
+        {
+          "id": "crate_1",
+          "asset": "dungeon.container",
+          "foot": [
+            110,
+            234
+          ],
+          "cell": "crate_closed",
+          "footbox": [
+            27,
+            13
+          ],
+          "interaction": "break_container"
+        },
+        {
+          "id": "barrel_1",
+          "asset": "dungeon.container",
+          "foot": [
+            244,
+            240
+          ],
+          "cell": "barrel_closed",
+          "footbox": [
+            19,
+            13
+          ],
+          "interaction": "break_container"
+        },
+        {
+          "id": "journal_1",
+          "asset": "item.lore",
+          "foot": [
+            363,
+            260
+          ],
+          "cell": "journal",
+          "interaction": "collect_journal"
+        }
+      ],
+      "enemySpawns": [
+        {
+          "asset": "enemy.rat",
+          "foot": [
+            385,
+            295
+          ]
+        },
+        {
+          "asset": "enemy.rat",
+          "foot": [
+            460,
+            253
+          ]
+        },
+        {
+          "asset": "enemy.rat",
+          "foot": [
+            505,
+            320
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "target": "camp",
+          "rect": [
+            16,
+            212,
+            20,
+            132
+          ],
+          "targetSpawn": [
+            574,
+            285
+          ]
+        },
+        {
+          "target": "holding_hall",
+          "rect": [
+            604,
+            212,
+            20,
+            132
+          ],
+          "targetSpawn": [
+            36,
+            300
+          ],
+          "requires": "entry_clear"
+        }
+      ],
+      "objective": "Dọn chuột, lấy nhật ký, đi tiếp."
+    },
+    {
+      "id": "holding_hall",
+      "nameVi": "Hành lang giam giữ",
+      "background": "bg.dungeon",
+      "walkableRect": [
+        16,
+        212,
+        608,
+        132
+      ],
+      "playerSpawn": [
+        36,
+        300
+      ],
+      "props": [
+        {
+          "id": "lever",
+          "asset": "dungeon.mechanism",
+          "foot": [
+            192,
+            229
+          ],
+          "cell": "lever",
+          "interaction": "activate_secret"
+        },
+        {
+          "id": "spike_trap",
+          "asset": "dungeon.trap",
+          "foot": [
+            282,
+            277
+          ],
+          "cell": "spike_retracted",
+          "interaction": "timed_spike"
+        },
+        {
+          "id": "steam_vent",
+          "asset": "dungeon.grate",
+          "foot": [
+            392,
+            298
+          ],
+          "cell": "iron_grate",
+          "interaction": "timed_steam_burst"
+        },
+        {
+          "id": "key_chest",
+          "asset": "dungeon.container",
+          "foot": [
+            514,
+            234
+          ],
+          "cell": "chest_closed",
+          "footbox": [
+            28,
+            15
+          ],
+          "interaction": "collect_prison_key"
+        }
+      ],
+      "enemySpawns": [
+        {
+          "asset": "enemy.clockwork_guard",
+          "foot": [
+            432,
+            245
+          ]
+        },
+        {
+          "asset": "enemy.rat",
+          "foot": [
+            520,
+            312
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "target": "dungeon_entry",
+          "rect": [
+            16,
+            212,
+            20,
+            132
+          ],
+          "targetSpawn": [
+            598,
+            310
+          ]
+        },
+        {
+          "target": "secret_vault",
+          "rect": [
+            292,
+            212,
+            56,
+            24
+          ],
+          "targetSpawn": [
+            50,
+            300
+          ],
+          "requires": "secret_lever_active"
+        },
+        {
+          "target": "jailer_arena",
+          "rect": [
+            604,
+            212,
+            20,
+            132
+          ],
+          "targetSpawn": [
+            42,
+            310
+          ],
+          "requires": "hall_clear_and_key"
+        }
+      ],
+      "objective": "Mở cơ quan, lấy chìa khóa và vượt bẫy."
+    },
+    {
+      "id": "secret_vault",
+      "nameVi": "Phòng bí mật",
+      "background": "bg.dungeon_vault",
+      "walkableRect": [
+        16,
+        212,
+        608,
+        132
+      ],
+      "playerSpawn": [
+        50,
+        300
+      ],
+      "props": [
+        {
+          "id": "sealed_crate",
+          "asset": "dungeon.container",
+          "foot": [
+            160,
+            239
+          ],
+          "cell": "crate_closed",
+          "footbox": [
+            27,
+            13
+          ],
+          "interaction": "break_container"
+        },
+        {
+          "id": "hidden_chest",
+          "asset": "dungeon.container",
+          "foot": [
+            464,
+            236
+          ],
+          "cell": "chest_closed",
+          "footbox": [
+            28,
+            15
+          ],
+          "interaction": "open_lore_chest"
+        },
+        {
+          "id": "blueprint",
+          "asset": "item.lore",
+          "foot": [
+            400,
+            272
+          ],
+          "cell": "blueprint",
+          "interaction": "collect_blueprint"
+        },
+        {
+          "id": "crest",
+          "asset": "item.lore",
+          "foot": [
+            488,
+            280
+          ],
+          "cell": "valdren_crest",
+          "interaction": "collect_crest"
+        }
+      ],
+      "enemySpawns": [],
+      "exits": [
+        {
+          "target": "holding_hall",
+          "rect": [
+            16,
+            212,
+            20,
+            132
+          ],
+          "targetSpawn": [
+            320,
+            263
+          ]
+        }
+      ],
+      "objective": "Tìm bản thiết kế Rune và dấu ấn Valdren."
+    },
+    {
+      "id": "jailer_arena",
+      "nameVi": "Phòng Cai ngục cơ khí",
+      "background": "bg.boss",
+      "walkableRect": [
+        16,
+        212,
+        608,
+        132
+      ],
+      "playerSpawn": [
+        42,
+        310
+      ],
+      "props": [],
+      "enemySpawns": [
+        {
+          "asset": "enemy.jailer",
+          "foot": [
+            470,
+            278
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "target": "camp",
+          "rect": [
+            604,
+            212,
+            20,
+            132
+          ],
+          "targetSpawn": [
+            565,
+            282
+          ],
+          "requires": "jailer_defeated_and_ember_collected"
+        }
+      ],
+      "objective": "Hạ Cai ngục, nhận fragment và mở đoạn ký ức, trở về Trại Tro Tàn.",
+      "afterClear": [
+        {
+          "id": "ember_reward",
+          "asset": "item.lore",
+          "foot": [
+            470,
+            278
+          ],
+          "cell": "ember_fragment",
+          "interaction": "collect_ember"
+        }
+      ]
+    }
+  ],
+  "implementationNotes": [
+    "Use only paths in assets for the MVP; older 1024px concept images and catalogs are reference artwork, not required runtime files.",
+    "No code, level collision engine, quest system or finished Java/web game is included.",
+    "Gray interior of HUD meter can receive dynamic color fill drawn by game UI.",
+    "Use background images as single 640x360 panels, not seamless tiles. Reuse corridor for entry and holding hall; secret_vault has its own archive background.",
+    "Do not automatically reveal the Smith identity twist during Chapter I.",
+    "Guard/parry/heavy sprites use 80px cells for hammer clearance; character body scale is similar to 64px idle. Bond hit region to world foot position; do not collide against full transparent sprite cell. All timings require playtest."
+  ]
+}

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14181d">
+  <title>IRONBOUND: Echoes of the Last Forge</title>
+  <style>
+    :root { color-scheme: dark; font: 15px system-ui, sans-serif; }
+    body { margin: 0; padding: 24px 12px; background: #14181d; color: #e9dfcd; }
+    main { width: min(100%, 960px); margin: auto; }
+    h1 { color: #f0bd7d; margin: 0 0 16px; font: bold clamp(20px, 4.6vw, 34px) Georgia, serif; }
+    #game { width: 100% !important; height: auto !important; aspect-ratio: 16/9; background: #090c10; border: 1px solid #796247; }
+    #game canvas { display: block; width: 100% !important; height: auto !important; }
+    p { line-height: 1.55; }
+    kbd { background: #232731; border: 1px solid #776651; border-radius: 3px; padding: 1px 5px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>IRONBOUND: Echoes of the Last Forge</h1>
+    <div id="game" aria-label="Phòng thử nghiệm của Hầm ngục bị lãng quên"></div>
+    <p><kbd>Enter</kbd> Vào Trại Tro Tàn · <kbd>WASD</kbd> Di chuyển · <kbd>E</kbd> Tương tác · <kbd>Space</kbd> Né · <kbd>F2</kbd> Phòng thử chiến đấu</p>
+  </main>
+  <noscript>Cần bật JavaScript để chạy IRONBOUND trong trình duyệt.</noscript>
+  <script src="game/game.nocache.js"></script>
+</body>
+</html>

@@ -1,0 +1,654 @@
+{
+  "schemaVersion": "1.1",
+  "project": "IRONBOUND: Echoes of the Last Forge",
+  "scope": "Opening, Chapter I–V memory echoes and final confrontation (still-image storyboard)",
+  "coordinateConvention": "camera vectors [normalizedCenterX, normalizedCenterY, zoom]; clamp camera to avoid outside image; fit to 16:9",
+  "status": "Storyboards and subtitle timing; no rendered video or audio assets yet. Voice acting is intentionally out of scope. Timings are initial playback estimates.",
+  "assets": {
+    "cutscene.valdren_before_fall": {
+      "path": "8. Cinematics/Intro/Intro_01_Valdren_Before_Fall_1280x720.png",
+      "kind": "cutscene",
+      "width": 1280,
+      "height": 720,
+      "profiles": [
+        "webDemo",
+        "desktopFull"
+      ]
+    },
+    "cutscene.night_of_fallen_embers": {
+      "path": "8. Cinematics/Intro/Intro_02_Night_of_Fallen_Embers_1280x720.png",
+      "kind": "cutscene",
+      "width": 1280,
+      "height": 720,
+      "profiles": [
+        "webDemo",
+        "desktopFull"
+      ]
+    },
+    "cutscene.smith_awakening": {
+      "path": "8. Cinematics/Intro/Intro_03_Smith_Awakening_1280x720.png",
+      "kind": "cutscene",
+      "width": 1280,
+      "height": 720,
+      "profiles": [
+        "webDemo",
+        "desktopFull"
+      ]
+    },
+    "cutscene.sealed_door": {
+      "path": "8. Cinematics/Memory Echoes/Memory_01_Sealed_Door_1280x720.png",
+      "kind": "cutscene",
+      "width": 1280,
+      "height": 720,
+      "profiles": [
+        "webDemo",
+        "desktopFull"
+      ]
+    },
+    "cutscene.memory_relay": {
+      "path": "8. Cinematics/Memory Echoes/Memory_02_Echo_Relay_1280x720.png",
+      "kind": "cutscene",
+      "width": 1280,
+      "height": 720,
+      "profiles": [
+        "desktopFull"
+      ]
+    },
+    "cutscene.engineers_record": {
+      "path": "8. Cinematics/Memory Echoes/Memory_03_Engineers_Record_1280x720.png",
+      "kind": "cutscene",
+      "width": 1280,
+      "height": 720,
+      "profiles": [
+        "desktopFull"
+      ]
+    },
+    "cutscene.guardian_question": {
+      "path": "8. Cinematics/Memory Echoes/Memory_05_Guardian_Question_1280x720.png",
+      "kind": "cutscene",
+      "width": 1280,
+      "height": 720,
+      "profiles": [
+        "desktopFull"
+      ]
+    }
+  },
+  "externalAssetDependencies": {
+    "desktopFull": [
+      "bg.city_street",
+      "cutscene.memory_reveal"
+    ],
+    "webDemo": []
+  },
+  "sequences": [
+    {
+      "id": "intro_fall",
+      "trigger": "new_game",
+      "skippable": true,
+      "profiles": {
+        "webDemo": {
+          "durationMs": 17500,
+          "shots": [
+            {
+              "asset": "cutscene.valdren_before_fall",
+              "durationMs": 9000,
+              "camera": {
+                "type": "panZoom",
+                "start": [
+                  0.5,
+                  0.5,
+                  1
+                ],
+                "end": [
+                  0.52,
+                  0.5,
+                  1.08
+                ]
+              },
+              "transitionIn": {
+                "type": "fade",
+                "durationMs": 700
+              },
+              "subtitles": [
+                {
+                  "startMs": 1000,
+                  "endMs": 8400,
+                  "textVi": "Valdren từng được thắp sáng bởi một ngọn lửa duy nhất."
+                }
+              ]
+            },
+            {
+              "asset": "cutscene.night_of_fallen_embers",
+              "durationMs": 8500,
+              "camera": {
+                "type": "panZoom",
+                "start": [
+                  0.5,
+                  0.5,
+                  1
+                ],
+                "end": [
+                  0.62,
+                  0.49,
+                  1.06
+                ]
+              },
+              "transitionIn": {
+                "type": "fade",
+                "durationMs": 700
+              },
+              "subtitles": [
+                {
+                  "startMs": 1200,
+                  "endMs": 7800,
+                  "textVi": "Nhưng trong Đêm Tàn Lửa, ánh sáng ấy vụt tắt."
+                }
+              ]
+            }
+          ]
+        },
+        "desktopFull": {
+          "durationMs": 40000,
+          "shots": [
+            {
+              "asset": "cutscene.valdren_before_fall",
+              "durationMs": 15000,
+              "camera": {
+                "type": "panZoom",
+                "start": [
+                  0.5,
+                  0.5,
+                  1
+                ],
+                "end": [
+                  0.52,
+                  0.5,
+                  1.12
+                ]
+              },
+              "transitionIn": {
+                "type": "fade",
+                "durationMs": 700
+              },
+              "subtitles": [
+                {
+                  "startMs": 1200,
+                  "endMs": 7200,
+                  "textVi": "Một thời, Valdren sống nhờ những lò rèn cơ khí."
+                },
+                {
+                  "startMs": 8000,
+                  "endMs": 14300,
+                  "textVi": "Ember Core giữ ngọn lửa cho cả một vùng đất."
+                }
+              ]
+            },
+            {
+              "asset": "cutscene.night_of_fallen_embers",
+              "durationMs": 15000,
+              "camera": {
+                "type": "panZoom",
+                "start": [
+                  0.5,
+                  0.5,
+                  1
+                ],
+                "end": [
+                  0.6,
+                  0.49,
+                  1.1
+                ]
+              },
+              "transitionIn": {
+                "type": "fade",
+                "durationMs": 700
+              },
+              "subtitles": [
+                {
+                  "startMs": 1500,
+                  "endMs": 7300,
+                  "textVi": "Rồi Đêm Tàn Lửa đến."
+                },
+                {
+                  "startMs": 8200,
+                  "endMs": 14200,
+                  "textVi": "Máy móc ngừng nghe lời. Những người sống sót chạy khỏi thành phố."
+                }
+              ]
+            },
+            {
+              "asset": "bg.city_street",
+              "durationMs": 10000,
+              "camera": {
+                "type": "panZoom",
+                "start": [
+                  0.5,
+                  0.5,
+                  1
+                ],
+                "end": [
+                  0.52,
+                  0.5,
+                  1.08
+                ]
+              },
+              "transitionIn": {
+                "type": "fade",
+                "durationMs": 700
+              },
+              "subtitles": [
+                {
+                  "startMs": 1000,
+                  "endMs": 9200,
+                  "textVi": "Nhiều năm sau, tro tàn vẫn phủ trên những chiếc búa im lặng."
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "setsFlag": "intro_seen",
+      "nextScene": "camp",
+      "oncePerSave": true,
+      "availableProfiles": [
+        "webDemo",
+        "desktopFull"
+      ]
+    },
+    {
+      "id": "awakening",
+      "trigger": "camp_first_entry",
+      "skippable": true,
+      "requires": [
+        "intro_seen"
+      ],
+      "shots": [
+        {
+          "asset": "cutscene.smith_awakening",
+          "durationMs": 15000,
+          "camera": {
+            "type": "panZoom",
+            "start": [
+              0.5,
+              0.5,
+              1
+            ],
+            "end": [
+              0.5,
+              0.55,
+              1.08
+            ]
+          },
+          "transitionIn": {
+            "type": "fade",
+            "durationMs": 700
+          },
+          "subtitles": [
+            {
+              "startMs": 1000,
+              "endMs": 5800,
+              "textVi": "Thợ rèn trưởng: Cậu tỉnh rồi à?"
+            },
+            {
+              "startMs": 6500,
+              "endMs": 14000,
+              "textVi": "Smith: Tôi... không nhớ. Nhưng tiếng búa ấy..."
+            }
+          ]
+        }
+      ],
+      "durationMs": 15000,
+      "setsFlag": "awakening_seen",
+      "nextScene": "camp",
+      "nextAction": "start_hub_tutorial",
+      "oncePerSave": true,
+      "availableProfiles": [
+        "webDemo",
+        "desktopFull"
+      ]
+    },
+    {
+      "id": "memory_1",
+      "trigger": "flag_set",
+      "scene": "jailer_arena",
+      "availableProfiles": [
+        "webDemo",
+        "desktopFull"
+      ],
+      "requires": [
+        "jailer_defeated_and_ember_collected"
+      ],
+      "skippable": true,
+      "oncePerSave": true,
+      "shots": [
+        {
+          "asset": "cutscene.sealed_door",
+          "durationMs": 28000,
+          "camera": {
+            "type": "panZoom",
+            "start": [
+              0.5,
+              0.5,
+              1
+            ],
+            "end": [
+              0.54,
+              0.5,
+              1.1
+            ]
+          },
+          "transitionIn": {
+            "type": "fade",
+            "durationMs": 700
+          },
+          "subtitles": [
+            {
+              "startMs": 1000,
+              "endMs": 7500,
+              "textVi": "Tiếng vọng: Đưa mọi người qua cửa. Nhanh lên!"
+            },
+            {
+              "startMs": 8200,
+              "endMs": 15800,
+              "textVi": "Tiếng vọng: Nếu cánh cửa này còn mở, ngọn lửa sẽ nuốt lấy tất cả."
+            },
+            {
+              "startMs": 17000,
+              "endMs": 27000,
+              "textVi": "Smith: Vì sao... ta lại nhớ cảm giác đóng cánh cửa ấy?"
+            }
+          ]
+        }
+      ],
+      "durationMs": 28000,
+      "setsFlag": "memory_1_seen",
+      "nextAction": "resume_scene_and_enable_earned_exit",
+      "triggerFlag": "jailer_defeated_and_ember_collected"
+    },
+    {
+      "id": "forest_relay",
+      "trigger": "flag_set",
+      "scene": "forest_boss",
+      "availableProfiles": [
+        "desktopFull"
+      ],
+      "requires": [
+        "grove_sentinel_defeated_and_coordinates_collected"
+      ],
+      "skippable": true,
+      "oncePerSave": true,
+      "shots": [
+        {
+          "asset": "cutscene.memory_relay",
+          "durationMs": 32000,
+          "camera": {
+            "type": "panZoom",
+            "start": [
+              0.5,
+              0.5,
+              1
+            ],
+            "end": [
+              0.5,
+              0.47,
+              1.09
+            ]
+          },
+          "transitionIn": {
+            "type": "fade",
+            "durationMs": 700
+          },
+          "subtitles": [
+            {
+              "startMs": 1000,
+              "endMs": 8500,
+              "textVi": "Bản ghi trạm: Relay không chỉ truyền nhiệt."
+            },
+            {
+              "startMs": 9000,
+              "endMs": 17700,
+              "textVi": "Mỗi người chạm vào hệ thống đều để lại một tiếng vọng."
+            },
+            {
+              "startMs": 19000,
+              "endMs": 31000,
+              "textVi": "Smith: Có những ký ức trong ngọn lửa. Có phải chúng đang gọi mình?"
+            }
+          ]
+        }
+      ],
+      "durationMs": 32000,
+      "setsFlag": "memory_2_seen",
+      "nextAction": "resume_scene_and_enable_earned_exit",
+      "triggerFlag": "grove_sentinel_defeated_and_coordinates_collected"
+    },
+    {
+      "id": "mine_record",
+      "trigger": "flag_set",
+      "scene": "mine_boss",
+      "availableProfiles": [
+        "desktopFull"
+      ],
+      "requires": [
+        "furnace_overseer_defeated_and_energy_key_collected"
+      ],
+      "skippable": true,
+      "oncePerSave": true,
+      "shots": [
+        {
+          "asset": "cutscene.engineers_record",
+          "durationMs": 36000,
+          "camera": {
+            "type": "panZoom",
+            "start": [
+              0.5,
+              0.5,
+              1
+            ],
+            "end": [
+              0.52,
+              0.5,
+              1.12
+            ]
+          },
+          "transitionIn": {
+            "type": "fade",
+            "durationMs": 700
+          },
+          "subtitles": [
+            {
+              "startMs": 1000,
+              "endMs": 9000,
+              "textVi": "Nhật ký kỹ sư: Năng lượng tự nhiên không còn đủ cho Valdren."
+            },
+            {
+              "startMs": 10000,
+              "endMs": 18500,
+              "textVi": "Một thử nghiệm cho thấy dấu vết ký ức có thể duy trì ngọn lửa."
+            },
+            {
+              "startMs": 20000,
+              "endMs": 28000,
+              "textVi": "Tiếng vọng: Chúng ta đang bảo vệ con người... hay đang biến họ thành nhiên liệu?"
+            },
+            {
+              "startMs": 29000,
+              "endMs": 35000,
+              "textVi": "Smith: Phải tìm người đã xây dựng cỗ máy này."
+            }
+          ]
+        }
+      ],
+      "durationMs": 36000,
+      "setsFlag": "memory_3_seen",
+      "nextAction": "resume_scene_and_enable_earned_exit",
+      "triggerFlag": "furnace_overseer_defeated_and_energy_key_collected"
+    },
+    {
+      "id": "city_revelation",
+      "trigger": "story_event",
+      "scene": "memory_archive",
+      "availableProfiles": [
+        "desktopFull"
+      ],
+      "requires": [
+        "archive_clear",
+        "memory_pod_active",
+        "memory_console_decoded",
+        "memory_projector_active"
+      ],
+      "skippable": true,
+      "oncePerSave": true,
+      "shots": [
+        {
+          "asset": "cutscene.memory_reveal",
+          "durationMs": 50000,
+          "camera": {
+            "type": "panZoom",
+            "start": [
+              0.5,
+              0.5,
+              1
+            ],
+            "end": [
+              0.55,
+              0.5,
+              1.08
+            ]
+          },
+          "transitionIn": {
+            "type": "fade",
+            "durationMs": 700
+          },
+          "subtitles": [
+            {
+              "startMs": 1000,
+              "endMs": 9000,
+              "textVi": "Tiếng vọng: Nếu ta không thể đi tiếp, xin hãy để một phần ký ức này sống."
+            },
+            {
+              "startMs": 10000,
+              "endMs": 19000,
+              "textVi": "Bản ghi: Vật mang cơ khí. Ký ức gốc được truyền vào lõi."
+            },
+            {
+              "startMs": 21000,
+              "endMs": 30000,
+              "textVi": "Smith: Người thợ rèn ấy đã mất. Ta không phải ông ấy."
+            },
+            {
+              "startMs": 32000,
+              "endMs": 40700,
+              "textVi": "Smith: Ta đã thức tỉnh, đã lựa chọn và đã chiến đấu."
+            },
+            {
+              "startMs": 42000,
+              "endMs": 49000,
+              "textVi": "Smith: Từ giờ, ký ức này là di sản. Còn cuộc đời là của ta."
+            }
+          ]
+        }
+      ],
+      "durationMs": 50000,
+      "setsFlag": "smith_identity_revealed",
+      "nextAction": "resume_scene_and_enable_earned_exit",
+      "storyEventId": "reveal_smith_identity",
+      "replacesInlineCutscene": true
+    },
+    {
+      "id": "guardian_dialogue",
+      "trigger": "boss_intro",
+      "scene": "ember_core_arena",
+      "availableProfiles": [
+        "desktopFull"
+      ],
+      "requires": [
+        "smith_identity_revealed"
+      ],
+      "skippable": true,
+      "oncePerSave": true,
+      "shots": [
+        {
+          "asset": "cutscene.guardian_question",
+          "durationMs": 32000,
+          "camera": {
+            "type": "panZoom",
+            "start": [
+              0.5,
+              0.5,
+              1
+            ],
+            "end": [
+              0.53,
+              0.5,
+              1.06
+            ]
+          },
+          "transitionIn": {
+            "type": "fade",
+            "durationMs": 700
+          },
+          "subtitles": [
+            {
+              "startMs": 1000,
+              "endMs": 8200,
+              "textVi": "Người Gác: Mệnh lệnh cuối cùng: duy trì ngọn lửa. Bằng mọi giá."
+            },
+            {
+              "startMs": 9000,
+              "endMs": 17500,
+              "textVi": "Smith: Đã có bao nhiêu ký ức bị giam giữ vì mệnh lệnh ấy?"
+            },
+            {
+              "startMs": 18500,
+              "endMs": 25000,
+              "textVi": "Người Gác: Ta không có quyền thay đổi."
+            },
+            {
+              "startMs": 26000,
+              "endMs": 31000,
+              "textVi": "Smith: Vậy ta sẽ tự lựa chọn."
+            }
+          ]
+        }
+      ],
+      "durationMs": 32000,
+      "setsFlag": "guardian_dialogue_seen",
+      "nextAction": "start_boss_encounter",
+      "bossIntroDialogueId": "guardian_dialogue"
+    }
+  ],
+  "notes": [
+    "Never reveal Smith mechanical identity before Chapter IV memory_reveal.",
+    "Use background and still images already listed; no duplicate copy in repo.",
+    "Endings are already referenced in Ch5 manifest; do not duplicate their metadata here.",
+    "Use original or licensed audio, subtitles optional, skip must advance flags and release input lock.",
+    "Profile demo skips the ruined city shot; no Ch. IV asset dependency.",
+    "Apply profile filters to asset entries and sequences before copying demo content. Web Demo supports intro, awakening and memory_1 only.",
+    "When a reward flag is set, play pending cinematic before exit transition (skip applies the same completion flag); prevent input and damage until cinematic end.",
+    "Chapter IV existing storyEvent reveal_smith_identity delegates to city_revelation timeline when loaded, not both. Only set its smith_identity_revealed flag when shown or skipped.",
+    "Chapter V bossEncounter.introDialogueId dispatches guardian_dialogue; start boss after completion. No replay on retry in same save unless player requests.",
+    "No character voice or TTS. Narrative is subtitle-driven; use music, ambience and SFX only. Do not block progress when an optional audio file is absent.",
+    "Story v2.0 approved; active hero may be Warrior/Gunner/Gadgeteer while Smith is narrative protagonist travelling with group. Use same Smith-centric shots, no clone of playable actor or new mandatory cutscene.",
+    "Optional companion quests and epilogue text are in Progression v2.4.0; no additional ending condition, no new media expected. Cinematic durations local playback estimates only, not campaign target.",
+    "Keep gameplay VFX bound to authoritative attacks in Progression; cinematic image effects never deal damage."
+  ],
+  "audioAndSubtitlePolicy": {
+    "voiceActing": false,
+    "lipSync": false,
+    "defaultSubtitleLanguage": "vi",
+    "subtitlesEnabledByDefault": true,
+    "subtitlePlacement": "bottom safe area, contrast backdrop; speakers named in text",
+    "music": true,
+    "ambience": true,
+    "soundEffects": true,
+    "audioBuses": [
+      "master",
+      "music",
+      "ambience",
+      "sfx"
+    ],
+    "audioCueStatus": "Planned cues only; no sound file paths registered until audio exists.",
+    "skipBehavior": "stop sequence audio / fade to gameplay; preserve completion flags"
+  }
+}

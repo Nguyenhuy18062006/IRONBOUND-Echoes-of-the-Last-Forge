@@ -1,0 +1,748 @@
+{
+  "schemaVersion": "1.0",
+  "project": "IRONBOUND: Echoes of the Last Forge",
+  "scope": "Chapter III — Red Ash Mine",
+  "dependsOn": [
+    "IRONBOUND_MVP_Asset_Manifest.json",
+    "IRONBOUND_Ch2_Asset_Manifest.json"
+  ],
+  "mergePolicy": "Load base and Chapter II assets/scenes then append assets and scenes. Use entry transition from camp after Chapter II clear.",
+  "designStatus": "Art and sprite grid inspected; coordinates, collision boxes, attack timings and quest flags are suggested defaults, not engine-tested.",
+  "entryTransition": {
+    "from": "camp",
+    "interaction": "talk_guard",
+    "target": "mine_entry",
+    "targetSpawn": [
+      38,
+      305
+    ],
+    "requires": "grove_sentinel_defeated_and_coordinates_collected"
+  },
+  "assets": {
+    "bg.mine_path": {
+      "path": "6. Backgrounds (Biomes)/Scorching Lava Mines/Red_Ash_Mine_Path_640x360.png",
+      "kind": "background",
+      "width": 640,
+      "height": 360
+    },
+    "bg.mine_arena": {
+      "path": "6. Backgrounds (Biomes)/Scorching Lava Mines/Red_Ash_Mine_Refinery_Arena_640x360.png",
+      "kind": "background",
+      "width": 640,
+      "height": 360
+    },
+    "mine.props": {
+      "path": "6. Backgrounds (Biomes)/Scorching Lava Mines/Mine_Interactive_Props_4x2_64px.png",
+      "kind": "sprite",
+      "width": 256,
+      "height": 128,
+      "grid": {
+        "cellWidth": 64,
+        "cellHeight": 64,
+        "columns": 4,
+        "rows": 2,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        32,
+        59
+      ],
+      "cells": {
+        "vent_closed": [
+          0,
+          0
+        ],
+        "vent_hot": [
+          1,
+          0
+        ],
+        "valve_off": [
+          2,
+          0
+        ],
+        "valve_on": [
+          3,
+          0
+        ],
+        "cart_loaded": [
+          0,
+          1
+        ],
+        "cart_broken": [
+          1,
+          1
+        ],
+        "hot_ore": [
+          2,
+          1
+        ],
+        "heat_barrier": [
+          3,
+          1
+        ]
+      }
+    },
+    "enemy.cinder_driller": {
+      "path": "3. Monsters & Bosses/Corrupted Forge Miner/Cinder_Driller_Combat_SpriteSheet_4x3_96px.png",
+      "kind": "sprite",
+      "width": 384,
+      "height": 288,
+      "grid": {
+        "cellWidth": 96,
+        "cellHeight": 96,
+        "columns": 4,
+        "rows": 3,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        48,
+        87
+      ],
+      "nativeFacing": "left",
+      "animations": {
+        "move": {
+          "frames": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              0
+            ]
+          ],
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "frames": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              1
+            ]
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "hurt": {
+          "frames": [
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "defeat": {
+          "frames": [
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              2
+            ]
+          ],
+          "fps": 5,
+          "loop": false
+        }
+      }
+    },
+    "enemy.furnace_overseer": {
+      "path": "3. Monsters & Bosses/Furnace Overseer (Chapter III Boss)/Furnace_Overseer_Combat_SpriteSheet_4x3_128px.png",
+      "kind": "sprite",
+      "width": 512,
+      "height": 384,
+      "grid": {
+        "cellWidth": 128,
+        "cellHeight": 128,
+        "columns": 4,
+        "rows": 3,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        64,
+        115
+      ],
+      "nativeFacing": "left",
+      "animations": {
+        "move": {
+          "frames": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              0
+            ]
+          ],
+          "fps": 5,
+          "loop": true
+        },
+        "attack": {
+          "frames": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              1
+            ]
+          ],
+          "fps": 6,
+          "loop": false
+        },
+        "hurt": {
+          "frames": [
+            [
+              0,
+              2
+            ]
+          ],
+          "fps": 6,
+          "loop": false
+        },
+        "defeat": {
+          "frames": [
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              2
+            ]
+          ],
+          "fps": 4,
+          "loop": false
+        }
+      }
+    },
+    "bg.mine_cooling": {
+      "path": "6. Backgrounds (Biomes)/Scorching Lava Mines/Red_Ash_Mine_Cooling_Station_640x360.png",
+      "kind": "background",
+      "width": 640,
+      "height": 360
+    }
+  },
+  "scenes": [
+    {
+      "id": "mine_entry",
+      "nameVi": "Mỏ tro đỏ — đường khai thác",
+      "background": "bg.mine_path",
+      "walkableRect": [
+        16,
+        203,
+        608,
+        141
+      ],
+      "playerSpawn": [
+        38,
+        305
+      ],
+      "props": [
+        {
+          "id": "ore_cart",
+          "asset": "mine.props",
+          "foot": [
+            172,
+            240
+          ],
+          "cell": "cart_loaded",
+          "interaction": "break_cart",
+          "footbox": [
+            45,
+            20
+          ]
+        },
+        {
+          "id": "heat_vent",
+          "asset": "mine.props",
+          "foot": [
+            325,
+            280
+          ],
+          "cell": "vent_closed",
+          "interaction": "timed_heat_vent"
+        },
+        {
+          "id": "ore",
+          "asset": "mine.props",
+          "foot": [
+            480,
+            225
+          ],
+          "cell": "hot_ore",
+          "interaction": "collect_hot_ore",
+          "footbox": [
+            45,
+            16
+          ]
+        }
+      ],
+      "enemySpawns": [
+        {
+          "asset": "enemy.cinder_driller",
+          "foot": [
+            370,
+            228
+          ]
+        },
+        {
+          "asset": "enemy.cinder_driller",
+          "foot": [
+            520,
+            305
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "target": "camp",
+          "rect": [
+            16,
+            203,
+            20,
+            141
+          ],
+          "targetSpawn": [
+            574,
+            285
+          ]
+        },
+        {
+          "target": "mine_pressure_hall",
+          "rect": [
+            604,
+            203,
+            20,
+            141
+          ],
+          "targetSpawn": [
+            38,
+            290
+          ],
+          "requires": "mine_entry_clear"
+        }
+      ],
+      "objective": "Thu quặng và vượt thiết bị khai thác lỗi."
+    },
+    {
+      "id": "mine_pressure_hall",
+      "nameVi": "Buồng điều áp",
+      "background": "bg.mine_path",
+      "walkableRect": [
+        16,
+        203,
+        608,
+        141
+      ],
+      "playerSpawn": [
+        38,
+        290
+      ],
+      "props": [
+        {
+          "id": "vent1",
+          "asset": "mine.props",
+          "foot": [
+            140,
+            265
+          ],
+          "cell": "vent_closed",
+          "interaction": "timed_heat_vent"
+        },
+        {
+          "id": "vent2",
+          "asset": "mine.props",
+          "foot": [
+            392,
+            306
+          ],
+          "cell": "vent_closed",
+          "interaction": "timed_heat_vent"
+        },
+        {
+          "id": "pressure_valve",
+          "asset": "mine.props",
+          "foot": [
+            275,
+            221
+          ],
+          "cell": "valve_off",
+          "interaction": "regulate_pressure",
+          "footbox": [
+            30,
+            18
+          ]
+        },
+        {
+          "id": "heat_gate",
+          "asset": "mine.props",
+          "foot": [
+            555,
+            263
+          ],
+          "cell": "heat_barrier",
+          "interaction": "unlock_after_pressure",
+          "footbox": [
+            44,
+            18
+          ]
+        },
+        {
+          "id": "memory_record",
+          "asset": "item.lore",
+          "foot": [
+            475,
+            225
+          ],
+          "cell": "note",
+          "interaction": "collect_mine_memory"
+        },
+        {
+          "id": "cooling_route",
+          "asset": "mine.props",
+          "cell": "valve_off",
+          "foot": [
+            337,
+            220
+          ],
+          "interaction": "open_cooling_route",
+          "footbox": [
+            31,
+            16
+          ],
+          "requires": [
+            "pressure_regulated_and_hall_clear"
+          ],
+          "setsFlag": "cooling_route_open",
+          "onSuccessCell": "valve_on"
+        }
+      ],
+      "enemySpawns": [
+        {
+          "asset": "enemy.cinder_driller",
+          "foot": [
+            314,
+            251
+          ]
+        },
+        {
+          "asset": "enemy.cinder_driller",
+          "foot": [
+            474,
+            305
+          ]
+        },
+        {
+          "asset": "enemy.root_scuttler",
+          "foot": [
+            545,
+            220
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "target": "mine_entry",
+          "rect": [
+            16,
+            203,
+            20,
+            141
+          ],
+          "targetSpawn": [
+            596,
+            286
+          ]
+        },
+        {
+          "target": "mine_boss",
+          "rect": [
+            604,
+            203,
+            20,
+            141
+          ],
+          "targetSpawn": [
+            38,
+            295
+          ],
+          "requires": "pressure_regulated_and_hall_clear"
+        },
+        {
+          "target": "mine_cooling_station",
+          "rect": [
+            306,
+            203,
+            64,
+            24
+          ],
+          "targetSpawn": [
+            38,
+            297
+          ],
+          "requires": "cooling_route_open"
+        }
+      ],
+      "objective": "Điều chỉnh van áp suất, đọc bản ghi ký ức, mở đường tới Giám quản."
+    },
+    {
+      "id": "mine_boss",
+      "nameVi": "Nhà tinh luyện — Giám quản Lò Mỏ",
+      "background": "bg.mine_arena",
+      "walkableRect": [
+        16,
+        213,
+        608,
+        131
+      ],
+      "playerSpawn": [
+        38,
+        295
+      ],
+      "props": [],
+      "enemySpawns": [
+        {
+          "asset": "enemy.furnace_overseer",
+          "foot": [
+            460,
+            279
+          ]
+        }
+      ],
+      "afterClear": [
+        {
+          "id": "energy_key",
+          "asset": "item.loot",
+          "foot": [
+            460,
+            279
+          ],
+          "cell": "prison_key",
+          "interaction": "collect_energy_key"
+        },
+        {
+          "id": "mine_record",
+          "asset": "item.lore",
+          "foot": [
+            508,
+            286
+          ],
+          "cell": "journal",
+          "interaction": "collect_final_mine_record"
+        }
+      ],
+      "exits": [
+        {
+          "target": "camp",
+          "rect": [
+            604,
+            213,
+            20,
+            131
+          ],
+          "targetSpawn": [
+            565,
+            282
+          ],
+          "requires": "furnace_overseer_defeated_and_energy_key_collected"
+        }
+      ],
+      "objective": "Hạ Giám quản, nhận chìa dẫn năng lượng và chứng cứ về Đêm Tàn Lửa."
+    },
+    {
+      "id": "mine_cooling_station",
+      "nameVi": "Trạm làm nguội bỏ hoang",
+      "background": "bg.mine_cooling",
+      "walkableRect": [
+        16,
+        214,
+        608,
+        130
+      ],
+      "playerSpawn": [
+        38,
+        297
+      ],
+      "optional": true,
+      "props": [
+        {
+          "id": "coolant_vent1",
+          "asset": "mine.props",
+          "cell": "vent_closed",
+          "foot": [
+            190,
+            272
+          ],
+          "interaction": "timed_heat_vent",
+          "disabledByFlag": "coolant_flow_restored"
+        },
+        {
+          "id": "coolant_vent2",
+          "asset": "mine.props",
+          "cell": "vent_closed",
+          "foot": [
+            378,
+            315
+          ],
+          "interaction": "timed_heat_vent",
+          "disabledByFlag": "coolant_flow_restored"
+        },
+        {
+          "id": "coolant_valve",
+          "asset": "mine.props",
+          "cell": "valve_off",
+          "foot": [
+            490,
+            228
+          ],
+          "interaction": "restore_coolant_flow",
+          "footbox": [
+            30,
+            18
+          ],
+          "requires": [
+            "cooling_station_clear"
+          ],
+          "setsFlag": "coolant_flow_restored",
+          "onSuccessCell": "valve_on"
+        },
+        {
+          "id": "ice_rune_reward",
+          "asset": "item.loot",
+          "cell": "ice_rune",
+          "foot": [
+            515,
+            283
+          ],
+          "interaction": "collect_cooling_ice_rune",
+          "requires": [
+            "coolant_flow_restored"
+          ],
+          "grant": {
+            "itemId": "ice_rune",
+            "quantity": 1
+          },
+          "setsFlag": "cooling_ice_rune_collected",
+          "once": true
+        },
+        {
+          "id": "repair_reward",
+          "asset": "item.loot",
+          "cell": "repair_kit",
+          "foot": [
+            561,
+            307
+          ],
+          "interaction": "collect_cooling_repair_kit",
+          "requires": [
+            "coolant_flow_restored"
+          ],
+          "grant": {
+            "itemId": "repair_kit",
+            "quantity": 1
+          },
+          "setsFlag": "cooling_repair_kit_collected",
+          "once": true
+        }
+      ],
+      "enemySpawns": [
+        {
+          "asset": "enemy.cinder_driller",
+          "foot": [
+            255,
+            248
+          ]
+        },
+        {
+          "asset": "enemy.cinder_driller",
+          "foot": [
+            430,
+            290
+          ]
+        }
+      ],
+      "onAllEnemiesDefeated": "cooling_station_clear",
+      "exits": [
+        {
+          "target": "mine_pressure_hall",
+          "rect": [
+            16,
+            214,
+            20,
+            130
+          ],
+          "targetSpawn": [
+            338,
+            277
+          ]
+        }
+      ],
+      "objective": "Hạ máy khoan, mở van để tắt hơi nóng, nhận Rune Băng và bộ sửa chữa."
+    }
+  ],
+  "notes": [
+    "Reuse hero, UI, VFX, lore and item atlases.",
+    "Use vent_closed to vent_hot as telegraph; apply thermal damage only via engine-defined hit region.",
+    "Valve changes from valve_off to valve_on; cart changes from cart_loaded to cart_broken.",
+    "Use existing steam burst VFX for a timed pressure vent.",
+    "Chapter III provides evidence, not the final identity reveal.",
+    "Optional cooling station reuses mine.props; disable both hazard IDs when coolant_flow_restored, keep rewards once-only and do not gate main boss or Rebirth."
+  ]
+}

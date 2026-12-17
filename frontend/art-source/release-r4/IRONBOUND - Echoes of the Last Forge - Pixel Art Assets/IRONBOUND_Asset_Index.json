@@ -1,0 +1,77 @@
+{
+  "schemaVersion": "1.1",
+  "project": "IRONBOUND: Echoes of the Last Forge",
+  "loadOrder": [
+    "IRONBOUND_MVP_Asset_Manifest.json",
+    "IRONBOUND_Ch2_Asset_Manifest.json",
+    "IRONBOUND_Ch3_Asset_Manifest.json",
+    "IRONBOUND_Ch4_Asset_Manifest.json",
+    "IRONBOUND_Ch5_Asset_Manifest.json",
+    "IRONBOUND_Cinematic_Manifest.json"
+  ],
+  "assetCount": 72,
+  "sceneCount": 19,
+  "profiles": {
+    "webDemo": {
+      "manifestFiles": [
+        "IRONBOUND_MVP_Asset_Manifest.json",
+        "IRONBOUND_Cinematic_Manifest.json"
+      ],
+      "startingScene": "camp",
+      "stopAtFlag": "jailer_defeated_and_ember_collected",
+      "note": "Intro, awakening, Chapter I memory and teaser; full-game download link to be implemented.",
+      "gameplayManifestFiles": [
+        "IRONBOUND_Item_Progression_Manifest.json"
+      ],
+      "gameplayScope": "Chapter I, tutorial and enabled compatible data only; no companion post-Ch.I or full-exclusive assets; demo stop flag unchanged"
+    },
+    "desktopFull": {
+      "manifestFiles": [
+        "IRONBOUND_MVP_Asset_Manifest.json",
+        "IRONBOUND_Ch2_Asset_Manifest.json",
+        "IRONBOUND_Ch3_Asset_Manifest.json",
+        "IRONBOUND_Ch4_Asset_Manifest.json",
+        "IRONBOUND_Ch5_Asset_Manifest.json",
+        "IRONBOUND_Cinematic_Manifest.json"
+      ],
+      "startingScene": "camp",
+      "note": "Complete chapter sequence; story and cinematic plan are separate documents.",
+      "gameplayManifestFiles": [
+        "IRONBOUND_Item_Progression_Manifest.json"
+      ],
+      "gameplayScope": "4 playable heroes, all 5 chapters, 19 scene missions +3 companion quest, 5 bounties, three endings, optional post-ending camp"
+    }
+  },
+  "documents": [
+    "IRONBOUND_Cot_Truyen_Game.docx",
+    "IRONBOUND_Campaign_80min_Cinematic_Plan.md",
+    "IRONBOUND_Item_Progression_Codex.md"
+  ],
+  "rules": [
+    "All PNG paths are relative to asset root folder, case-sensitive.",
+    "Merge unique asset IDs and unique scene IDs in manifest load order.",
+    "Grid coordinates are zero-based [col,row]. Use anchorPx; nativeFacing may need sprite mirror.",
+    "Scene coordinate system is logical 640x360; scale display consistently without changing collision coordinates.",
+    "Do not infer runtime asset paths from raw legacy GEARSMITH sheets.",
+    "JSON references checked. Art is available, not a tested engine implementation. Audio, extra rooms, cinematic video and gameplay are still pending.",
+    "Cinematic manifest adds assets and sequences, no scenes. Build each profile from manifestFiles, resolve externalAssetDependencies only for matching profile.",
+    "Apply Cinematic manifest profiles/availableProfiles filters before copying runtime images or enabling sequences. The demo contains the opening and Chapter I memory only.",
+    "Optional room routes: obey requires/setsFlag/onSuccessCell; grant once-only rewards and honor disabledByFlag on hazards. No additional ending unlock condition.",
+    "Apply gameplayManifestFiles as supplemental definitions after asset merging; do not double count or overwrite 72 original asset IDs or 19 scene IDs; new item atlas is a supplemental asset, additional runtime art remains pending.",
+    "Canon Word story v2.0 and gameplay v2.4.0 are approved direction. No fixed campaign time; level gates AND story flags. Gameplay data source of truth for rank, wear, encounters, quests, effects.",
+    "Visual effects require attackId/cast event bindings from Progression; no fabricated asset filenames."
+  ],
+  "cinematicAssetCount": 7,
+  "gameplayManifestFiles": [
+    "IRONBOUND_Item_Progression_Manifest.json"
+  ],
+  "extendedLoadOrder": [
+    "IRONBOUND_MVP_Asset_Manifest.json",
+    "IRONBOUND_Ch2_Asset_Manifest.json",
+    "IRONBOUND_Ch3_Asset_Manifest.json",
+    "IRONBOUND_Ch4_Asset_Manifest.json",
+    "IRONBOUND_Ch5_Asset_Manifest.json",
+    "IRONBOUND_Cinematic_Manifest.json",
+    "IRONBOUND_Item_Progression_Manifest.json"
+  ]
+}

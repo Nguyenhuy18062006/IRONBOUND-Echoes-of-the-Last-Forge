@@ -1,0 +1,705 @@
+{
+  "render": {
+    "logicalWidth": 640,
+    "logicalHeight": 360,
+    "coordinateOrigin": "top-left",
+    "filter": "nearest",
+    "gridCoordinates": "column,row, zero-based",
+    "frameRectFormula": "x=column*cellWidth; y=row*cellHeight; w=cellWidth; h=cellHeight",
+    "animationFacing": "flip horizontally for opposite direction",
+    "anchor": "center/bottom recommended per asset, aligns feet to world position",
+    "drawOrder": [
+      "background",
+      "floor decals",
+      "sprites sorted by foot.y",
+      "effects",
+      "HUD"
+    ],
+    "collision": "Only walkableRect and explicit footboxes/trap regions; background doors and wall decoration are visual only.",
+    "nativeSpriteFrameSize": "Draw each cell at native logical pixel dimensions (64px or 80px for Smith); use anchorPx, not a forced shared 64px draw rectangle. The 80px cells contain matching-size body with extra hammer clearance."
+  },
+  "assets": {
+    "bg.camp": {
+      "path": "exploration/bg-camp.png",
+      "kind": "background",
+      "width": 640,
+      "height": 360
+    },
+    "bg.dungeon": {
+      "path": "exploration/bg-dungeon.png",
+      "kind": "background",
+      "width": 640,
+      "height": 360
+    },
+    "dungeon.container": {
+      "path": "exploration/dungeon-container.png",
+      "kind": "sprite",
+      "width": 192,
+      "height": 96,
+      "grid": {
+        "cellWidth": 48,
+        "cellHeight": 48,
+        "columns": 4,
+        "rows": 2,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        24,
+        45
+      ],
+      "cells": {
+        "crate_closed": [
+          0,
+          0
+        ],
+        "crate_damaged": [
+          1,
+          0
+        ],
+        "crate_broken": [
+          2,
+          0
+        ],
+        "barrel_closed": [
+          3,
+          0
+        ],
+        "chest_closed": [
+          0,
+          1
+        ],
+        "chest_open": [
+          1,
+          1
+        ],
+        "chest_empty": [
+          2,
+          1
+        ],
+        "barrel_open": [
+          3,
+          1
+        ]
+      }
+    },
+    "hero.dodge": {
+      "path": "exploration/hero-dodge.png",
+      "kind": "sprite",
+      "width": 256,
+      "height": 64,
+      "grid": {
+        "cellWidth": 64,
+        "cellHeight": 64,
+        "columns": 4,
+        "rows": 1,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        32,
+        58
+      ],
+      "nativeFacing": "right",
+      "animations": {
+        "dodge": {
+          "frames": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              0
+            ]
+          ],
+          "fps": 12,
+          "loop": false
+        }
+      }
+    },
+    "hero.idle": {
+      "path": "exploration/hero-idle.png",
+      "kind": "sprite",
+      "width": 256,
+      "height": 64,
+      "grid": {
+        "cellWidth": 64,
+        "cellHeight": 64,
+        "columns": 4,
+        "rows": 1,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        32,
+        58
+      ],
+      "nativeFacing": "right",
+      "animations": {
+        "idle": {
+          "frames": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              0
+            ]
+          ],
+          "fps": 5,
+          "loop": true
+        }
+      }
+    },
+    "hero.run": {
+      "path": "exploration/hero-run.png",
+      "kind": "sprite",
+      "width": 256,
+      "height": 64,
+      "grid": {
+        "cellWidth": 64,
+        "cellHeight": 64,
+        "columns": 4,
+        "rows": 1,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        32,
+        58
+      ],
+      "nativeFacing": "right",
+      "animations": {
+        "run": {
+          "frames": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              0
+            ]
+          ],
+          "fps": 10,
+          "loop": true
+        }
+      }
+    },
+    "item.lore": {
+      "path": "exploration/item-lore.png",
+      "kind": "icon",
+      "width": 96,
+      "height": 64,
+      "grid": {
+        "cellWidth": 32,
+        "cellHeight": 32,
+        "columns": 3,
+        "rows": 2,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "cells": {
+        "journal": [
+          0,
+          0
+        ],
+        "note": [
+          1,
+          0
+        ],
+        "map": [
+          2,
+          0
+        ],
+        "ember_fragment": [
+          0,
+          1
+        ],
+        "blueprint": [
+          1,
+          1
+        ],
+        "valdren_crest": [
+          2,
+          1
+        ]
+      }
+    },
+    "npc.archivist": {
+      "path": "exploration/npc-archivist.png",
+      "kind": "sprite",
+      "width": 64,
+      "height": 64,
+      "anchorPx": [
+        32,
+        59
+      ]
+    },
+    "npc.blacksmith": {
+      "path": "exploration/npc-blacksmith.png",
+      "kind": "sprite",
+      "width": 64,
+      "height": 64,
+      "anchorPx": [
+        32,
+        59
+      ]
+    },
+    "npc.guard": {
+      "path": "exploration/npc-guard.png",
+      "kind": "sprite",
+      "width": 64,
+      "height": 64,
+      "anchorPx": [
+        32,
+        59
+      ]
+    },
+    "npc.merchant": {
+      "path": "exploration/npc-merchant.png",
+      "kind": "sprite",
+      "width": 64,
+      "height": 64,
+      "anchorPx": [
+        32,
+        59
+      ]
+    },
+    "prop.cabinet": {
+      "path": "exploration/prop-cabinet.png",
+      "kind": "sprite",
+      "width": 64,
+      "height": 58,
+      "anchorPx": [
+        32,
+        54
+      ]
+    },
+    "prop.campfire": {
+      "path": "exploration/prop-campfire.png",
+      "kind": "sprite",
+      "width": 128,
+      "height": 64,
+      "grid": {
+        "cellWidth": 64,
+        "cellHeight": 64,
+        "columns": 2,
+        "rows": 1,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        32,
+        54
+      ],
+      "cells": {
+        "unlit": [
+          0,
+          0
+        ],
+        "lit": [
+          1,
+          0
+        ]
+      }
+    },
+    "prop.forge": {
+      "path": "exploration/prop-forge.png",
+      "kind": "sprite",
+      "width": 112,
+      "height": 102,
+      "anchorPx": [
+        56,
+        98
+      ]
+    },
+    "prop.gate": {
+      "path": "exploration/prop-gate.png",
+      "kind": "sprite",
+      "width": 256,
+      "height": 128,
+      "grid": {
+        "cellWidth": 128,
+        "cellHeight": 128,
+        "columns": 2,
+        "rows": 1,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        64,
+        121
+      ],
+      "cells": {
+        "closed": [
+          0,
+          0
+        ],
+        "open": [
+          1,
+          0
+        ]
+      }
+    },
+    "prop.merchant_stall": {
+      "path": "exploration/prop-merchant_stall.png",
+      "kind": "sprite",
+      "width": 102,
+      "height": 96,
+      "anchorPx": [
+        51,
+        92
+      ]
+    },
+    "prop.quest_board": {
+      "path": "exploration/prop-quest_board.png",
+      "kind": "sprite",
+      "width": 68,
+      "height": 60,
+      "anchorPx": [
+        34,
+        56
+      ]
+    }
+  },
+  "scenes": [
+    {
+      "id": "camp",
+      "nameVi": "Trại Tro Tàn",
+      "background": "bg.camp",
+      "walkableRect": [
+        16,
+        235,
+        608,
+        109
+      ],
+      "playerSpawn": [
+        44,
+        314
+      ],
+      "props": [
+        {
+          "id": "forge",
+          "asset": "prop.forge",
+          "foot": [
+            78,
+            251
+          ],
+          "footbox": [
+            78,
+            20
+          ],
+          "interaction": "open_forge"
+        },
+        {
+          "id": "merchant_stall",
+          "asset": "prop.merchant_stall",
+          "foot": [
+            207,
+            249
+          ],
+          "footbox": [
+            73,
+            20
+          ],
+          "interaction": "open_shop"
+        },
+        {
+          "id": "quest_board",
+          "asset": "prop.quest_board",
+          "foot": [
+            332,
+            244
+          ],
+          "footbox": [
+            48,
+            12
+          ],
+          "interaction": "open_quest_log"
+        },
+        {
+          "id": "storage",
+          "asset": "prop.cabinet",
+          "foot": [
+            438,
+            247
+          ],
+          "footbox": [
+            48,
+            17
+          ],
+          "interaction": "open_storage"
+        },
+        {
+          "id": "dungeon_gate",
+          "asset": "prop.gate",
+          "foot": [
+            574,
+            241
+          ],
+          "cell": "open",
+          "interaction": "enter_dungeon"
+        },
+        {
+          "id": "campfire",
+          "asset": "prop.campfire",
+          "foot": [
+            320,
+            310
+          ],
+          "cell": "lit",
+          "footbox": [
+            22,
+            15
+          ],
+          "interaction": "rest"
+        },
+        {
+          "id": "smith_master",
+          "asset": "npc.blacksmith",
+          "foot": [
+            129,
+            275
+          ],
+          "interaction": "talk_blacksmith"
+        },
+        {
+          "id": "traveling_merchant",
+          "asset": "npc.merchant",
+          "foot": [
+            254,
+            270
+          ],
+          "interaction": "talk_merchant"
+        },
+        {
+          "id": "archivist",
+          "asset": "npc.archivist",
+          "foot": [
+            388,
+            265
+          ],
+          "interaction": "talk_archivist"
+        },
+        {
+          "id": "camp_guard",
+          "asset": "npc.guard",
+          "foot": [
+            526,
+            275
+          ],
+          "interaction": "talk_guard"
+        }
+      ],
+      "enemySpawns": [],
+      "exits": [
+        {
+          "target": "dungeon_entry",
+          "rect": [
+            544,
+            235,
+            68,
+            25
+          ],
+          "targetSpawn": [
+            36,
+            302
+          ],
+          "requires": "quest_ember_started"
+        }
+      ],
+      "objective": "Nhận nhiệm vụ tìm Mảnh Tàn Lửa."
+    },
+    {
+      "id": "dungeon_entry",
+      "nameVi": "Hầm ngục — lối vào",
+      "background": "bg.dungeon",
+      "walkableRect": [
+        16,
+        212,
+        608,
+        132
+      ],
+      "playerSpawn": [
+        36,
+        302
+      ],
+      "props": [
+        {
+          "id": "crate_1",
+          "asset": "dungeon.container",
+          "foot": [
+            110,
+            234
+          ],
+          "cell": "crate_closed",
+          "footbox": [
+            27,
+            13
+          ],
+          "interaction": "break_container"
+        },
+        {
+          "id": "barrel_1",
+          "asset": "dungeon.container",
+          "foot": [
+            244,
+            240
+          ],
+          "cell": "barrel_closed",
+          "footbox": [
+            19,
+            13
+          ],
+          "interaction": "break_container"
+        },
+        {
+          "id": "journal_1",
+          "asset": "item.lore",
+          "foot": [
+            363,
+            260
+          ],
+          "cell": "journal",
+          "interaction": "collect_journal"
+        }
+      ],
+      "enemySpawns": [
+        {
+          "asset": "enemy.rat",
+          "foot": [
+            385,
+            295
+          ]
+        },
+        {
+          "asset": "enemy.rat",
+          "foot": [
+            460,
+            253
+          ]
+        },
+        {
+          "asset": "enemy.rat",
+          "foot": [
+            505,
+            320
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "target": "camp",
+          "rect": [
+            16,
+            212,
+            20,
+            132
+          ],
+          "targetSpawn": [
+            574,
+            285
+          ]
+        },
+        {
+          "target": "holding_hall",
+          "rect": [
+            604,
+            212,
+            20,
+            132
+          ],
+          "targetSpawn": [
+            36,
+            300
+          ],
+          "requires": "entry_clear"
+        }
+      ],
+      "objective": "Dọn chuột, lấy nhật ký, đi tiếp."
+    }
+  ],
+  "mission": {
+    "id": "mission.camp_awakening",
+    "sceneId": "camp",
+    "chapter": 0,
+    "titleVi": "Đánh thức ngọn lửa",
+    "kind": "main",
+    "requiredObjectives": [
+      {
+        "labelVi": "Nhận nhiệm vụ Mảnh Tàn Lửa",
+        "kind": "canonical_flag",
+        "flag": "quest_ember_started"
+      }
+    ],
+    "optionalObjectives": [
+      {
+        "labelVi": "Nói chuyện với thợ trưởng",
+        "kind": "prop_interaction",
+        "propId": "smith_master",
+        "interaction": "talk_blacksmith"
+      },
+      {
+        "labelVi": "Xem Lò Rèn",
+        "kind": "prop_interaction",
+        "propId": "forge",
+        "interaction": "open_forge"
+      },
+      {
+        "labelVi": "Xem cửa hàng",
+        "kind": "prop_interaction",
+        "propId": "merchant_stall",
+        "interaction": "open_shop"
+      }
+    ],
+    "hintVi": "Tutorial ngắn có gợi ý nút di chuyển/đánh/né/block theo lớp; có thể xem lại ở trại.",
+    "rewardPolicy": "Default starter kit once; no extra XP beyond canonical authored rewards",
+    "completionRule": "all requiredObjectives; only observe canonical progress, never invent/write story flags. Optional objectives remain trackable after completion."
+  },
+  "audio": {
+    "music": "audio/music/music_camp.ogg",
+    "ambience": "audio/ambience/amb_camp.ogg"
+  },
+  "busDefaultsDb": {
+    "master": -3,
+    "music": -16,
+    "ambience": -20,
+    "sfx": -8,
+    "telegraph": -4,
+    "ui": -12
+  }
+}

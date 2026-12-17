@@ -1,0 +1,742 @@
+{
+  "schemaVersion": "1.0",
+  "project": "IRONBOUND: Echoes of the Last Forge",
+  "scope": "Chapter II — Silent Machine Forest",
+  "dependsOn": "IRONBOUND_MVP_Asset_Manifest.json",
+  "mergePolicy": "Load base assets/scenes then add these assets and scenes; resolve camp travel via entryTransition after chapter I clear. No duplicate runtime files.",
+  "designStatus": "Art and grid geometry inspected; coordinates, collisions and quest flags are proposed defaults, not yet engine-tested.",
+  "entryTransition": {
+    "from": "camp",
+    "interaction": "talk_guard",
+    "target": "forest_entry",
+    "targetSpawn": [
+      38,
+      273
+    ],
+    "requires": "jailer_defeated_and_ember_collected"
+  },
+  "assets": {
+    "bg.forest_path": {
+      "path": "6. Backgrounds (Biomes)/Dense Forest Grove/Silent_Machine_Forest_Path_640x360.png",
+      "kind": "background",
+      "width": 640,
+      "height": 360
+    },
+    "bg.forest_arena": {
+      "path": "6. Backgrounds (Biomes)/Dense Forest Grove/Silent_Machine_Forest_Relay_Arena_640x360.png",
+      "kind": "background",
+      "width": 640,
+      "height": 360
+    },
+    "forest.props": {
+      "path": "6. Backgrounds (Biomes)/Dense Forest Grove/Forest_Interactive_Props_4x2_64px.png",
+      "kind": "sprite",
+      "width": 256,
+      "height": 128,
+      "grid": {
+        "cellWidth": 64,
+        "cellHeight": 64,
+        "columns": 4,
+        "rows": 2,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        32,
+        59
+      ],
+      "cells": {
+        "roots_blocked": [
+          0,
+          0
+        ],
+        "roots_cleared": [
+          1,
+          0
+        ],
+        "relay_dormant": [
+          2,
+          0
+        ],
+        "relay_active": [
+          3,
+          0
+        ],
+        "spore_closed": [
+          0,
+          1
+        ],
+        "spore_open": [
+          1,
+          1
+        ],
+        "moss_gear_boulder": [
+          2,
+          1
+        ],
+        "relay_debris": [
+          3,
+          1
+        ]
+      }
+    },
+    "enemy.root_scuttler": {
+      "path": "3. Monsters & Bosses/Root Scuttler (Chapter II)/Root_Scuttler_Combat_SpriteSheet_4x3_64px.png",
+      "kind": "sprite",
+      "width": 256,
+      "height": 192,
+      "grid": {
+        "cellWidth": 64,
+        "cellHeight": 64,
+        "columns": 4,
+        "rows": 3,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        32,
+        55
+      ],
+      "nativeFacing": "left",
+      "animations": {
+        "move": {
+          "frames": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              0
+            ]
+          ],
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "frames": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              1
+            ]
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "hurt": {
+          "frames": [
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "defeat": {
+          "frames": [
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              2
+            ]
+          ],
+          "fps": 5,
+          "loop": false
+        }
+      }
+    },
+    "enemy.grove_sentinel": {
+      "path": "3. Monsters & Bosses/Grove Sentinel (Chapter II Boss)/Grove_Sentinel_Combat_SpriteSheet_4x3_128px.png",
+      "kind": "sprite",
+      "width": 512,
+      "height": 384,
+      "grid": {
+        "cellWidth": 128,
+        "cellHeight": 128,
+        "columns": 4,
+        "rows": 3,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        64,
+        115
+      ],
+      "nativeFacing": "left",
+      "animations": {
+        "move": {
+          "frames": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              0
+            ]
+          ],
+          "fps": 5,
+          "loop": true
+        },
+        "attack": {
+          "frames": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              1
+            ]
+          ],
+          "fps": 6,
+          "loop": false
+        },
+        "hurt": {
+          "frames": [
+            [
+              0,
+              2
+            ]
+          ],
+          "fps": 6,
+          "loop": false
+        },
+        "defeat": {
+          "frames": [
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              2
+            ]
+          ],
+          "fps": 4,
+          "loop": false
+        }
+      }
+    },
+    "bg.forest_glasshouse": {
+      "path": "6. Backgrounds (Biomes)/Dense Forest Grove/Silent_Machine_Forest_Glasshouse_640x360.png",
+      "kind": "background",
+      "width": 640,
+      "height": 360
+    }
+  },
+  "scenes": [
+    {
+      "id": "forest_entry",
+      "nameVi": "Rừng máy câm lặng — đường rừng",
+      "background": "bg.forest_path",
+      "walkableRect": [
+        16,
+        203,
+        608,
+        104
+      ],
+      "playerSpawn": [
+        38,
+        273
+      ],
+      "props": [
+        {
+          "id": "root_gate",
+          "asset": "forest.props",
+          "foot": [
+            550,
+            250
+          ],
+          "cell": "roots_blocked",
+          "interaction": "clear_roots",
+          "footbox": [
+            44,
+            18
+          ]
+        },
+        {
+          "id": "boulder",
+          "asset": "forest.props",
+          "foot": [
+            160,
+            210
+          ],
+          "cell": "moss_gear_boulder",
+          "footbox": [
+            44,
+            18
+          ]
+        },
+        {
+          "id": "spore",
+          "asset": "forest.props",
+          "foot": [
+            313,
+            256
+          ],
+          "cell": "spore_closed",
+          "interaction": "timed_spore",
+          "footbox": [
+            19,
+            14
+          ]
+        }
+      ],
+      "enemySpawns": [
+        {
+          "asset": "enemy.root_scuttler",
+          "foot": [
+            336,
+            232
+          ]
+        },
+        {
+          "asset": "enemy.root_scuttler",
+          "foot": [
+            456,
+            289
+          ]
+        },
+        {
+          "asset": "enemy.root_scuttler",
+          "foot": [
+            520,
+            220
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "target": "camp",
+          "rect": [
+            16,
+            203,
+            20,
+            104
+          ],
+          "targetSpawn": [
+            574,
+            285
+          ]
+        },
+        {
+          "target": "forest_relay_path",
+          "rect": [
+            604,
+            203,
+            20,
+            104
+          ],
+          "targetSpawn": [
+            38,
+            273
+          ],
+          "requires": "forest_entry_clear_and_roots_cleared"
+        }
+      ],
+      "objective": "Dọn máy bảo vệ, cắt rễ chặn lối, tìm trạm truyền tín hiệu cổ."
+    },
+    {
+      "id": "forest_relay_path",
+      "nameVi": "Phế tích dẫn năng lượng",
+      "background": "bg.forest_path",
+      "walkableRect": [
+        16,
+        203,
+        608,
+        104
+      ],
+      "playerSpawn": [
+        38,
+        273
+      ],
+      "props": [
+        {
+          "id": "damaged_relay",
+          "asset": "forest.props",
+          "foot": [
+            162,
+            213
+          ],
+          "cell": "relay_debris",
+          "footbox": [
+            40,
+            18
+          ]
+        },
+        {
+          "id": "spore2",
+          "asset": "forest.props",
+          "foot": [
+            297,
+            278
+          ],
+          "cell": "spore_closed",
+          "interaction": "timed_spore",
+          "footbox": [
+            19,
+            14
+          ]
+        },
+        {
+          "id": "relay",
+          "asset": "forest.props",
+          "foot": [
+            488,
+            213
+          ],
+          "cell": "relay_dormant",
+          "interaction": "activate_relay",
+          "footbox": [
+            31,
+            18
+          ]
+        },
+        {
+          "id": "relay_journal",
+          "asset": "item.lore",
+          "foot": [
+            388,
+            248
+          ],
+          "cell": "note",
+          "interaction": "collect_relay_record"
+        },
+        {
+          "id": "greenhouse_route",
+          "asset": "forest.props",
+          "cell": "roots_blocked",
+          "foot": [
+            320,
+            224
+          ],
+          "interaction": "open_greenhouse_route",
+          "footbox": [
+            32,
+            16
+          ],
+          "requires": [
+            "relay_activated_and_path_clear"
+          ],
+          "setsFlag": "greenhouse_route_open",
+          "onSuccessCell": "roots_cleared"
+        }
+      ],
+      "enemySpawns": [
+        {
+          "asset": "enemy.root_scuttler",
+          "foot": [
+            220,
+            262
+          ]
+        },
+        {
+          "asset": "enemy.root_scuttler",
+          "foot": [
+            440,
+            285
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "target": "forest_entry",
+          "rect": [
+            16,
+            203,
+            20,
+            104
+          ],
+          "targetSpawn": [
+            596,
+            270
+          ]
+        },
+        {
+          "target": "forest_boss",
+          "rect": [
+            604,
+            203,
+            20,
+            104
+          ],
+          "targetSpawn": [
+            38,
+            290
+          ],
+          "requires": "relay_activated_and_path_clear"
+        },
+        {
+          "target": "forest_glasshouse",
+          "rect": [
+            288,
+            203,
+            64,
+            24
+          ],
+          "targetSpawn": [
+            38,
+            276
+          ],
+          "requires": "greenhouse_route_open"
+        }
+      ],
+      "objective": "Giải mã trạm dẫn, lấy nhật ký về ký ức và mở đường tới Cỗ Gác Rừng."
+    },
+    {
+      "id": "forest_boss",
+      "nameVi": "Trạm lõi — Cỗ Gác Rừng",
+      "background": "bg.forest_arena",
+      "walkableRect": [
+        16,
+        204,
+        608,
+        138
+      ],
+      "playerSpawn": [
+        38,
+        290
+      ],
+      "props": [],
+      "enemySpawns": [
+        {
+          "asset": "enemy.grove_sentinel",
+          "foot": [
+            460,
+            279
+          ]
+        }
+      ],
+      "afterClear": [
+        {
+          "id": "coordinates",
+          "asset": "item.lore",
+          "foot": [
+            460,
+            279
+          ],
+          "cell": "map",
+          "interaction": "collect_core_coordinates"
+        }
+      ],
+      "exits": [
+        {
+          "target": "camp",
+          "rect": [
+            604,
+            204,
+            20,
+            138
+          ],
+          "targetSpawn": [
+            565,
+            282
+          ],
+          "requires": "grove_sentinel_defeated_and_coordinates_collected"
+        }
+      ],
+      "objective": "Vô hiệu hóa Cỗ Gác Rừng, thu tọa độ và trở về trại."
+    },
+    {
+      "id": "forest_glasshouse",
+      "nameVi": "Nhà kính Valdren bị lãng quên",
+      "background": "bg.forest_glasshouse",
+      "walkableRect": [
+        16,
+        206,
+        608,
+        102
+      ],
+      "playerSpawn": [
+        38,
+        276
+      ],
+      "optional": true,
+      "props": [
+        {
+          "id": "root_boulder",
+          "asset": "forest.props",
+          "cell": "moss_gear_boulder",
+          "foot": [
+            140,
+            221
+          ],
+          "footbox": [
+            35,
+            18
+          ]
+        },
+        {
+          "id": "spore_hazard",
+          "asset": "forest.props",
+          "cell": "spore_closed",
+          "foot": [
+            267,
+            267
+          ],
+          "interaction": "timed_spore",
+          "footbox": [
+            19,
+            14
+          ]
+        },
+        {
+          "id": "glasshouse_relay",
+          "asset": "forest.props",
+          "cell": "relay_dormant",
+          "foot": [
+            474,
+            219
+          ],
+          "interaction": "activate_glasshouse_relay",
+          "footbox": [
+            32,
+            18
+          ],
+          "requires": [
+            "glasshouse_clear"
+          ],
+          "setsFlag": "glasshouse_relay_active",
+          "onSuccessCell": "relay_active"
+        },
+        {
+          "id": "earth_rune_reward",
+          "asset": "item.loot",
+          "cell": "earth_rune",
+          "foot": [
+            503,
+            275
+          ],
+          "interaction": "collect_glasshouse_earth_rune",
+          "requires": [
+            "glasshouse_relay_active"
+          ],
+          "grant": {
+            "itemId": "earth_rune",
+            "quantity": 1
+          },
+          "setsFlag": "glasshouse_rune_collected",
+          "once": true
+        },
+        {
+          "id": "spring_reward",
+          "asset": "item.loot",
+          "cell": "copper_spring",
+          "foot": [
+            555,
+            292
+          ],
+          "interaction": "collect_glasshouse_spring",
+          "requires": [
+            "glasshouse_relay_active"
+          ],
+          "grant": {
+            "itemId": "copper_spring",
+            "quantity": 2
+          },
+          "setsFlag": "glasshouse_spring_collected",
+          "once": true
+        }
+      ],
+      "enemySpawns": [
+        {
+          "asset": "enemy.root_scuttler",
+          "foot": [
+            235,
+            244
+          ]
+        },
+        {
+          "asset": "enemy.root_scuttler",
+          "foot": [
+            420,
+            285
+          ]
+        },
+        {
+          "asset": "enemy.clockwork_guard",
+          "foot": [
+            535,
+            250
+          ]
+        }
+      ],
+      "onAllEnemiesDefeated": "glasshouse_clear",
+      "exits": [
+        {
+          "target": "forest_relay_path",
+          "rect": [
+            16,
+            206,
+            20,
+            102
+          ],
+          "targetSpawn": [
+            320,
+            266
+          ]
+        }
+      ],
+      "objective": "Dọn máy bảo vệ, bật trạm nhà kính để lấy Rune Đất và lò xo đồng. Đây là nhánh phụ, không bắt buộc mở Rebirth."
+    }
+  ],
+  "notes": [
+    "Reuse hero, UI, VFX, lore and item atlases from MVP.",
+    "Foreground plants on forest path are baked into background, so walking ends at y=307.",
+    "State changes: roots_blocked to roots_cleared; relay_dormant to relay_active; spore_closed to spore_open.",
+    "Chapter II story and map reward do not reveal the final identity twist.",
+    "Optional greenhouse branch: open roots only after relay_activated_and_path_clear; collect rewards once. Keep return exit usable; no additional required lore flags."
+  ]
+}

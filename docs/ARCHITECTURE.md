@@ -1,0 +1,20 @@
+# Kiến trúc
+
+Dự án dùng một Gradle Wrapper và tái sử dụng workspace hiện tại. Ba module Game Client nằm dưới `frontend/`, dùng cùng tài nguyên runtime. Giữ đường dẫn này trong Foundation vì Gradle, React và build demo hiện có cùng tham chiếu tới cấu trúc đó.
+
+| Phần | Trách nhiệm |
+| --- | --- |
+| `frontend/core` | `Exploration` quản lý tọa độ, va chạm, điều kiện mở lối và nhiệm vụ mở đầu. `ExplorationView` đọc JSON sang dữ liệu cảnh, nhận input và nối trạng thái với LibGDX. `CellarRun` quản lý luật phòng thử combat. `GearsmithGame` điều phối hai đường chơi và sự kiện kết thúc phòng thử. |
+| `frontend/html` | Launcher GWT, preload asset, phát hành web tĩnh tại `:html:standalone` và đóng gói bản có React tại `:html:dist`. |
+| `frontend/lwjgl3` | Launcher desktop và bản phân phối có asset trên classpath. |
+| `frontend` | Shell React/Vite thử nghiệm. Khi được bật, launcher chuyển kết quả sang shell bằng sự kiện JS ở ranh giới web. |
+| `backend`, `database` | Thử nghiệm kết quả REST/JDBC với H2 và cấu hình MySQL. Không tham gia đường chạy client độc lập. |
+| `docs` | Thiết kế, tiến độ và đặc tả tài nguyên. |
+
+Hai đường chơi dùng bước mô phỏng 120 Hz. `Exploration` chỉ phụ thuộc Java và nhận trục di chuyển cùng yêu cầu tương tác. Khi triển khai combat, tách thời điểm commit, damage và phần thưởng khỏi animation, âm thanh và VFX. Boss, inventory, forge, quest và save/load sẽ nhận dữ liệu theo từng giai đoạn trong lộ trình.
+
+## Bản đồ
+
+Trại và khu đi thử lối vào dùng JSON xuất từ manifest MVP. `tools/import_r4.py` giữ lưới, tọa độ chân, các ô sprite, vùng đi lại, footprint và điều kiện chuyển cảnh. Hệ tọa độ gốc trên trái, chân của nhân vật và đạo cụ dùng để sắp thứ tự vẽ. Render dùng khung 640×360, anchor theo dữ liệu và lọc nearest-neighbor. Có thể bổ sung bộ xuất từ Tiled khi cần chỉnh layer bằng trình biên tập.
+
+Phòng chiến đấu truy cập bằng F2 dùng cam cuộn của prototype. Hai cảnh R4 đầu tiên đều vừa khung 640×360.

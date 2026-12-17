@@ -1,0 +1,5 @@
+rootProject.name = 'ironbound'
+include 'core', 'html', 'lwjgl3', 'backend'
+project(':core').projectDir = file('frontend/core')
+project(':html').projectDir = file('frontend/html')
+project(':lwjgl3').projectDir = file('frontend/lwjgl3')

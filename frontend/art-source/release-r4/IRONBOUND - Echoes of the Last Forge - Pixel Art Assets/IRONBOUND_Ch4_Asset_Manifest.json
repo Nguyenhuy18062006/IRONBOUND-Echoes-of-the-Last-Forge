@@ -1,0 +1,501 @@
+{
+  "schemaVersion": "1.0",
+  "project": "IRONBOUND: Echoes of the Last Forge",
+  "scope": "Chapter IV — City Without Hammers",
+  "dependsOn": [
+    "IRONBOUND_MVP_Asset_Manifest.json",
+    "IRONBOUND_Ch2_Asset_Manifest.json",
+    "IRONBOUND_Ch3_Asset_Manifest.json"
+  ],
+  "mergePolicy": "Load previous manifests then append chapter assets/scenes. Camp entry unlocks after Chapter III.",
+  "designStatus": "Art and sprite grid inspected; positions, collision and quest flag defaults still need game-engine testing.",
+  "entryTransition": {
+    "from": "camp",
+    "interaction": "talk_archivist",
+    "target": "city_street",
+    "targetSpawn": [
+      38,
+      310
+    ],
+    "requires": "furnace_overseer_defeated_and_energy_key_collected"
+  },
+  "assets": {
+    "bg.city_street": {
+      "path": "6. Backgrounds (Biomes)/City Without Hammers (Chapter IV)/City_Without_Hammers_Street_640x360.png",
+      "kind": "background",
+      "width": 640,
+      "height": 360
+    },
+    "bg.memory_archive": {
+      "path": "6. Backgrounds (Biomes)/City Without Hammers (Chapter IV)/City_Memory_Archive_640x360.png",
+      "kind": "background",
+      "width": 640,
+      "height": 360
+    },
+    "cutscene.memory_reveal": {
+      "path": "6. Backgrounds (Biomes)/City Without Hammers (Chapter IV)/Memory_Reveal_Cutscene_640x360.png",
+      "kind": "cutscene",
+      "width": 640,
+      "height": 360
+    },
+    "city.props": {
+      "path": "6. Backgrounds (Biomes)/City Without Hammers (Chapter IV)/Memory_Archive_Props_4x2_64px.png",
+      "kind": "sprite",
+      "width": 256,
+      "height": 128,
+      "grid": {
+        "cellWidth": 64,
+        "cellHeight": 64,
+        "columns": 4,
+        "rows": 2,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        32,
+        60
+      ],
+      "cells": {
+        "console_off": [
+          0,
+          0
+        ],
+        "console_on": [
+          1,
+          0
+        ],
+        "pod_off": [
+          2,
+          0
+        ],
+        "pod_on": [
+          3,
+          0
+        ],
+        "broken_shell": [
+          0,
+          1
+        ],
+        "old_workbench": [
+          1,
+          1
+        ],
+        "projector_off": [
+          2,
+          1
+        ],
+        "projector_on": [
+          3,
+          1
+        ]
+      }
+    },
+    "enemy.archive_warden": {
+      "path": "3. Monsters & Bosses/Archive Warden (Chapter IV)/Archive_Warden_Combat_SpriteSheet_4x3_96px.png",
+      "kind": "sprite",
+      "width": 384,
+      "height": 288,
+      "grid": {
+        "cellWidth": 96,
+        "cellHeight": 96,
+        "columns": 4,
+        "rows": 3,
+        "margin": 0,
+        "spacing": 0,
+        "order": "row-major"
+      },
+      "anchorPx": [
+        48,
+        90
+      ],
+      "nativeFacing": "left",
+      "animations": {
+        "move": {
+          "frames": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              0
+            ]
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "attack": {
+          "frames": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              1
+            ]
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "hurt": {
+          "frames": [
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "defeat": {
+          "frames": [
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              2
+            ]
+          ],
+          "fps": 5,
+          "loop": false
+        }
+      }
+    }
+  },
+  "scenes": [
+    {
+      "id": "city_street",
+      "nameVi": "Thành phố không tiếng búa — đường phố",
+      "background": "bg.city_street",
+      "walkableRect": [
+        16,
+        228,
+        608,
+        116
+      ],
+      "playerSpawn": [
+        38,
+        310
+      ],
+      "props": [
+        {
+          "id": "debris",
+          "asset": "city.props",
+          "foot": [
+            175,
+            239
+          ],
+          "cell": "broken_shell",
+          "interaction": "inspect_shell",
+          "footbox": [
+            35,
+            18
+          ]
+        },
+        {
+          "id": "old_bench",
+          "asset": "city.props",
+          "foot": [
+            470,
+            248
+          ],
+          "cell": "old_workbench",
+          "interaction": "inspect_workbench",
+          "footbox": [
+            48,
+            18
+          ]
+        },
+        {
+          "id": "city_note",
+          "asset": "item.lore",
+          "foot": [
+            300,
+            267
+          ],
+          "cell": "note",
+          "interaction": "collect_city_record"
+        }
+      ],
+      "enemySpawns": [
+        {
+          "asset": "enemy.clockwork_guard",
+          "foot": [
+            370,
+            249
+          ]
+        },
+        {
+          "asset": "enemy.archive_warden",
+          "foot": [
+            510,
+            302
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "target": "camp",
+          "rect": [
+            16,
+            228,
+            20,
+            116
+          ],
+          "targetSpawn": [
+            574,
+            285
+          ]
+        },
+        {
+          "target": "city_workshop",
+          "rect": [
+            604,
+            228,
+            20,
+            116
+          ],
+          "targetSpawn": [
+            38,
+            302
+          ],
+          "requires": "city_street_clear"
+        }
+      ],
+      "objective": "Tìm dấu tích của xưởng rèn cũ và trạm lưu ký ức."
+    },
+    {
+      "id": "city_workshop",
+      "nameVi": "Xưởng rèn bỏ hoang",
+      "background": "bg.city_street",
+      "walkableRect": [
+        16,
+        228,
+        608,
+        116
+      ],
+      "playerSpawn": [
+        38,
+        302
+      ],
+      "props": [
+        {
+          "id": "workbench",
+          "asset": "city.props",
+          "foot": [
+            137,
+            240
+          ],
+          "cell": "old_workbench",
+          "interaction": "inspect_old_workbench",
+          "footbox": [
+            48,
+            18
+          ]
+        },
+        {
+          "id": "terminal1",
+          "asset": "city.props",
+          "foot": [
+            302,
+            241
+          ],
+          "cell": "console_off",
+          "interaction": "activate_memory_console",
+          "footbox": [
+            44,
+            18
+          ]
+        },
+        {
+          "id": "prototype_shell",
+          "asset": "city.props",
+          "foot": [
+            474,
+            260
+          ],
+          "cell": "broken_shell",
+          "interaction": "inspect_prototype",
+          "footbox": [
+            35,
+            18
+          ]
+        }
+      ],
+      "enemySpawns": [
+        {
+          "asset": "enemy.archive_warden",
+          "foot": [
+            270,
+            290
+          ]
+        },
+        {
+          "asset": "enemy.archive_warden",
+          "foot": [
+            522,
+            300
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "target": "city_street",
+          "rect": [
+            16,
+            228,
+            20,
+            116
+          ],
+          "targetSpawn": [
+            596,
+            286
+          ]
+        },
+        {
+          "target": "memory_archive",
+          "rect": [
+            604,
+            228,
+            20,
+            116
+          ],
+          "targetSpawn": [
+            38,
+            302
+          ],
+          "requires": "city_workshop_clear_and_console_active"
+        }
+      ],
+      "objective": "Xác nhận tồn tại của vật mang ký ức, kích hoạt hệ thống lưu trữ."
+    },
+    {
+      "id": "memory_archive",
+      "nameVi": "Kho ký ức Valdren",
+      "background": "bg.memory_archive",
+      "walkableRect": [
+        16,
+        228,
+        608,
+        116
+      ],
+      "playerSpawn": [
+        38,
+        302
+      ],
+      "props": [
+        {
+          "id": "memory_pod",
+          "asset": "city.props",
+          "foot": [
+            145,
+            239
+          ],
+          "cell": "pod_off",
+          "interaction": "activate_memory_pod",
+          "footbox": [
+            28,
+            18
+          ]
+        },
+        {
+          "id": "memory_console",
+          "asset": "city.props",
+          "foot": [
+            320,
+            239
+          ],
+          "cell": "console_off",
+          "interaction": "decode_full_memory",
+          "footbox": [
+            44,
+            18
+          ]
+        },
+        {
+          "id": "memory_projector",
+          "asset": "city.props",
+          "foot": [
+            504,
+            240
+          ],
+          "cell": "projector_off",
+          "interaction": "project_memory",
+          "footbox": [
+            35,
+            18
+          ]
+        }
+      ],
+      "enemySpawns": [
+        {
+          "asset": "enemy.archive_warden",
+          "foot": [
+            440,
+            275
+          ]
+        }
+      ],
+      "storyEvents": [
+        {
+          "id": "reveal_smith_identity",
+          "requires": [
+            "archive_clear",
+            "memory_pod_active",
+            "memory_console_decoded",
+            "memory_projector_active"
+          ],
+          "cutscene": "cutscene.memory_reveal",
+          "setsFlag": "smith_identity_revealed"
+        }
+      ],
+      "exits": [
+        {
+          "target": "camp",
+          "rect": [
+            604,
+            228,
+            20,
+            116
+          ],
+          "targetSpawn": [
+            565,
+            282
+          ],
+          "requires": "smith_identity_revealed"
+        }
+      ],
+      "objective": "Ghép ký ức, xác nhận thân phận Smith và tọa độ Lò Rèn Cuối Cùng."
+    }
+  ],
+  "notes": [
+    "Reuse existing hero, UI, inventory, lore and combat effects.",
+    "This chapter is narrative-focused; Archive Warden is an elite/regular enemy rather than a new large boss.",
+    "Do not reveal the true identity until reveal_smith_identity event.",
+    "Use Cutscene full-screen overlay; dialogue text is rendered from script, not baked into image."
+  ]
+}

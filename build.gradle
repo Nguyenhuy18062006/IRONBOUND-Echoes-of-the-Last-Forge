@@ -1,0 +1,18 @@
+allprojects {
+    repositories {
+        mavenCentral()
+    }
+}
+
+subprojects {
+    apply plugin: 'java'
+    tasks.withType(JavaCompile).configureEach {
+        options.release = 8
+        options.encoding = 'UTF-8'
+    }
+}
+
+ext {
+    gdxVersion = '1.13.1'
+    gwtVersion = '2.12.2'
+}

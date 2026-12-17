@@ -1,0 +1,42 @@
+# Build outputs and dependency caches
+.gradle/
+build/
+node_modules/
+*.class
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+/backend/bin/
+/frontend/core/bin/
+/frontend/html/bin/
+/frontend/lwjgl3/bin/
+
+# Local runtime data, logs, and credentials
+/database/data/
+*.mv.db
+*.trace.db
+*.log
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+application-local.*
+
+# Editor and OS metadata
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
+Thumbs.db
+.DS_Store
+
+# Local source archives and the superseded GEARSMITH reference import
+/*.zip
+/frontend/art-source/**/*.zip
+/frontend/art-source/GEARSMITH Pixel Art Assets/

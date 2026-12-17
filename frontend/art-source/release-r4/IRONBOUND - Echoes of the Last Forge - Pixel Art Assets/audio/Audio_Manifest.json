@@ -1,0 +1,1024 @@
+{
+  "schemaVersion": "1.0.0",
+  "status": "ORIGINAL_PROCEDURAL_AUDIO_PROTOTYPE",
+  "sampleRateHz": 44100,
+  "source": "Original deterministic synthesis, no borrowed samples or music. Prototype tracks for implementation and later ear-review; not studio-recorded audio.",
+  "busDefaultsDb": {
+    "master": -3,
+    "music": -16,
+    "ambience": -20,
+    "sfx": -8,
+    "telegraph": -4,
+    "ui": -12
+  },
+  "crossfadeSeconds": 1.0,
+  "bossMusicCrossfadeSeconds": 0.7,
+  "rules": [
+    "Music and ambient layers start separately and loop; boss music replaces scene music, ambience ducks by 6 dB. Do not mute telegraph channel. Fade music on ending choice; preserve narrative sound.",
+    "SFX play on committed events, not each render frame. Use spatial pan and distance attenuation for world cues; telegraph warning has priority. Never use audio as the only enemy warning.",
+    "Expose master, music, ambience and SFX independent volume sliders. Reduced flash does not remove visual hitZone.",
+    "Use looping decoded OGG at exact decoded sample count; do not rely on duration rounded in UI. No replay bonuses, damage or other mechanics attached to audio."
+  ],
+  "tracks": {
+    "music_camp": {
+      "path": "audio/music/music_camp.ogg",
+      "group": "music",
+      "bus": "music",
+      "descriptionVi": "Trại Tro Tàn — biến tấu chủ đề Ember (D minor)",
+      "sampleCount": 1058400,
+      "durationSeconds": 24.0,
+      "channels": 2,
+      "loop": true,
+      "loopStartSample": 0,
+      "loopEndSampleExclusive": 1058400,
+      "sha256": "638aca36d8129e1c97bf7587b3ab4d8aafd6b983abca5eb5d3e989cf9d9425d2",
+      "peakDbFS": -4.15,
+      "rmsDbFS": -17.23
+    },
+    "amb_camp": {
+      "path": "audio/ambience/amb_camp.ogg",
+      "group": "ambience",
+      "bus": "ambience",
+      "descriptionVi": "Gió lạnh, lò nhỏ và búa xa",
+      "sampleCount": 705600,
+      "durationSeconds": 16.0,
+      "channels": 2,
+      "loop": true,
+      "loopStartSample": 0,
+      "loopEndSampleExclusive": 705600,
+      "sha256": "795c1c58e93d4605f25e972146d3e01cc6e90c19a63e59b6a78e9a6fb924a8c2",
+      "peakDbFS": -6.94,
+      "rmsDbFS": -22.4
+    },
+    "music_chapter_i": {
+      "path": "audio/music/music_chapter_i.ogg",
+      "group": "music",
+      "bus": "music",
+      "descriptionVi": "Ngục Sắt — biến tấu chủ đề Ember (D minor)",
+      "sampleCount": 1058400,
+      "durationSeconds": 24.0,
+      "channels": 2,
+      "loop": true,
+      "loopStartSample": 0,
+      "loopEndSampleExclusive": 1058400,
+      "sha256": "a8be7af0581a4043a93dcbd45362d77240c2cbe69d51f4c4f65142b9aaae065c",
+      "peakDbFS": -4.15,
+      "rmsDbFS": -16.52
+    },
+    "amb_chapter_i": {
+      "path": "audio/ambience/amb_chapter_i.ogg",
+      "group": "ambience",
+      "bus": "ambience",
+      "descriptionVi": "Giọt nước, tiếng xích, máy nghiến xa",
+      "sampleCount": 705600,
+      "durationSeconds": 16.0,
+      "channels": 2,
+      "loop": true,
+      "loopStartSample": 0,
+      "loopEndSampleExclusive": 705600,
+      "sha256": "5b2e0e56b02267ff27fbd8dc9d3f891976c13e49b147e96dbe639d4c9ec97ed4",
+      "peakDbFS": -6.94,
+      "rmsDbFS": -21.15
+    },
+    "music_chapter_ii": {
+      "path": "audio/music/music_chapter_ii.ogg",
+      "group": "music",
+      "bus": "music",
+      "descriptionVi": "Rừng Câm — biến tấu chủ đề Ember (D minor)",
+      "sampleCount": 1058400,
+      "durationSeconds": 24.0,
+      "channels": 2,
+      "loop": true,
+      "loopStartSample": 0,
+      "loopEndSampleExclusive": 1058400,
+      "sha256": "a9781c08fe6a35f0c6e5b141f199278f418738c6d8320bcb8c1e6d9aca609b4a",
+      "peakDbFS": -4.15,
+      "rmsDbFS": -16.26
+    },
+    "amb_chapter_ii": {
+      "path": "audio/ambience/amb_chapter_ii.ogg",
+      "group": "ambience",
+      "bus": "ambience",
+      "descriptionVi": "Gió qua tán cây, rễ và ống cũ",
+      "sampleCount": 705600,
+      "durationSeconds": 16.0,
+      "channels": 2,
+      "loop": true,
+      "loopStartSample": 0,
+      "loopEndSampleExclusive": 705600,
+      "sha256": "f70612ac9d4aece1fc27b249f62353a6d9a157a20e11458d147a2a311a64258c",
+      "peakDbFS": -6.94,
+      "rmsDbFS": -22.02
+    },
+    "music_chapter_iii": {
+      "path": "audio/music/music_chapter_iii.ogg",
+      "group": "music",
+      "bus": "music",
+      "descriptionVi": "Mỏ Lò Nhiệt — biến tấu chủ đề Ember (D minor)",
+      "sampleCount": 1058400,
+      "durationSeconds": 24.0,
+      "channels": 2,
+      "loop": true,
+      "loopStartSample": 0,
+      "loopEndSampleExclusive": 1058400,
+      "sha256": "348be14bd79b1b07150e0772ab5bc10f280b22965718c0e7ee2b1d0076ba881b",
+      "peakDbFS": -4.15,
+      "rmsDbFS": -16.28
+    },
+    "amb_chapter_iii": {
+      "path": "audio/ambience/amb_chapter_iii.ogg",
+      "group": "ambience",
+      "bus": "ambience",
+      "descriptionVi": "Hơi nén, van, nhịp máy",
+      "sampleCount": 705600,
+      "durationSeconds": 16.0,
+      "channels": 2,
+      "loop": true,
+      "loopStartSample": 0,
+      "loopEndSampleExclusive": 705600,
+      "sha256": "bb0d4e4a8a4821fb0e55a15f9425cf1b7cceb6c320ee62c7d94cf52009f03836",
+      "peakDbFS": -6.94,
+      "rmsDbFS": -21.8
+    },
+    "music_chapter_iv": {
+      "path": "audio/music/music_chapter_iv.ogg",
+      "group": "music",
+      "bus": "music",
+      "descriptionVi": "Thành phố chết / kho ký ức — biến tấu chủ đề Ember (D minor)",
+      "sampleCount": 1058400,
+      "durationSeconds": 24.0,
+      "channels": 2,
+      "loop": true,
+      "loopStartSample": 0,
+      "loopEndSampleExclusive": 1058400,
+      "sha256": "85d4acc55ff5ef51aefbb38db849c52019f4a344ff818b6b954d746ed821734b",
+      "peakDbFS": -4.15,
+      "rmsDbFS": -16.87
+    },
+    "amb_chapter_iv": {
+      "path": "audio/ambience/amb_chapter_iv.ogg",
+      "group": "ambience",
+      "bus": "ambience",
+      "descriptionVi": "Âm điện, đồng hồ và tiếng vọng kim loại",
+      "sampleCount": 705600,
+      "durationSeconds": 16.0,
+      "channels": 2,
+      "loop": true,
+      "loopStartSample": 0,
+      "loopEndSampleExclusive": 705600,
+      "sha256": "6539da2aeffc4012f4f9e7c25c3fb4daa4865a7039dfd472f57b128b7c591816",
+      "peakDbFS": -6.94,
+      "rmsDbFS": -22.35
+    },
+    "music_chapter_v": {
+      "path": "audio/music/music_chapter_v.ogg",
+      "group": "music",
+      "bus": "music",
+      "descriptionVi": "Lò Rèn Cuối Cùng — biến tấu chủ đề Ember (D minor)",
+      "sampleCount": 1058400,
+      "durationSeconds": 24.0,
+      "channels": 2,
+      "loop": true,
+      "loopStartSample": 0,
+      "loopEndSampleExclusive": 1058400,
+      "sha256": "7e65b98cf4a092d77ea6359abbfeebd3e1e2e3f4f73d9981c64114d03cab759d",
+      "peakDbFS": -4.15,
+      "rmsDbFS": -16.6
+    },
+    "amb_chapter_v": {
+      "path": "audio/ambience/amb_chapter_v.ogg",
+      "group": "ambience",
+      "bus": "ambience",
+      "descriptionVi": "Lò sâu, kim loại và xung Ember",
+      "sampleCount": 705600,
+      "durationSeconds": 16.0,
+      "channels": 2,
+      "loop": true,
+      "loopStartSample": 0,
+      "loopEndSampleExclusive": 705600,
+      "sha256": "d5ae821d74fdb39304166ff82f59199468539b8c0fa8525787fc8d5983e246af",
+      "peakDbFS": -6.94,
+      "rmsDbFS": -25.35
+    },
+    "music_boss": {
+      "path": "audio/music/music_boss.ogg",
+      "group": "music",
+      "bus": "music",
+      "descriptionVi": "Boss — chủ đề Ember nhịp dồn, cùng motif",
+      "sampleCount": 1058400,
+      "durationSeconds": 24.0,
+      "channels": 2,
+      "loop": true,
+      "loopStartSample": 0,
+      "loopEndSampleExclusive": 1058400,
+      "sha256": "856f6d9bbb9833aa80a77fab31a3f0318673f6431fb762840f6d830132a59738",
+      "peakDbFS": -4.15,
+      "rmsDbFS": -16.23
+    },
+    "hammer_impact": {
+      "path": "audio/sfx/hammer_impact.wav",
+      "group": "sfx",
+      "bus": "sfx",
+      "descriptionVi": "Búa nện sắt",
+      "sampleCount": 26460,
+      "durationSeconds": 0.6,
+      "channels": 1,
+      "loop": false,
+      "loopStartSample": null,
+      "loopEndSampleExclusive": null,
+      "sha256": "b2e08b55aa1aee48a21cc0390ca9d33aaa8421dbe8678724cfbeff92a7972d4e",
+      "peakDbFS": -1.62,
+      "rmsDbFS": -21.09
+    },
+    "blade_slash": {
+      "path": "audio/sfx/blade_slash.wav",
+      "group": "sfx",
+      "bus": "sfx",
+      "descriptionVi": "Kiếm chém",
+      "sampleCount": 14994,
+      "durationSeconds": 0.34,
+      "channels": 1,
+      "loop": false,
+      "loopStartSample": null,
+      "loopEndSampleExclusive": null,
+      "sha256": "af52507df40d24618263af718e7a2c690491d28eceeb93f3c56ab8f33948be6e",
+      "peakDbFS": -1.62,
+      "rmsDbFS": -15.12
+    },
+    "gun_shot": {
+      "path": "audio/sfx/gun_shot.wav",
+      "group": "sfx",
+      "bus": "sfx",
+      "descriptionVi": "Súng nổ",
+      "sampleCount": 20286,
+      "durationSeconds": 0.46,
+      "channels": 1,
+      "loop": false,
+      "loopStartSample": null,
+      "loopEndSampleExclusive": null,
+      "sha256": "95ccf32b2db3dc899cf7383b8501e61f474021d01da8a5f35a8f7b511a1bb7d5",
+      "peakDbFS": -1.62,
+      "rmsDbFS": -22.88
+    },
+    "gun_reload": {
+      "path": "audio/sfx/gun_reload.wav",
+      "group": "sfx",
+      "bus": "sfx",
+      "descriptionVi": "Nạp đạn",
+      "sampleCount": 24255,
+      "durationSeconds": 0.55,
+      "channels": 1,
+      "loop": false,
+      "loopStartSample": null,
+      "loopEndSampleExclusive": null,
+      "sha256": "d3d09a89df05aaed0b908a6d9d71a86be81e5e39c02934c27f40c80881e04b88",
+      "peakDbFS": -1.62,
+      "rmsDbFS": -19.25
+    },
+    "bow_release": {
+      "path": "audio/sfx/bow_release.wav",
+      "group": "sfx",
+      "bus": "sfx",
+      "descriptionVi": "Bật dây cung và tên rít",
+      "sampleCount": 15876,
+      "durationSeconds": 0.36,
+      "channels": 1,
+      "loop": false,
+      "loopStartSample": null,
+      "loopEndSampleExclusive": null,
+      "sha256": "c0f2ebe51c6fd2448a647c8fb0e0a9bb873370a9dac5fd1874f04d01634b1b30",
+      "peakDbFS": -1.62,
+      "rmsDbFS": -14.29
+    },
+    "staff_cast": {
+      "path": "audio/sfx/staff_cast.wav",
+      "group": "sfx",
+      "bus": "sfx",
+      "descriptionVi": "Trượng phóng phép",
+      "sampleCount": 31752,
+      "durationSeconds": 0.72,
+      "channels": 1,
+      "loop": false,
+      "loopStartSample": null,
+      "loopEndSampleExclusive": null,
+      "sha256": "0c4f933279ddc43eab93715eca37bf9e80b5bb89d4f95817618703b92ab0fbb7",
+      "peakDbFS": -1.62,
+      "rmsDbFS": -12.39
+    },
+    "flask_throw": {
+      "path": "audio/sfx/flask_throw.wav",
+      "group": "sfx",
+      "bus": "sfx",
+      "descriptionVi": "Ném bình",
+      "sampleCount": 20727,
+      "durationSeconds": 0.47,
+      "channels": 1,
+      "loop": false,
+      "loopStartSample": null,
+      "loopEndSampleExclusive": null,
+      "sha256": "fd1f1cb3e494f2d09fa6b63d173a6bb38e252625d150bbef0ac6f9c12ace6f3a",
+      "peakDbFS": -1.62,
+      "rmsDbFS": -14.15
+    },
+    "flask_break": {
+      "path": "audio/sfx/flask_break.wav",
+      "group": "sfx",
+      "bus": "sfx",
+      "descriptionVi": "Bình vỡ và bắn dung dịch",
+      "sampleCount": 28665,
+      "durationSeconds": 0.65,
+      "channels": 1,
+      "loop": false,
+      "loopStartSample": null,
+      "loopEndSampleExclusive": null,
+      "sha256": "dbf58bebe1fe85d5bf71a850ee31b4a9d4c88665ef048febe2543464285e54ad",
+      "peakDbFS": -1.62,
+      "rmsDbFS": -22.03
+    },
+    "guard": {
+      "path": "audio/sfx/guard.wav",
+      "group": "sfx",
+      "bus": "sfx",
+      "descriptionVi": "Đỡ đòn bằng kim loại",
+      "sampleCount": 14994,
+      "durationSeconds": 0.34,
+      "channels": 1,
+      "loop": false,
+      "loopStartSample": null,
+      "loopEndSampleExclusive": null,
+      "sha256": "a1709739bdc9c61a3b44738846e76a00b39f079dbbedf55e992ca808aaf3d5dc",
+      "peakDbFS": -1.62,
+      "rmsDbFS": -17.68
+    },
+    "parry": {
+      "path": "audio/sfx/parry.wav",
+      "group": "sfx",
+      "bus": "sfx",
+      "descriptionVi": "Parry thành công sắc và rõ",
+      "sampleCount": 24255,
+      "durationSeconds": 0.55,
+      "channels": 1,
+      "loop": false,
+      "loopStartSample": null,
+      "loopEndSampleExclusive": null,
+      "sha256": "371cc550ca5b76f3ad32cc9fb76bb925cb1545cb08f8be805d57c39b1c65334d",
+      "peakDbFS": -1.62,
+      "rmsDbFS": -16.98
+    },
+    "dodge": {
+      "path": "audio/sfx/dodge.wav",
+      "group": "sfx",
+      "bus": "sfx",
+      "descriptionVi": "Lướt né",
+      "sampleCount": 13230,
+      "durationSeconds": 0.3,
+      "channels": 1,
+      "loop": false,
+      "loopStartSample": null,
+      "loopEndSampleExclusive": null,
+      "sha256": "4ac2a3516889ffa43c1349299a33fdb44c377cb212c237c420e62fbb6bdb6da5",
+      "peakDbFS": -1.62,
+      "rmsDbFS": -14.9
+    },
+    "hurt": {
+      "path": "audio/sfx/hurt.wav",
+      "group": "sfx",
+      "bus": "sfx",
+      "descriptionVi": "Trúng đòn",
+      "sampleCount": 15435,
+      "durationSeconds": 0.35,
+      "channels": 1,
+      "loop": false,
+      "loopStartSample": null,
+      "loopEndSampleExclusive": null,
+      "sha256": "9dfb541a37eb35d9464d10759b91bcbe1c8e4adc2950bd643efab8ed07cf9e4a",
+      "peakDbFS": -1.62,
+      "rmsDbFS": -22.09
+    },
+    "defeat": {
+      "path": "audio/sfx/defeat.wav",
+      "group": "sfx",
+      "bus": "sfx",
+      "descriptionVi": "Tử trận",
+      "sampleCount": 57330,
+      "durationSeconds": 1.3,
+      "channels": 1,
+      "loop": false,
+      "loopStartSample": null,
+      "loopEndSampleExclusive": null,
+      "sha256": "a9b9c79a87a9d72af2f9572281cdb66d6afc0ea6bbe33a4b7bd5c84308a7da3b",
+      "peakDbFS": -1.62,
+      "rmsDbFS": -21.86
+    },
+    "pickup": {
+      "path": "audio/sfx/pickup.wav",
+      "group": "sfx",
+      "bus": "sfx",
+      "descriptionVi": "Nhặt vật phẩm",
+      "sampleCount": 21168,
+      "durationSeconds": 0.48,
+      "channels": 1,
+      "loop": false,
+      "loopStartSample": null,
+      "loopEndSampleExclusive": null,
+      "sha256": "de93e47e064e5067cfa8ea36116e14c33ea93a2c018e207d59a34a29d6ff3c54",
+      "peakDbFS": -1.62,
+      "rmsDbFS": -12.15
+    },
+    "rare_drop": {
+      "path": "audio/sfx/rare_drop.wav",
+      "group": "sfx",
+      "bus": "sfx",
+      "descriptionVi": "Vật phẩm hiếm xuất hiện",
+      "sampleCount": 52920,
+      "durationSeconds": 1.2,
+      "channels": 1,
+      "loop": false,
+      "loopStartSample": null,
+      "loopEndSampleExclusive": null,
+      "sha256": "37896db7caaff1391fc430d920328f8b6603c89944d2d47946a6b75001243431",
+      "peakDbFS": -1.62,
+      "rmsDbFS": -15.2
+    },
+    "level_up": {
+      "path": "audio/sfx/level_up.wav",
+      "group": "sfx",
+      "bus": "sfx",
+      "descriptionVi": "Lên cấp",
+      "sampleCount": 59535,
+      "durationSeconds": 1.35,
+      "channels": 1,
+      "loop": false,
+      "loopStartSample": null,
+      "loopEndSampleExclusive": null,
+      "sha256": "dcd3153cea0a239578285908bf0693c52ca3fcb2fad09ec571476eac05590a49",
+      "peakDbFS": -1.62,
+      "rmsDbFS": -15.43
+    },
+    "forge_success": {
+      "path": "audio/sfx/forge_success.wav",
+      "group": "sfx",
+      "bus": "sfx",
+      "descriptionVi": "Rèn thành công",
+      "sampleCount": 48510,
+      "durationSeconds": 1.1,
+      "channels": 1,
+      "loop": false,
+      "loopStartSample": null,
+      "loopEndSampleExclusive": null,
+      "sha256": "1d053746f56486d4b49a79d7248ccc54924d140ad554c2871309fa6ac8e6ac6b",
+      "peakDbFS": -1.62,
+      "rmsDbFS": -14.88
+    },
+    "forge_safe_fail": {
+      "path": "audio/sfx/forge_safe_fail.wav",
+      "group": "sfx",
+      "bus": "sfx",
+      "descriptionVi": "Rèn thất bại không hủy",
+      "sampleCount": 35280,
+      "durationSeconds": 0.8,
+      "channels": 1,
+      "loop": false,
+      "loopStartSample": null,
+      "loopEndSampleExclusive": null,
+      "sha256": "c9c671d8abf1a87135cc5f56d32ef6920631264a5446ecb823a3cd9fdc19646a",
+      "peakDbFS": -1.62,
+      "rmsDbFS": -16.18
+    },
+    "gear_destroyed": {
+      "path": "audio/sfx/gear_destroyed.wav",
+      "group": "sfx",
+      "bus": "sfx",
+      "descriptionVi": "Trang bị vỡ bị hủy",
+      "sampleCount": 41454,
+      "durationSeconds": 0.94,
+      "channels": 1,
+      "loop": false,
+      "loopStartSample": null,
+      "loopEndSampleExclusive": null,
+      "sha256": "b472f33d4db3fa3b05618b7449b560dfd622999091beca812f0288b450959f09",
+      "peakDbFS": -1.62,
+      "rmsDbFS": -21.99
+    },
+    "durability_warn": {
+      "path": "audio/sfx/durability_warn.wav",
+      "group": "sfx",
+      "bus": "sfx",
+      "descriptionVi": "Cảnh báo độ bền thấp",
+      "sampleCount": 29988,
+      "durationSeconds": 0.68,
+      "channels": 1,
+      "loop": false,
+      "loopStartSample": null,
+      "loopEndSampleExclusive": null,
+      "sha256": "cdb32680160340ccf6ffd44de78511f8a936bac9ec328b5f99df9eb1965f95e1",
+      "peakDbFS": -1.62,
+      "rmsDbFS": -12.16
+    },
+    "repair": {
+      "path": "audio/sfx/repair.wav",
+      "group": "sfx",
+      "bus": "sfx",
+      "descriptionVi": "Sửa chữa",
+      "sampleCount": 35280,
+      "durationSeconds": 0.8,
+      "channels": 1,
+      "loop": false,
+      "loopStartSample": null,
+      "loopEndSampleExclusive": null,
+      "sha256": "85660e7cc12d67489ee7633fe7d5abfffeb263ad35417def8964781d8d018543",
+      "peakDbFS": -1.62,
+      "rmsDbFS": -14.17
+    },
+    "quest_update": {
+      "path": "audio/sfx/quest_update.wav",
+      "group": "sfx",
+      "bus": "sfx",
+      "descriptionVi": "Nhiệm vụ cập nhật",
+      "sampleCount": 37485,
+      "durationSeconds": 0.85,
+      "channels": 1,
+      "loop": false,
+      "loopStartSample": null,
+      "loopEndSampleExclusive": null,
+      "sha256": "b47bff7d295e2187da1241e0acb742e7d585e5cd09834e3eb5064676b6cb849d",
+      "peakDbFS": -1.62,
+      "rmsDbFS": -14.58
+    },
+    "boss_warning": {
+      "path": "audio/sfx/boss_warning.wav",
+      "group": "sfx",
+      "bus": "telegraph",
+      "descriptionVi": "Cảnh báo chiêu boss",
+      "sampleCount": 36162,
+      "durationSeconds": 0.82,
+      "channels": 1,
+      "loop": false,
+      "loopStartSample": null,
+      "loopEndSampleExclusive": null,
+      "sha256": "5b0cb67f90dd6169a63623d9e15fc8364ba6613a57f52a54d4f4697eeb10e97b",
+      "peakDbFS": -1.62,
+      "rmsDbFS": -10.18
+    },
+    "boss_phase": {
+      "path": "audio/sfx/boss_phase.wav",
+      "group": "sfx",
+      "bus": "sfx",
+      "descriptionVi": "Chuyển phase boss",
+      "sampleCount": 52920,
+      "durationSeconds": 1.2,
+      "channels": 1,
+      "loop": false,
+      "loopStartSample": null,
+      "loopEndSampleExclusive": null,
+      "sha256": "7cd20fda97e26d935806234c9e50ed1a27d0aa7e5396b571f143f80fd23c448f",
+      "peakDbFS": -1.62,
+      "rmsDbFS": -14.37
+    },
+    "ui_click": {
+      "path": "audio/sfx/ui_click.wav",
+      "group": "sfx",
+      "bus": "ui",
+      "descriptionVi": "Nút UI",
+      "sampleCount": 5733,
+      "durationSeconds": 0.13,
+      "channels": 1,
+      "loop": false,
+      "loopStartSample": null,
+      "loopEndSampleExclusive": null,
+      "sha256": "cd2156ec376e7009ef0333e1d2af80b1ffde39503f5ad201ebcae7c3bd4689a2",
+      "peakDbFS": -1.62,
+      "rmsDbFS": -13.45
+    },
+    "ui_error": {
+      "path": "audio/sfx/ui_error.wav",
+      "group": "sfx",
+      "bus": "ui",
+      "descriptionVi": "Thao tác bị từ chối",
+      "sampleCount": 16317,
+      "durationSeconds": 0.37,
+      "channels": 1,
+      "loop": false,
+      "loopStartSample": null,
+      "loopEndSampleExclusive": null,
+      "sha256": "1835ee91014d9cb1d07fd1194f31d4af3d32a85813b3ff876f0e66ea844f8b0b",
+      "peakDbFS": -1.62,
+      "rmsDbFS": -12.51
+    },
+    "heal": {
+      "path": "audio/sfx/heal.wav",
+      "group": "sfx",
+      "bus": "sfx",
+      "descriptionVi": "Hồi phục",
+      "sampleCount": 35280,
+      "durationSeconds": 0.8,
+      "channels": 1,
+      "loop": false,
+      "loopStartSample": null,
+      "loopEndSampleExclusive": null,
+      "sha256": "695443cff6cc2a6a874a9b8a094ff36ded22ed4fe84a044471cdd34e49933969",
+      "peakDbFS": -1.62,
+      "rmsDbFS": -13.37
+    },
+    "checkpoint": {
+      "path": "audio/sfx/checkpoint.wav",
+      "group": "sfx",
+      "bus": "sfx",
+      "descriptionVi": "Checkpoint an toàn",
+      "sampleCount": 48510,
+      "durationSeconds": 1.1,
+      "channels": 1,
+      "loop": false,
+      "loopStartSample": null,
+      "loopEndSampleExclusive": null,
+      "sha256": "581ed55143e232464272afb21b643c6b7300b79e66be165847560e7c1f31cf81",
+      "peakDbFS": -1.62,
+      "rmsDbFS": -13.69
+    },
+    "rune_fire": {
+      "path": "audio/sfx/rune_fire.wav",
+      "group": "sfx",
+      "bus": "sfx",
+      "descriptionVi": "Rune lửa",
+      "sampleCount": 27342,
+      "durationSeconds": 0.62,
+      "channels": 1,
+      "loop": false,
+      "loopStartSample": null,
+      "loopEndSampleExclusive": null,
+      "sha256": "52b713d7d9cad5dec926effef34d77079c550bba88f4f3db54025f620fa64fcd",
+      "peakDbFS": -1.62,
+      "rmsDbFS": -16.42
+    },
+    "rune_frost": {
+      "path": "audio/sfx/rune_frost.wav",
+      "group": "sfx",
+      "bus": "sfx",
+      "descriptionVi": "Rune băng",
+      "sampleCount": 30870,
+      "durationSeconds": 0.7,
+      "channels": 1,
+      "loop": false,
+      "loopStartSample": null,
+      "loopEndSampleExclusive": null,
+      "sha256": "15f6453cab287690d2fb6bc5973e1d8ae35eb73f307ba4499d6f1f5736f96fc9",
+      "peakDbFS": -1.62,
+      "rmsDbFS": -14.81
+    },
+    "rune_lightning": {
+      "path": "audio/sfx/rune_lightning.wav",
+      "group": "sfx",
+      "bus": "sfx",
+      "descriptionVi": "Rune sét",
+      "sampleCount": 22050,
+      "durationSeconds": 0.5,
+      "channels": 1,
+      "loop": false,
+      "loopStartSample": null,
+      "loopEndSampleExclusive": null,
+      "sha256": "ee1365e40f13ab0bfba36c8cc04fe15be787e7eddeb3619f24aad87ac47aff16",
+      "peakDbFS": -1.62,
+      "rmsDbFS": -17.01
+    },
+    "rune_earth": {
+      "path": "audio/sfx/rune_earth.wav",
+      "group": "sfx",
+      "bus": "sfx",
+      "descriptionVi": "Rune đất",
+      "sampleCount": 28665,
+      "durationSeconds": 0.65,
+      "channels": 1,
+      "loop": false,
+      "loopStartSample": null,
+      "loopEndSampleExclusive": null,
+      "sha256": "c4c98f8d12aa76c6884296a54531a3ddd0ad108a40a00bab4815020d595869ed",
+      "peakDbFS": -1.62,
+      "rmsDbFS": -21.97
+    }
+  },
+  "sceneBindings": {
+    "camp": {
+      "music": "music_camp",
+      "ambience": "amb_camp"
+    },
+    "chapter_I": {
+      "music": "music_chapter_i",
+      "ambience": "amb_chapter_i"
+    },
+    "chapter_II": {
+      "music": "music_chapter_ii",
+      "ambience": "amb_chapter_ii"
+    },
+    "chapter_III": {
+      "music": "music_chapter_iii",
+      "ambience": "amb_chapter_iii"
+    },
+    "chapter_IV": {
+      "music": "music_chapter_iv",
+      "ambience": "amb_chapter_iv"
+    },
+    "chapter_V": {
+      "music": "music_chapter_v",
+      "ambience": "amb_chapter_v"
+    }
+  },
+  "eventBindings": {
+    "boss.enter": {
+      "track": "music_boss",
+      "policy": "replace scene music; crossfade and duck ambience"
+    },
+    "combat.hit.hammer": {
+      "track": "hammer_impact",
+      "policy": "once per committed event; event name adapter only, not a new gameplay ID"
+    },
+    "combat.attack.sword": {
+      "track": "blade_slash",
+      "policy": "once per committed event; event name adapter only, not a new gameplay ID"
+    },
+    "combat.cast.gun": {
+      "track": "gun_shot",
+      "policy": "once per committed event; event name adapter only, not a new gameplay ID"
+    },
+    "combat.reload": {
+      "track": "gun_reload",
+      "policy": "once per committed event; event name adapter only, not a new gameplay ID"
+    },
+    "combat.cast.bow": {
+      "track": "bow_release",
+      "policy": "once per committed event; event name adapter only, not a new gameplay ID"
+    },
+    "combat.cast.magic": {
+      "track": "staff_cast",
+      "policy": "once per committed event; event name adapter only, not a new gameplay ID"
+    },
+    "combat.cast.flask": {
+      "track": "flask_throw",
+      "policy": "once per committed event; event name adapter only, not a new gameplay ID"
+    },
+    "combat.hit.flask": {
+      "track": "flask_break",
+      "policy": "once per committed event; event name adapter only, not a new gameplay ID"
+    },
+    "combat.guard": {
+      "track": "guard",
+      "policy": "once per committed event; event name adapter only, not a new gameplay ID"
+    },
+    "combat.parry": {
+      "track": "parry",
+      "policy": "once per committed event; event name adapter only, not a new gameplay ID"
+    },
+    "combat.dodge": {
+      "track": "dodge",
+      "policy": "once per committed event; event name adapter only, not a new gameplay ID"
+    },
+    "combat.hurt": {
+      "track": "hurt",
+      "policy": "once per committed event; event name adapter only, not a new gameplay ID"
+    },
+    "death.commit": {
+      "track": "defeat",
+      "policy": "once per committed event; event name adapter only, not a new gameplay ID"
+    },
+    "loot.pickup": {
+      "track": "pickup",
+      "policy": "once per committed event; event name adapter only, not a new gameplay ID"
+    },
+    "loot.rare": {
+      "track": "rare_drop",
+      "policy": "once per committed event; event name adapter only, not a new gameplay ID"
+    },
+    "progression.level_up": {
+      "track": "level_up",
+      "policy": "once per committed event; event name adapter only, not a new gameplay ID"
+    },
+    "forge.success": {
+      "track": "forge_success",
+      "policy": "once per committed event; event name adapter only, not a new gameplay ID"
+    },
+    "forge.fail_safe": {
+      "track": "forge_safe_fail",
+      "policy": "once per committed event; event name adapter only, not a new gameplay ID"
+    },
+    "gear.destroyed": {
+      "track": "gear_destroyed",
+      "policy": "once per committed event; event name adapter only, not a new gameplay ID"
+    },
+    "durability.warning": {
+      "track": "durability_warn",
+      "policy": "once per committed event; event name adapter only, not a new gameplay ID"
+    },
+    "gear.repair": {
+      "track": "repair",
+      "policy": "once per committed event; event name adapter only, not a new gameplay ID"
+    },
+    "quest.update": {
+      "track": "quest_update",
+      "policy": "once per committed event; event name adapter only, not a new gameplay ID"
+    },
+    "enemy.telegraph": {
+      "track": "boss_warning",
+      "policy": "once per committed event; event name adapter only, not a new gameplay ID"
+    },
+    "boss.phase": {
+      "track": "boss_phase",
+      "policy": "once per committed event; event name adapter only, not a new gameplay ID"
+    },
+    "ui.select": {
+      "track": "ui_click",
+      "policy": "once per committed event; event name adapter only, not a new gameplay ID"
+    },
+    "ui.error": {
+      "track": "ui_error",
+      "policy": "once per committed event; event name adapter only, not a new gameplay ID"
+    },
+    "consumable.heal": {
+      "track": "heal",
+      "policy": "once per committed event; event name adapter only, not a new gameplay ID"
+    },
+    "checkpoint.commit": {
+      "track": "checkpoint",
+      "policy": "once per committed event; event name adapter only, not a new gameplay ID"
+    },
+    "rune.fire": {
+      "track": "rune_fire",
+      "policy": "once per committed event; event name adapter only, not a new gameplay ID"
+    },
+    "rune.frost": {
+      "track": "rune_frost",
+      "policy": "once per committed event; event name adapter only, not a new gameplay ID"
+    },
+    "rune.lightning": {
+      "track": "rune_lightning",
+      "policy": "once per committed event; event name adapter only, not a new gameplay ID"
+    },
+    "rune.earth": {
+      "track": "rune_earth",
+      "policy": "once per committed event; event name adapter only, not a new gameplay ID"
+    }
+  },
+  "weaponSchoolBindings": {
+    "hammer": {
+      "impact": "hammer_impact"
+    },
+    "blade": {
+      "cast": "blade_slash"
+    },
+    "firearm": {
+      "cast": "gun_shot",
+      "reload": "gun_reload"
+    },
+    "alchemy": {
+      "cast": "flask_throw",
+      "impact": "flask_break"
+    },
+    "bow": {
+      "cast": "bow_release"
+    },
+    "magic": {
+      "cast": "staff_cast"
+    }
+  },
+  "classAbilityBindings": {
+    "class.smith.forge_slam": {
+      "cast": "hammer_impact"
+    },
+    "class.smith.breaker": {
+      "cast": "hammer_impact"
+    },
+    "class.warrior.riposte": {
+      "cast": "parry"
+    },
+    "class.warrior.guardian": {
+      "cast": "rune_earth"
+    },
+    "class.gunner.pierce": {
+      "cast": "gun_shot"
+    },
+    "class.gunner.slide": {
+      "cast": "gun_shot"
+    },
+    "class.gadget.mine": {
+      "cast": "flask_throw"
+    },
+    "class.gadget.mist": {
+      "cast": "rune_frost"
+    }
+  },
+  "enemyAttackBindings": {
+    "rat.lunge": {
+      "telegraph": null,
+      "active": "dodge",
+      "policy": "telegraph once per windup; active cue on committed active event; final.double each authoritative impact"
+    },
+    "guard.slash": {
+      "telegraph": null,
+      "active": "blade_slash",
+      "policy": "telegraph once per windup; active cue on committed active event; final.double each authoritative impact"
+    },
+    "guard.bash": {
+      "telegraph": null,
+      "active": "guard",
+      "policy": "telegraph once per windup; active cue on committed active event; final.double each authoritative impact"
+    },
+    "jailer.slam": {
+      "telegraph": "boss_warning",
+      "active": "hammer_impact",
+      "policy": "telegraph once per windup; active cue on committed active event; final.double each authoritative impact"
+    },
+    "jailer.sweep": {
+      "telegraph": "boss_warning",
+      "active": "blade_slash",
+      "policy": "telegraph once per windup; active cue on committed active event; final.double each authoritative impact"
+    },
+    "jailer.chain": {
+      "telegraph": "boss_warning",
+      "active": "guard",
+      "policy": "telegraph once per windup; active cue on committed active event; final.double each authoritative impact"
+    },
+    "root.pounce": {
+      "telegraph": null,
+      "active": "dodge",
+      "policy": "telegraph once per windup; active cue on committed active event; final.double each authoritative impact"
+    },
+    "root.spore": {
+      "telegraph": null,
+      "active": "rune_frost",
+      "policy": "telegraph once per windup; active cue on committed active event; final.double each authoritative impact"
+    },
+    "grove.charge": {
+      "telegraph": "boss_warning",
+      "active": "dodge",
+      "policy": "telegraph once per windup; active cue on committed active event; final.double each authoritative impact"
+    },
+    "grove.swing": {
+      "telegraph": "boss_warning",
+      "active": "blade_slash",
+      "policy": "telegraph once per windup; active cue on committed active event; final.double each authoritative impact"
+    },
+    "grove.spores": {
+      "telegraph": "boss_warning",
+      "active": "rune_frost",
+      "policy": "telegraph once per windup; active cue on committed active event; final.double each authoritative impact"
+    },
+    "driller.thrust": {
+      "telegraph": null,
+      "active": "guard",
+      "policy": "telegraph once per windup; active cue on committed active event; final.double each authoritative impact"
+    },
+    "driller.vent": {
+      "telegraph": null,
+      "active": "rune_fire",
+      "policy": "telegraph once per windup; active cue on committed active event; final.double each authoritative impact"
+    },
+    "overseer.drill": {
+      "telegraph": "boss_warning",
+      "active": "guard",
+      "policy": "telegraph once per windup; active cue on committed active event; final.double each authoritative impact"
+    },
+    "overseer.vent": {
+      "telegraph": "boss_warning",
+      "active": "rune_fire",
+      "policy": "telegraph once per windup; active cue on committed active event; final.double each authoritative impact"
+    },
+    "overseer.arm": {
+      "telegraph": "boss_warning",
+      "active": "blade_slash",
+      "policy": "telegraph once per windup; active cue on committed active event; final.double each authoritative impact"
+    },
+    "warden.pulse": {
+      "telegraph": "boss_warning",
+      "active": "rune_lightning",
+      "policy": "telegraph once per windup; active cue on committed active event; final.double each authoritative impact"
+    },
+    "warden.strike": {
+      "telegraph": "boss_warning",
+      "active": "guard",
+      "policy": "telegraph once per windup; active cue on committed active event; final.double each authoritative impact"
+    },
+    "final.slam": {
+      "telegraph": "boss_warning",
+      "active": "hammer_impact",
+      "policy": "telegraph once per windup; active cue on committed active event; final.double each authoritative impact"
+    },
+    "final.sweep": {
+      "telegraph": "boss_warning",
+      "active": "blade_slash",
+      "policy": "telegraph once per windup; active cue on committed active event; final.double each authoritative impact"
+    },
+    "final.beam": {
+      "telegraph": "boss_warning",
+      "active": "rune_lightning",
+      "policy": "telegraph once per windup; active cue on committed active event; final.double each authoritative impact"
+    },
+    "final.wave": {
+      "telegraph": "boss_warning",
+      "active": "rune_fire",
+      "policy": "telegraph once per windup; active cue on committed active event; final.double each authoritative impact"
+    },
+    "final.double": {
+      "telegraph": "boss_warning",
+      "active": "hammer_impact",
+      "policy": "telegraph once per windup; active cue on committed active event; final.double each authoritative impact"
+    }
+  }
+}

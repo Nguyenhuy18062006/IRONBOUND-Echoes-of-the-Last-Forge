@@ -1,0 +1,69 @@
+configurations {
+    gwtCompiler
+}
+
+dependencies {
+    implementation project(':core')
+    implementation "com.badlogicgames.gdx:gdx-backend-gwt:${gdxVersion}"
+    implementation "org.gwtproject:gwt-user:${gwtVersion}"
+
+    gwtCompiler "org.gwtproject:gwt-dev:${gwtVersion}"
+    gwtCompiler "com.badlogicgames.gdx:gdx:${gdxVersion}:sources"
+    gwtCompiler "com.badlogicgames.gdx:gdx-backend-gwt:${gdxVersion}:sources"
+}
+
+def frontend = projectDir.parentFile
+def gameAssets = new File(frontend, 'assets')
+def gwtRoot = layout.buildDirectory.dir('gwt-web')
+def npm = System.getProperty('os.name').startsWith('Windows') ? 'npm.cmd' : 'npm'
+
+tasks.register('compileGwt', JavaExec) {
+    classpath = sourceSets.main.runtimeClasspath + configurations.gwtCompiler +
+        files('src/main/java', project(':core').file('src/main/java'))
+    mainClass = 'com.google.gwt.dev.Compiler'
+    workingDir = projectDir
+    maxHeapSize = '2g'
+    jvmArgs "-Djava.io.tmpdir=${temporaryDir.absolutePath}"
+    inputs.files(classpath)
+    inputs.dir(gameAssets)
+    outputs.dir(gwtRoot)
+    outputs.dir(layout.buildDirectory.dir('gwt-extras'))
+    args '-war', gwtRoot.get().asFile.absolutePath,
+        '-extra', layout.buildDirectory.dir('gwt-extras').get().asFile.absolutePath,
+        '-style', 'OBF', '-localWorkers', '1', '-logLevel', 'WARN', '-failOnError', 'gearsmith.GearsmithWeb'
+}
+
+tasks.register('installFrontend', Exec) {
+    workingDir = frontend
+    commandLine npm, 'ci'
+    inputs.files(new File(frontend, 'package.json'), new File(frontend, 'package-lock.json'))
+    outputs.dir(new File(frontend, 'node_modules'))
+}
+
+tasks.register('buildFrontend', Exec) {
+    dependsOn 'installFrontend'
+    workingDir = frontend
+    commandLine npm, 'run', 'build'
+    inputs.files(fileTree(frontend) {
+        include 'package.json', 'package-lock.json', 'index.html', 'main.jsx', 'game.css'
+    })
+    outputs.dir(new File(frontend, 'build/dist'))
+}
+
+tasks.register('dist', Sync) {
+    dependsOn 'compileGwt', 'buildFrontend'
+    from(gwtRoot) {
+        include 'game/**', 'assets/**'
+    }
+    from new File(frontend, 'build/dist')
+    into layout.buildDirectory.dir('dist')
+}
+
+tasks.register('standalone', Sync) {
+    dependsOn 'compileGwt'
+    from(gwtRoot) {
+        include 'game/**', 'assets/**'
+    }
+    from 'src/main/standalone'
+    into layout.buildDirectory.dir('standalone')
+}
