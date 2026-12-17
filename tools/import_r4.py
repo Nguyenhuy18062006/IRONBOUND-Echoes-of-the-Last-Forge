@@ -144,6 +144,11 @@ def stage_scene():
         "mission": mission,
         "audio": dict(zip(("music", "ambience"), audio_paths)),
         "busDefaultsDb": audio["busDefaultsDb"],
+        "actions": {
+            "stamina": mvp["combatTimingSuggestions"]["actionRules"]["stamina"],
+            "dodge": mvp["combatTimingSuggestions"]["actionRules"]["dodge"],
+            "explorationDodgeCooldownSeconds": 0.82,
+        },
     }
     (output / "scenes.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 

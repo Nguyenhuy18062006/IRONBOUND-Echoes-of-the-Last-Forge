@@ -701,5 +701,19 @@
     "sfx": -8,
     "telegraph": -4,
     "ui": -12
+  },
+  "actions": {
+    "stamina": {
+      "max": 100,
+      "regenPerSec": 20,
+      "regenDelayMs": 450
+    },
+    "dodge": {
+      "animation": "dodge",
+      "staminaCost": 20,
+      "invulnerabilityMs": 160,
+      "startsAtMs": 40
+    },
+    "explorationDodgeCooldownSeconds": 0.82
   }
 }

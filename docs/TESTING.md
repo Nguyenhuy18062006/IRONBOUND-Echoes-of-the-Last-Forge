@@ -34,3 +34,5 @@ java --enable-native-access=ALL-UNNAMED "-Djava.io.tmpdir=$tmp" "-Dorg.lwjgl.sys
 6. Về menu và nhấn F2. Chơi cả ba đợt của phòng thử, kiểm tra vàng, bình, cổng thoát và chơi lại.
 
 Smoke test desktop đã xác minh di chuyển qua input mô phỏng, chuẩn hóa đường chéo, né, biên, footprint, nhận nhiệm vụ, khóa cổng sau reset và đi về qua hai cảnh. Chrome đã chơi qua luồng nhận nhiệm vụ, vào hầm và trở về trại. Kiểm thử đủ ba đợt chiến đấu và nghe mix vẫn đang chờ.
+
+Ca kiểm thử né của Smith xác nhận chi phí 20 thể lực, độ trễ hồi 450 ms, hồi 20/giây tới giới hạn và từ chối né khi thiếu thể lực hoặc còn cooldown. Chrome cũng xác nhận thanh thể lực còn khoảng 80% sau một lần né. Kiểm thử trạng thái miễn nhiễm xác nhận mốc từ 40 đến trước 200 ms theo đồng hồ mô phỏng. Giai đoạn hiện tại kiểm tra trạng thái đó độc lập với sát thương.

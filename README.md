@@ -9,7 +9,7 @@ After the Night of Fallen Embers, a smith with no memory wakes among the wreckag
 ## Current build
 
 - Explore Ashen Camp and the dungeon entrance as the Smith Engineer. Speak with the master blacksmith to take the first quest and unlock the gate.
-- Move along two axes, dodge, and navigate around props and obstacles. The exploration interface uses Vietnamese text.
+- Move along two axes, dodge using stamina, and navigate around props and obstacles. The exploration interface uses Vietnamese text.
 - Press **F2** from the main menu to play the separate combat test room. It has hammer attacks, enemy telegraphs, three waves, loot and an exit gate.
 
 The campaign is in development. The roadmap covers four playable heroes, six weapon families, five chapters, RPG progression, forging, and checkpoints.

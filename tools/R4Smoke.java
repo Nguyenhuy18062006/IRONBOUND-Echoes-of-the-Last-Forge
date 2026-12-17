@@ -8,6 +8,7 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.PixmapIO;
 import com.badlogic.gdx.utils.ScreenUtils;
 import gearsmith.game.GearsmithGame;
+import gearsmith.game.combat.DodgeAction;
 import gearsmith.game.scene.Exploration;
 import java.lang.reflect.Field;
 import java.lang.reflect.Proxy;
@@ -114,7 +115,8 @@ public final class R4Smoke extends ApplicationAdapter {
             case 7:
                 require(scene.room.id.equals("camp") && !scene.questStarted(), "quest gate stays locked after reset");
                 checkMovement(scene);
-                System.out.println("PASS: LWJGL3 render, movement, dodge, collisions, quest gate, round trip and reset");
+                checkDodgeAction();
+                System.out.println("PASS: LWJGL3 render, movement, dodge, stamina, collisions, quest gate, round trip and reset");
                 Gdx.app.exit();
                 break;
         }
@@ -130,11 +132,45 @@ public final class R4Smoke extends ApplicationAdapter {
         for (int i = 0; i < 120; i++) scene.step(1 / 120f, -1, 0, false);
         require(scene.x == 16, "walkable clamp");
         scene.step(1 / 120f, 1, 0, true);
-        require(scene.dodgeRemaining > 0 && scene.x > 18, "dodge");
+        require(scene.dodge.active() && scene.x > 17, "dodge");
+        near(scene.dodge.staminaFraction(), 0.8f, "real scene charges stamina once");
         scene.reset();
         for (int i = 0; i < 60; i++) scene.step(1 / 120f, 1, -1, false);
         float distance = (float) Math.hypot(scene.x - 44, scene.y - 314);
         require(Math.abs(distance - 55) < 0.01f, "diagonal input is normalized");
+    }
+
+    private static void checkDodgeAction() {
+        DodgeAction action = new DodgeAction(100, 20, 0.45f, 20, 4 / 12f, 0.82f, 0.04f, 0.16f);
+        require(action.tryStart(), "dodge starts");
+        require(!action.tryStart(), "dodge cannot restart while active");
+        near(action.staminaFraction(), 0.8f, "stamina cost");
+        require(!action.invulnerable(), "startup is vulnerable");
+        action.advance(0.041f);
+        require(action.invulnerable(), "immunity starts at 40 ms");
+        action.advance(0.158f);
+        require(action.invulnerable(), "immunity still active just before 200 ms");
+        action.advance(0.002f);
+        require(!action.invulnerable(), "recovery is vulnerable");
+        action.advance(0.249f);
+        near(action.staminaFraction(), 0.8f, "regen delay");
+        require(!action.tryStart(), "cooldown blocks next dodge after animation");
+        action.advance(0.55f);
+        near(action.staminaFraction(), 0.91f, "regen rate");
+        require(action.tryStart(), "dodge available after cooldown");
+
+        DodgeAction low = new DodgeAction(25, 20, 0.45f, 20, 4 / 12f, 0.82f, 0.04f, 0.16f);
+        require(low.tryStart(), "enough stamina");
+        low.advance(0.83f);
+        require(!low.tryStart(), "cooldown elapsed but stamina insufficient");
+        low.advance(5);
+        near(low.staminaFraction(), 1, "stamina capped");
+        low.reset();
+        require(!low.active() && low.tryStart(), "new game resets dodge state");
+    }
+
+    private static void near(float actual, float expected, String message) {
+        require(Math.abs(actual - expected) < 0.0001f, message + " got " + actual);
     }
 
     private static byte[] pixels() {

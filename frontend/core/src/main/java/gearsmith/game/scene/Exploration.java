@@ -1,5 +1,6 @@
 package gearsmith.game.scene;
 
+import gearsmith.game.combat.DodgeAction;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -7,9 +8,7 @@ import java.util.Set;
 /** Trạng thái khám phá với tọa độ chân theo quy ước gốc trên trái của manifest. */
 public final class Exploration {
     private static final float SPEED = 110f;
-    private static final float DODGE_SPEED = 248f;
-    private static final float DODGE_SECONDS = 0.23f;
-    private static final float DODGE_COOLDOWN = 0.82f;
+    private static final float DODGE_SPEED = 172f;
     private static final float TALK_RANGE = 28f;
 
     private final Map<String, Room> rooms;
@@ -19,12 +18,13 @@ public final class Exploration {
     public float x, y;
     public int facing;
     public boolean moving;
-    public float dodgeRemaining;
-    private float dodgeCooldown, aimX, aimY;
+    public final DodgeAction dodge;
+    private float aimX, aimY;
 
-    public Exploration(Map<String, Room> rooms, String starterFlag) {
+    public Exploration(Map<String, Room> rooms, String starterFlag, DodgeAction dodge) {
         this.rooms = rooms;
         this.starterFlag = starterFlag;
+        this.dodge = dodge;
         reset();
     }
 
@@ -33,6 +33,7 @@ public final class Exploration {
         facing = 1;
         aimX = 1;
         aimY = 0;
+        dodge.reset();
         Room camp = rooms.get("camp");
         enter(camp, camp.spawnX, camp.spawnY);
     }
@@ -42,26 +43,20 @@ public final class Exploration {
         x = spawnX;
         y = spawnY;
         moving = false;
-        dodgeRemaining = dodgeCooldown = 0;
     }
 
-    public void step(float dt, float dx, float dy, boolean dodge) {
+    public void step(float dt, float dx, float dy, boolean dodgePressed) {
         float length = (float) Math.sqrt(dx * dx + dy * dy);
-        if (dodgeRemaining == 0 && length > 0) {
+        if (!dodge.active() && length > 0) {
             aimX = dx / length;
             aimY = dy / length;
             if (dx != 0) facing = dx < 0 ? -1 : 1;
         }
-        dodgeCooldown = Math.max(0, dodgeCooldown - dt);
-        if (dodge && dodgeCooldown == 0) {
-            dodgeRemaining = DODGE_SECONDS;
-            dodgeCooldown = DODGE_COOLDOWN;
-        }
+        if (dodgePressed) dodge.tryStart();
         float oldX = x, oldY = y;
-        if (dodgeRemaining > 0) {
-            float time = Math.min(dt, dodgeRemaining);
+        float time = dodge.advance(dt);
+        if (time > 0) {
             move(aimX * DODGE_SPEED * time, aimY * DODGE_SPEED * time);
-            dodgeRemaining = Math.max(0, dodgeRemaining - time);
         } else if (length > 0) {
             move(aimX * SPEED * dt, aimY * SPEED * dt);
         }
@@ -108,7 +103,7 @@ public final class Exploration {
     }
 
     public void interact() {
-        if (dodgeRemaining > 0) return;
+        if (dodge.active()) return;
         if (nearbyBlacksmith() != null) {
             flags.add(starterFlag);
             return;

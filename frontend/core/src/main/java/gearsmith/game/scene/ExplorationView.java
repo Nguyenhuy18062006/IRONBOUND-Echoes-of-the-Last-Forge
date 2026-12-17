@@ -10,6 +10,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
 import com.badlogic.gdx.utils.viewport.FitViewport;
+import gearsmith.game.combat.DodgeAction;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -20,6 +21,7 @@ public final class ExplorationView {
     private static final float STEP = 1f / 120f;
     private static final Color COPPER = Color.valueOf("f5bf7d");
     private static final Color CREAM = Color.valueOf("fff1d6");
+    private static final Color STAMINA = Color.valueOf("84d4a3");
     private final Map<String, Art> art = new HashMap<>();
     private final Exploration exploration;
     private final FitViewport viewport;
@@ -49,12 +51,23 @@ public final class ExplorationView {
         JsonValue mission = data.get("mission");
         JsonValue objective = mission.get("requiredObjectives").get(0);
         questTitle = mission.getString("titleVi");
-        exploration = new Exploration(rooms, objective.getString("flag"));
+        exploration = new Exploration(rooms, objective.getString("flag"), readDodge(data.get("actions")));
         font = new BitmapFont(Gdx.files.internal("exploration/vietnamese.fnt"));
         JsonValue audio = data.get("audio");
         JsonValue buses = data.get("busDefaultsDb");
         music = loadLoop(audio.getString("music"), buses.getFloat("master") + buses.getFloat("music"));
         ambience = loadLoop(audio.getString("ambience"), buses.getFloat("master") + buses.getFloat("ambience"));
+    }
+
+    private DodgeAction readDodge(JsonValue actions) {
+        JsonValue stamina = actions.get("stamina");
+        JsonValue dodge = actions.get("dodge");
+        JsonValue clip = art.get("hero.dodge").animations.get("dodge");
+        float duration = clip.get("frames").size / clip.getFloat("fps");
+        return new DodgeAction(stamina.getFloat("max"), stamina.getFloat("regenPerSec"),
+            stamina.getFloat("regenDelayMs") / 1000f, dodge.getFloat("staminaCost"), duration,
+            actions.getFloat("explorationDodgeCooldownSeconds"), dodge.getFloat("startsAtMs") / 1000f,
+            dodge.getFloat("invulnerabilityMs") / 1000f);
     }
 
     private static Music loadLoop(String path, float volumeDb) {
@@ -144,7 +157,7 @@ public final class ExplorationView {
             if (previous != exploration.room) setCampAudio("camp".equals(exploration.room.id));
         }
 
-        String animation = exploration.dodgeRemaining > 0 ? "dodge" : exploration.moving ? "run" : "idle";
+        String animation = exploration.dodge.active() ? "dodge" : exploration.moving ? "run" : "idle";
         animationTime = animation.equals(lastAnimation) ? animationTime + dt : 0;
         lastAnimation = animation;
         viewport.apply();
@@ -171,7 +184,8 @@ public final class ExplorationView {
         Art sprite = art.get("hero." + animation);
         JsonValue clip = sprite.animations.get(animation);
         JsonValue frames = clip.get("frames");
-        int elapsedFrames = (int) (animationTime * clip.getInt("fps"));
+        float clipTime = exploration.dodge.active() ? exploration.dodge.elapsed() : animationTime;
+        int elapsedFrames = (int) (clipTime * clip.getInt("fps"));
         int index = clip.getBoolean("loop") ? elapsedFrames % frames.size : Math.min(elapsedFrames, frames.size - 1);
         sprite.draw(batch, height, exploration.x, exploration.y, frames.get(index), exploration.facing < 0);
     }
@@ -181,6 +195,12 @@ public final class ExplorationView {
         panel(batch, 10, height - 63, width - 20, 53);
         font.setColor(COPPER);
         font.draw(batch, exploration.room.name, 20, height - 17);
+        font.draw(batch, "Thể lực", width - 205, height - 17);
+        batch.setColor(0.2f, 0.18f, 0.17f, 1);
+        batch.draw(pixel, width - 145, height - 28, 122, 5);
+        batch.setColor(STAMINA);
+        batch.draw(pixel, width - 145, height - 28, 122 * exploration.dodge.staminaFraction(), 5);
+        batch.setColor(Color.WHITE);
         font.setColor(CREAM);
         String objective = camp
             ? exploration.questStarted() ? questTitle + " — Đã nhận nhiệm vụ Mảnh Tàn Lửa." : exploration.room.objective

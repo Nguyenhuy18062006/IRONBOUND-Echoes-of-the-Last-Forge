@@ -18,6 +18,7 @@
 - [x] Triển khai bản đồ Trại Tro Tàn và lối vào Hầm ngục từ manifest. Kiểm tra di chuyển, né, footbox, giao nhiệm vụ và chuyển cảnh bằng LWJGL3.
 - [x] Build lại `:html:standalone` và `:lwjgl3:installDist` bằng Gradle đặt cache trong dự án.
 - [x] Kiểm tra render và thao tác Trại Tro Tàn trên Chrome. Xem [kiểm thử](TESTING.md).
+- [x] Đọc cấu hình thể lực và né từ manifest MVP, hiển thị thể lực trong HUD khám phá, kiểm tra các mốc né bằng smoke test.
 - [ ] Xác minh va chạm, timing và hành vi khi chơi lại đầy đủ cả ba đợt.
 - [ ] Chọn định dạng Tiled và thử map layer trên GWT/LWJGL3.
 - [ ] Hoàn thiện các tương tác Trại Tro Tàn gồm lò rèn, thương nhân, kho và hội thoại NPC.
