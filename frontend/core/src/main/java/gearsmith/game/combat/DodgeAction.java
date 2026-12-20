@@ -70,6 +70,12 @@ public final class DodgeAction {
 
     public float maxStamina() { return maxStamina; }
 
+    public void restoreStamina(float value, int levelBonus) {
+        reset();
+        applyLevelBonus(levelBonus);
+        stamina = Math.max(0, Math.min(value, maxStamina));
+    }
+
     public boolean invulnerable() {
         return active() && elapsed() >= immunityStart && elapsed() < immunityEnd;
     }

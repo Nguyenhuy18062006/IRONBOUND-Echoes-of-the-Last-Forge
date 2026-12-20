@@ -5,14 +5,25 @@
     "packed/smith_special_source_0": "textures/smith_special_source_0.png",
     "packed/native_support_v1_source_0": "textures/native_support_v1_source_0.png",
     "packed/rat_combat_source_0": "textures/rat_combat_source_0.png",
+    "packed/clockwork_guard_combat_source_0": "textures/clockwork_guard_combat_source_0.png",
+    "packed/jailer_combat_source_0": "textures/jailer_combat_source_0.png",
     "packed/camp_npcs_source_0": "textures/camp_npcs_source_0.png",
     "packed/combat_source_0": "textures/combat_source_0.png",
+    "packed/runebound_native_0": "textures/runebound_native_0.png",
+    "packed/rogue_native_0": "textures/rogue_native_0.png",
+    "packed/gadgeteer_native_0": "textures/gadgeteer_native_0.png",
     "packed/camp_props_source_0": "textures/camp_props_source_0.png",
     "packed/dungeon_container_source_0": "textures/dungeon_container_source_0.png",
+    "packed/dungeon_mechanism_source_0": "textures/dungeon_mechanism_source_0.png",
+    "packed/dungeon_traps_source_0": "textures/dungeon_traps_source_0.png",
+    "packed/dungeon_wall_grate_source_0": "textures/dungeon_wall_grate_source_0.png",
     "packed/lore_source_0": "textures/lore_source_0.png",
     "packed/biome_foreground_source_0": "textures/biome_foreground_source_0.png",
     "packed/biome_atmosphere_source_0": "textures/biome_atmosphere_source_0.png",
+    "packed/combat_clean_source_0": "textures/combat_clean_source_0.png",
+    "packed/support_source_0": "textures/support_source_0.png",
     "art/source/ui/main_menu_background_source.png": "textures/main_menu_background_source.png",
+    "art/source/ui/class_selection_background_source.png": "textures/class_selection_background_source.png",
     "art/source/ui/logo_source.png": "textures/logo_source.png",
     "art/source/ui/screen_border_source.png": "textures/screen_border_source.png",
     "packed/widgets_source_0": "textures/widgets_source_0.png",
@@ -1098,6 +1109,674 @@
         }
       }
     },
+    "enemy.clockwork_guard": {
+      "nativeFacing": "left",
+      "actions": {
+        "idle": {
+          "loop": true,
+          "frames": [
+            {
+              "texture": "packed/clockwork_guard_combat_source_0",
+              "rectPx": [
+                2,
+                2,
+                384,
+                256
+              ],
+              "pivotPx": [
+                212,
+                241
+              ],
+              "alphaBounds64Px": [
+                133,
+                24,
+                297,
+                241
+              ]
+            },
+            {
+              "texture": "packed/clockwork_guard_combat_source_0",
+              "rectPx": [
+                388,
+                2,
+                384,
+                256
+              ],
+              "pivotPx": [
+                198,
+                241
+              ],
+              "alphaBounds64Px": [
+                112,
+                24,
+                282,
+                241
+              ]
+            },
+            {
+              "texture": "packed/clockwork_guard_combat_source_0",
+              "rectPx": [
+                774,
+                2,
+                384,
+                256
+              ],
+              "pivotPx": [
+                184,
+                241
+              ],
+              "alphaBounds64Px": [
+                103,
+                23,
+                266,
+                241
+              ]
+            },
+            {
+              "texture": "packed/clockwork_guard_combat_source_0",
+              "rectPx": [
+                2,
+                260,
+                384,
+                256
+              ],
+              "pivotPx": [
+                169,
+                241
+              ],
+              "alphaBounds64Px": [
+                88,
+                24,
+                250,
+                241
+              ]
+            }
+          ]
+        },
+        "move": {
+          "loop": true,
+          "frames": [
+            {
+              "texture": "packed/clockwork_guard_combat_source_0",
+              "rectPx": [
+                388,
+                260,
+                384,
+                256
+              ],
+              "pivotPx": [
+                192,
+                239
+              ],
+              "alphaBounds64Px": [
+                113,
+                26,
+                302,
+                239
+              ]
+            },
+            {
+              "texture": "packed/clockwork_guard_combat_source_0",
+              "rectPx": [
+                774,
+                260,
+                384,
+                256
+              ],
+              "pivotPx": [
+                187,
+                239
+              ],
+              "alphaBounds64Px": [
+                94,
+                25,
+                279,
+                239
+              ]
+            },
+            {
+              "texture": "packed/clockwork_guard_combat_source_0",
+              "rectPx": [
+                2,
+                518,
+                384,
+                256
+              ],
+              "pivotPx": [
+                153,
+                238
+              ],
+              "alphaBounds64Px": [
+                79,
+                28,
+                260,
+                239
+              ]
+            },
+            {
+              "texture": "packed/clockwork_guard_combat_source_0",
+              "rectPx": [
+                388,
+                518,
+                384,
+                256
+              ],
+              "pivotPx": [
+                176,
+                239
+              ],
+              "alphaBounds64Px": [
+                75,
+                25,
+                236,
+                239
+              ]
+            }
+          ]
+        },
+        "attack": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/clockwork_guard_combat_source_0",
+              "rectPx": [
+                774,
+                518,
+                384,
+                256
+              ],
+              "pivotPx": [
+                184,
+                243
+              ],
+              "alphaBounds64Px": [
+                107,
+                29,
+                314,
+                243
+              ]
+            },
+            {
+              "texture": "packed/clockwork_guard_combat_source_0",
+              "rectPx": [
+                2,
+                776,
+                384,
+                256
+              ],
+              "pivotPx": [
+                161,
+                242
+              ],
+              "alphaBounds64Px": [
+                116,
+                3,
+                300,
+                242
+              ]
+            },
+            {
+              "texture": "packed/clockwork_guard_combat_source_0",
+              "rectPx": [
+                388,
+                776,
+                384,
+                256
+              ],
+              "pivotPx": [
+                140,
+                242
+              ],
+              "alphaBounds64Px": [
+                31,
+                33,
+                286,
+                243
+              ]
+            },
+            {
+              "texture": "packed/clockwork_guard_combat_source_0",
+              "rectPx": [
+                774,
+                776,
+                384,
+                256
+              ],
+              "pivotPx": [
+                132,
+                242
+              ],
+              "alphaBounds64Px": [
+                59,
+                29,
+                258,
+                243
+              ]
+            }
+          ]
+        },
+        "hurt": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/clockwork_guard_combat_source_0",
+              "rectPx": [
+                2,
+                1034,
+                384,
+                256
+              ],
+              "pivotPx": [
+                245,
+                237
+              ],
+              "alphaBounds64Px": [
+                137,
+                21,
+                312,
+                237
+              ]
+            },
+            {
+              "texture": "packed/clockwork_guard_combat_source_0",
+              "rectPx": [
+                388,
+                1034,
+                384,
+                256
+              ],
+              "pivotPx": [
+                171,
+                237
+              ],
+              "alphaBounds64Px": [
+                115,
+                45,
+                288,
+                237
+              ]
+            }
+          ]
+        },
+        "defeat": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/clockwork_guard_combat_source_0",
+              "rectPx": [
+                774,
+                1034,
+                384,
+                256
+              ],
+              "pivotPx": [
+                146,
+                239
+              ],
+              "alphaBounds64Px": [
+                56,
+                82,
+                284,
+                240
+              ]
+            },
+            {
+              "texture": "packed/clockwork_guard_combat_source_0",
+              "rectPx": [
+                2,
+                1292,
+                384,
+                256
+              ],
+              "pivotPx": [
+                144,
+                231
+              ],
+              "alphaBounds64Px": [
+                18,
+                145,
+                301,
+                231
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "enemy.jailer": {
+      "nativeFacing": "left",
+      "actions": {
+        "idle": {
+          "loop": true,
+          "frames": [
+            {
+              "texture": "packed/jailer_combat_source_0",
+              "rectPx": [
+                2,
+                2,
+                362,
+                272
+              ],
+              "pivotPx": [
+                172,
+                253
+              ],
+              "alphaBounds64Px": [
+                63,
+                23,
+                287,
+                254
+              ]
+            },
+            {
+              "texture": "packed/jailer_combat_source_0",
+              "rectPx": [
+                366,
+                2,
+                362,
+                272
+              ],
+              "pivotPx": [
+                171,
+                253
+              ],
+              "alphaBounds64Px": [
+                61,
+                23,
+                286,
+                254
+              ]
+            },
+            {
+              "texture": "packed/jailer_combat_source_0",
+              "rectPx": [
+                730,
+                2,
+                362,
+                272
+              ],
+              "pivotPx": [
+                162,
+                254
+              ],
+              "alphaBounds64Px": [
+                60,
+                25,
+                281,
+                255
+              ]
+            },
+            {
+              "texture": "packed/jailer_combat_source_0",
+              "rectPx": [
+                1094,
+                2,
+                362,
+                272
+              ],
+              "pivotPx": [
+                169,
+                253
+              ],
+              "alphaBounds64Px": [
+                58,
+                25,
+                278,
+                254
+              ]
+            }
+          ]
+        },
+        "move": {
+          "loop": true,
+          "frames": [
+            {
+              "texture": "packed/jailer_combat_source_0",
+              "rectPx": [
+                2,
+                550,
+                362,
+                271
+              ],
+              "pivotPx": [
+                240,
+                245
+              ],
+              "alphaBounds64Px": [
+                72,
+                17,
+                285,
+                245
+              ]
+            },
+            {
+              "texture": "packed/jailer_combat_source_0",
+              "rectPx": [
+                366,
+                550,
+                362,
+                271
+              ],
+              "pivotPx": [
+                160,
+                247
+              ],
+              "alphaBounds64Px": [
+                63,
+                13,
+                282,
+                248
+              ]
+            },
+            {
+              "texture": "packed/jailer_combat_source_0",
+              "rectPx": [
+                730,
+                550,
+                362,
+                271
+              ],
+              "pivotPx": [
+                162,
+                249
+              ],
+              "alphaBounds64Px": [
+                58,
+                19,
+                280,
+                249
+              ]
+            },
+            {
+              "texture": "packed/jailer_combat_source_0",
+              "rectPx": [
+                1094,
+                550,
+                362,
+                271
+              ],
+              "pivotPx": [
+                168,
+                249
+              ],
+              "alphaBounds64Px": [
+                56,
+                21,
+                268,
+                249
+              ]
+            }
+          ]
+        },
+        "attack": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/jailer_combat_source_0",
+              "rectPx": [
+                2,
+                823,
+                362,
+                271
+              ],
+              "pivotPx": [
+                157,
+                253
+              ],
+              "alphaBounds64Px": [
+                65,
+                34,
+                314,
+                254
+              ]
+            },
+            {
+              "texture": "packed/jailer_combat_source_0",
+              "rectPx": [
+                366,
+                823,
+                362,
+                271
+              ],
+              "pivotPx": [
+                139,
+                253
+              ],
+              "alphaBounds64Px": [
+                76,
+                11,
+                294,
+                254
+              ]
+            },
+            {
+              "texture": "packed/jailer_combat_source_0",
+              "rectPx": [
+                730,
+                823,
+                362,
+                271
+              ],
+              "pivotPx": [
+                127,
+                253
+              ],
+              "alphaBounds64Px": [
+                27,
+                56,
+                315,
+                254
+              ]
+            },
+            {
+              "texture": "packed/jailer_combat_source_0",
+              "rectPx": [
+                1094,
+                823,
+                362,
+                271
+              ],
+              "pivotPx": [
+                117,
+                259
+              ],
+              "alphaBounds64Px": [
+                33,
+                48,
+                312,
+                259
+              ]
+            }
+          ]
+        },
+        "hurt": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/jailer_combat_source_0",
+              "rectPx": [
+                2,
+                276,
+                362,
+                272
+              ],
+              "pivotPx": [
+                152,
+                254
+              ],
+              "alphaBounds64Px": [
+                63,
+                38,
+                290,
+                254
+              ]
+            }
+          ]
+        },
+        "defeat": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/jailer_combat_source_0",
+              "rectPx": [
+                366,
+                276,
+                362,
+                272
+              ],
+              "pivotPx": [
+                139,
+                258
+              ],
+              "alphaBounds64Px": [
+                39,
+                60,
+                278,
+                259
+              ]
+            },
+            {
+              "texture": "packed/jailer_combat_source_0",
+              "rectPx": [
+                730,
+                276,
+                362,
+                272
+              ],
+              "pivotPx": [
+                137,
+                259
+              ],
+              "alphaBounds64Px": [
+                27,
+                111,
+                305,
+                259
+              ]
+            },
+            {
+              "texture": "packed/jailer_combat_source_0",
+              "rectPx": [
+                1094,
+                276,
+                362,
+                272
+              ],
+              "pivotPx": [
+                143,
+                257
+              ],
+              "alphaBounds64Px": [
+                11,
+                165,
+                328,
+                257
+              ]
+            }
+          ]
+        }
+      }
+    },
     "npc.camp": {
       "nativeFacing": "right",
       "actions": {
@@ -1594,6 +2273,2051 @@
         }
       }
     },
+    "hero.runebound/native": {
+      "nativeFacing": "right",
+      "actions": {
+        "idle": {
+          "loop": true,
+          "frames": [
+            {
+              "texture": "packed/runebound_native_0",
+              "rectPx": [
+                2,
+                2,
+                256,
+                192
+              ],
+              "pivotPx": [
+                170,
+                189
+              ],
+              "alphaBounds64Px": [
+                81,
+                10,
+                198,
+                189
+              ]
+            },
+            {
+              "texture": "packed/runebound_native_0",
+              "rectPx": [
+                260,
+                2,
+                256,
+                192
+              ],
+              "pivotPx": [
+                162,
+                189
+              ],
+              "alphaBounds64Px": [
+                72,
+                9,
+                190,
+                189
+              ]
+            },
+            {
+              "texture": "packed/runebound_native_0",
+              "rectPx": [
+                518,
+                2,
+                256,
+                192
+              ],
+              "pivotPx": [
+                152,
+                189
+              ],
+              "alphaBounds64Px": [
+                63,
+                9,
+                186,
+                189
+              ]
+            },
+            {
+              "texture": "packed/runebound_native_0",
+              "rectPx": [
+                776,
+                2,
+                256,
+                192
+              ],
+              "pivotPx": [
+                144,
+                189
+              ],
+              "alphaBounds64Px": [
+                54,
+                11,
+                172,
+                189
+              ]
+            }
+          ]
+        },
+        "run": {
+          "loop": true,
+          "frames": [
+            {
+              "texture": "packed/runebound_native_0",
+              "rectPx": [
+                1034,
+                2,
+                256,
+                192
+              ],
+              "pivotPx": [
+                110,
+                189
+              ],
+              "alphaBounds64Px": [
+                57,
+                17,
+                187,
+                184
+              ]
+            },
+            {
+              "texture": "packed/runebound_native_0",
+              "rectPx": [
+                2,
+                196,
+                256,
+                192
+              ],
+              "pivotPx": [
+                98,
+                189
+              ],
+              "alphaBounds64Px": [
+                52,
+                19,
+                202,
+                183
+              ]
+            },
+            {
+              "texture": "packed/runebound_native_0",
+              "rectPx": [
+                260,
+                196,
+                256,
+                192
+              ],
+              "pivotPx": [
+                69,
+                189
+              ],
+              "alphaBounds64Px": [
+                51,
+                18,
+                224,
+                170
+              ]
+            },
+            {
+              "texture": "packed/runebound_native_0",
+              "rectPx": [
+                518,
+                196,
+                256,
+                192
+              ],
+              "pivotPx": [
+                123,
+                189
+              ],
+              "alphaBounds64Px": [
+                49,
+                24,
+                210,
+                184
+              ]
+            }
+          ]
+        },
+        "primary_attack": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/runebound_native_0",
+              "rectPx": [
+                776,
+                196,
+                256,
+                192
+              ],
+              "pivotPx": [
+                161,
+                189
+              ],
+              "alphaBounds64Px": [
+                55,
+                16,
+                201,
+                179
+              ]
+            },
+            {
+              "texture": "packed/runebound_native_0",
+              "rectPx": [
+                1034,
+                196,
+                256,
+                192
+              ],
+              "pivotPx": [
+                164,
+                189
+              ],
+              "alphaBounds64Px": [
+                41,
+                9,
+                195,
+                179
+              ]
+            },
+            {
+              "texture": "packed/runebound_native_0",
+              "rectPx": [
+                2,
+                390,
+                256,
+                192
+              ],
+              "pivotPx": [
+                146,
+                189
+              ],
+              "alphaBounds64Px": [
+                30,
+                25,
+                252,
+                179
+              ]
+            },
+            {
+              "texture": "packed/runebound_native_0",
+              "rectPx": [
+                260,
+                390,
+                256,
+                192
+              ],
+              "pivotPx": [
+                147,
+                189
+              ],
+              "alphaBounds64Px": [
+                31,
+                29,
+                210,
+                179
+              ]
+            }
+          ]
+        },
+        "secondary": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/runebound_native_0",
+              "rectPx": [
+                518,
+                390,
+                256,
+                192
+              ],
+              "pivotPx": [
+                173,
+                189
+              ],
+              "alphaBounds64Px": [
+                71,
+                51,
+                207,
+                187
+              ]
+            },
+            {
+              "texture": "packed/runebound_native_0",
+              "rectPx": [
+                776,
+                390,
+                256,
+                192
+              ],
+              "pivotPx": [
+                184,
+                189
+              ],
+              "alphaBounds64Px": [
+                45,
+                9,
+                211,
+                186
+              ]
+            },
+            {
+              "texture": "packed/runebound_native_0",
+              "rectPx": [
+                1034,
+                390,
+                256,
+                192
+              ],
+              "pivotPx": [
+                164,
+                189
+              ],
+              "alphaBounds64Px": [
+                24,
+                59,
+                241,
+                185
+              ]
+            },
+            {
+              "texture": "packed/runebound_native_0",
+              "rectPx": [
+                2,
+                584,
+                256,
+                192
+              ],
+              "pivotPx": [
+                150,
+                189
+              ],
+              "alphaBounds64Px": [
+                34,
+                64,
+                233,
+                186
+              ]
+            }
+          ]
+        },
+        "guard_parry_sequence": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/runebound_native_0",
+              "rectPx": [
+                260,
+                584,
+                256,
+                192
+              ],
+              "pivotPx": [
+                167,
+                189
+              ],
+              "alphaBounds64Px": [
+                67,
+                17,
+                197,
+                184
+              ]
+            },
+            {
+              "texture": "packed/runebound_native_0",
+              "rectPx": [
+                518,
+                584,
+                256,
+                192
+              ],
+              "pivotPx": [
+                169,
+                189
+              ],
+              "alphaBounds64Px": [
+                52,
+                20,
+                237,
+                184
+              ]
+            },
+            {
+              "texture": "packed/runebound_native_0",
+              "rectPx": [
+                776,
+                584,
+                256,
+                192
+              ],
+              "pivotPx": [
+                154,
+                189
+              ],
+              "alphaBounds64Px": [
+                41,
+                20,
+                222,
+                184
+              ]
+            },
+            {
+              "texture": "packed/runebound_native_0",
+              "rectPx": [
+                1034,
+                584,
+                256,
+                192
+              ],
+              "pivotPx": [
+                143,
+                189
+              ],
+              "alphaBounds64Px": [
+                46,
+                21,
+                183,
+                184
+              ]
+            }
+          ]
+        },
+        "dodge": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/runebound_native_0",
+              "rectPx": [
+                2,
+                778,
+                256,
+                192
+              ],
+              "pivotPx": [
+                98,
+                189
+              ],
+              "alphaBounds64Px": [
+                48,
+                24,
+                189,
+                175
+              ]
+            },
+            {
+              "texture": "packed/runebound_native_0",
+              "rectPx": [
+                260,
+                778,
+                256,
+                192
+              ],
+              "pivotPx": [
+                80,
+                189
+              ],
+              "alphaBounds64Px": [
+                48,
+                51,
+                225,
+                175
+              ]
+            },
+            {
+              "texture": "packed/runebound_native_0",
+              "rectPx": [
+                518,
+                778,
+                256,
+                192
+              ],
+              "pivotPx": [
+                117,
+                189
+              ],
+              "alphaBounds64Px": [
+                46,
+                64,
+                224,
+                168
+              ]
+            },
+            {
+              "texture": "packed/runebound_native_0",
+              "rectPx": [
+                776,
+                778,
+                256,
+                192
+              ],
+              "pivotPx": [
+                80,
+                189
+              ],
+              "alphaBounds64Px": [
+                32,
+                31,
+                188,
+                173
+              ]
+            }
+          ]
+        },
+        "hurt": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/runebound_native_0",
+              "rectPx": [
+                1034,
+                778,
+                256,
+                192
+              ],
+              "pivotPx": [
+                167,
+                189
+              ],
+              "alphaBounds64Px": [
+                60,
+                10,
+                197,
+                177
+              ]
+            },
+            {
+              "texture": "packed/runebound_native_0",
+              "rectPx": [
+                2,
+                972,
+                256,
+                192
+              ],
+              "pivotPx": [
+                159,
+                189
+              ],
+              "alphaBounds64Px": [
+                54,
+                19,
+                189,
+                177
+              ]
+            },
+            {
+              "texture": "packed/runebound_native_0",
+              "rectPx": [
+                260,
+                972,
+                256,
+                192
+              ],
+              "pivotPx": [
+                145,
+                189
+              ],
+              "alphaBounds64Px": [
+                35,
+                21,
+                175,
+                177
+              ]
+            },
+            {
+              "texture": "packed/runebound_native_0",
+              "rectPx": [
+                518,
+                972,
+                256,
+                192
+              ],
+              "pivotPx": [
+                139,
+                189
+              ],
+              "alphaBounds64Px": [
+                38,
+                14,
+                168,
+                177
+              ]
+            }
+          ]
+        },
+        "defeat": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/runebound_native_0",
+              "rectPx": [
+                776,
+                972,
+                256,
+                192
+              ],
+              "pivotPx": [
+                156,
+                189
+              ],
+              "alphaBounds64Px": [
+                56,
+                24,
+                193,
+                174
+              ]
+            },
+            {
+              "texture": "packed/runebound_native_0",
+              "rectPx": [
+                1034,
+                972,
+                256,
+                192
+              ],
+              "pivotPx": [
+                113,
+                189
+              ],
+              "alphaBounds64Px": [
+                29,
+                63,
+                195,
+                175
+              ]
+            },
+            {
+              "texture": "packed/runebound_native_0",
+              "rectPx": [
+                2,
+                1166,
+                256,
+                192
+              ],
+              "pivotPx": [
+                125,
+                189
+              ],
+              "alphaBounds64Px": [
+                20,
+                90,
+                224,
+                171
+              ]
+            },
+            {
+              "texture": "packed/runebound_native_0",
+              "rectPx": [
+                260,
+                1166,
+                256,
+                192
+              ],
+              "pivotPx": [
+                135,
+                189
+              ],
+              "alphaBounds64Px": [
+                0,
+                118,
+                234,
+                174
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "hero.rogue/native": {
+      "nativeFacing": "right",
+      "actions": {
+        "idle": {
+          "loop": true,
+          "frames": [
+            {
+              "texture": "packed/rogue_native_0",
+              "rectPx": [
+                2,
+                2,
+                256,
+                192
+              ],
+              "pivotPx": [
+                160,
+                187
+              ],
+              "alphaBounds64Px": [
+                87,
+                17,
+                205,
+                188
+              ]
+            },
+            {
+              "texture": "packed/rogue_native_0",
+              "rectPx": [
+                260,
+                2,
+                256,
+                192
+              ],
+              "pivotPx": [
+                160,
+                187
+              ],
+              "alphaBounds64Px": [
+                88,
+                14,
+                204,
+                188
+              ]
+            },
+            {
+              "texture": "packed/rogue_native_0",
+              "rectPx": [
+                518,
+                2,
+                256,
+                192
+              ],
+              "pivotPx": [
+                159,
+                187
+              ],
+              "alphaBounds64Px": [
+                80,
+                14,
+                203,
+                188
+              ]
+            },
+            {
+              "texture": "packed/rogue_native_0",
+              "rectPx": [
+                776,
+                2,
+                256,
+                192
+              ],
+              "pivotPx": [
+                160,
+                187
+              ],
+              "alphaBounds64Px": [
+                89,
+                16,
+                205,
+                188
+              ]
+            }
+          ]
+        },
+        "run": {
+          "loop": true,
+          "frames": [
+            {
+              "texture": "packed/rogue_native_0",
+              "rectPx": [
+                1034,
+                2,
+                256,
+                192
+              ],
+              "pivotPx": [
+                98,
+                187
+              ],
+              "alphaBounds64Px": [
+                63,
+                16,
+                196,
+                182
+              ]
+            },
+            {
+              "texture": "packed/rogue_native_0",
+              "rectPx": [
+                2,
+                196,
+                256,
+                192
+              ],
+              "pivotPx": [
+                97,
+                187
+              ],
+              "alphaBounds64Px": [
+                64,
+                16,
+                201,
+                182
+              ]
+            },
+            {
+              "texture": "packed/rogue_native_0",
+              "rectPx": [
+                260,
+                196,
+                256,
+                192
+              ],
+              "pivotPx": [
+                82,
+                187
+              ],
+              "alphaBounds64Px": [
+                59,
+                18,
+                205,
+                180
+              ]
+            },
+            {
+              "texture": "packed/rogue_native_0",
+              "rectPx": [
+                518,
+                196,
+                256,
+                192
+              ],
+              "pivotPx": [
+                112,
+                187
+              ],
+              "alphaBounds64Px": [
+                59,
+                18,
+                203,
+                182
+              ]
+            }
+          ]
+        },
+        "primary_attack": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/rogue_native_0",
+              "rectPx": [
+                776,
+                196,
+                256,
+                192
+              ],
+              "pivotPx": [
+                173,
+                187
+              ],
+              "alphaBounds64Px": [
+                64,
+                17,
+                197,
+                186
+              ]
+            },
+            {
+              "texture": "packed/rogue_native_0",
+              "rectPx": [
+                1034,
+                196,
+                256,
+                192
+              ],
+              "pivotPx": [
+                170,
+                187
+              ],
+              "alphaBounds64Px": [
+                57,
+                18,
+                203,
+                186
+              ]
+            },
+            {
+              "texture": "packed/rogue_native_0",
+              "rectPx": [
+                2,
+                390,
+                256,
+                192
+              ],
+              "pivotPx": [
+                163,
+                187
+              ],
+              "alphaBounds64Px": [
+                54,
+                16,
+                234,
+                185
+              ]
+            },
+            {
+              "texture": "packed/rogue_native_0",
+              "rectPx": [
+                260,
+                390,
+                256,
+                192
+              ],
+              "pivotPx": [
+                162,
+                187
+              ],
+              "alphaBounds64Px": [
+                53,
+                16,
+                186,
+                186
+              ]
+            }
+          ]
+        },
+        "secondary": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/rogue_native_0",
+              "rectPx": [
+                518,
+                390,
+                256,
+                192
+              ],
+              "pivotPx": [
+                167,
+                187
+              ],
+              "alphaBounds64Px": [
+                61,
+                26,
+                190,
+                186
+              ]
+            },
+            {
+              "texture": "packed/rogue_native_0",
+              "rectPx": [
+                776,
+                390,
+                256,
+                192
+              ],
+              "pivotPx": [
+                170,
+                187
+              ],
+              "alphaBounds64Px": [
+                53,
+                25,
+                194,
+                184
+              ]
+            },
+            {
+              "texture": "packed/rogue_native_0",
+              "rectPx": [
+                1034,
+                390,
+                256,
+                192
+              ],
+              "pivotPx": [
+                164,
+                187
+              ],
+              "alphaBounds64Px": [
+                43,
+                25,
+                240,
+                183
+              ]
+            },
+            {
+              "texture": "packed/rogue_native_0",
+              "rectPx": [
+                2,
+                584,
+                256,
+                192
+              ],
+              "pivotPx": [
+                164,
+                187
+              ],
+              "alphaBounds64Px": [
+                51,
+                21,
+                203,
+                183
+              ]
+            }
+          ]
+        },
+        "guard_parry_sequence": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/rogue_native_0",
+              "rectPx": [
+                260,
+                584,
+                256,
+                192
+              ],
+              "pivotPx": [
+                164,
+                187
+              ],
+              "alphaBounds64Px": [
+                64,
+                20,
+                189,
+                187
+              ]
+            },
+            {
+              "texture": "packed/rogue_native_0",
+              "rectPx": [
+                518,
+                584,
+                256,
+                192
+              ],
+              "pivotPx": [
+                162,
+                187
+              ],
+              "alphaBounds64Px": [
+                62,
+                20,
+                191,
+                187
+              ]
+            },
+            {
+              "texture": "packed/rogue_native_0",
+              "rectPx": [
+                776,
+                584,
+                256,
+                192
+              ],
+              "pivotPx": [
+                172,
+                187
+              ],
+              "alphaBounds64Px": [
+                62,
+                23,
+                200,
+                185
+              ]
+            },
+            {
+              "texture": "packed/rogue_native_0",
+              "rectPx": [
+                1034,
+                584,
+                256,
+                192
+              ],
+              "pivotPx": [
+                165,
+                187
+              ],
+              "alphaBounds64Px": [
+                62,
+                19,
+                189,
+                184
+              ]
+            }
+          ]
+        },
+        "dodge": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/rogue_native_0",
+              "rectPx": [
+                2,
+                778,
+                256,
+                192
+              ],
+              "pivotPx": [
+                151,
+                187
+              ],
+              "alphaBounds64Px": [
+                58,
+                45,
+                187,
+                183
+              ]
+            },
+            {
+              "texture": "packed/rogue_native_0",
+              "rectPx": [
+                260,
+                778,
+                256,
+                192
+              ],
+              "pivotPx": [
+                144,
+                187
+              ],
+              "alphaBounds64Px": [
+                56,
+                47,
+                210,
+                167
+              ]
+            },
+            {
+              "texture": "packed/rogue_native_0",
+              "rectPx": [
+                518,
+                778,
+                256,
+                192
+              ],
+              "pivotPx": [
+                151,
+                187
+              ],
+              "alphaBounds64Px": [
+                47,
+                49,
+                212,
+                165
+              ]
+            },
+            {
+              "texture": "packed/rogue_native_0",
+              "rectPx": [
+                776,
+                778,
+                256,
+                192
+              ],
+              "pivotPx": [
+                163,
+                187
+              ],
+              "alphaBounds64Px": [
+                59,
+                18,
+                196,
+                183
+              ]
+            }
+          ]
+        },
+        "hurt": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/rogue_native_0",
+              "rectPx": [
+                1034,
+                778,
+                256,
+                192
+              ],
+              "pivotPx": [
+                149,
+                187
+              ],
+              "alphaBounds64Px": [
+                70,
+                18,
+                196,
+                184
+              ]
+            },
+            {
+              "texture": "packed/rogue_native_0",
+              "rectPx": [
+                2,
+                972,
+                256,
+                192
+              ],
+              "pivotPx": [
+                147,
+                187
+              ],
+              "alphaBounds64Px": [
+                61,
+                25,
+                198,
+                183
+              ]
+            },
+            {
+              "texture": "packed/rogue_native_0",
+              "rectPx": [
+                260,
+                972,
+                256,
+                192
+              ],
+              "pivotPx": [
+                163,
+                187
+              ],
+              "alphaBounds64Px": [
+                61,
+                25,
+                191,
+                182
+              ]
+            },
+            {
+              "texture": "packed/rogue_native_0",
+              "rectPx": [
+                518,
+                972,
+                256,
+                192
+              ],
+              "pivotPx": [
+                162,
+                187
+              ],
+              "alphaBounds64Px": [
+                58,
+                24,
+                196,
+                184
+              ]
+            }
+          ]
+        },
+        "defeat": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/rogue_native_0",
+              "rectPx": [
+                776,
+                972,
+                256,
+                192
+              ],
+              "pivotPx": [
+                97,
+                187
+              ],
+              "alphaBounds64Px": [
+                64,
+                33,
+                201,
+                176
+              ]
+            },
+            {
+              "texture": "packed/rogue_native_0",
+              "rectPx": [
+                1034,
+                972,
+                256,
+                192
+              ],
+              "pivotPx": [
+                111,
+                187
+              ],
+              "alphaBounds64Px": [
+                57,
+                59,
+                199,
+                170
+              ]
+            },
+            {
+              "texture": "packed/rogue_native_0",
+              "rectPx": [
+                2,
+                1166,
+                256,
+                192
+              ],
+              "pivotPx": [
+                116,
+                187
+              ],
+              "alphaBounds64Px": [
+                26,
+                92,
+                215,
+                162
+              ]
+            },
+            {
+              "texture": "packed/rogue_native_0",
+              "rectPx": [
+                260,
+                1166,
+                256,
+                192
+              ],
+              "pivotPx": [
+                130,
+                187
+              ],
+              "alphaBounds64Px": [
+                18,
+                113,
+                239,
+                164
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "hero.gadgeteer/native": {
+      "nativeFacing": "right",
+      "actions": {
+        "idle": {
+          "loop": true,
+          "frames": [
+            {
+              "texture": "packed/gadgeteer_native_0",
+              "rectPx": [
+                2,
+                2,
+                256,
+                192
+              ],
+              "pivotPx": [
+                160,
+                189
+              ],
+              "alphaBounds64Px": [
+                89,
+                14,
+                204,
+                190
+              ]
+            },
+            {
+              "texture": "packed/gadgeteer_native_0",
+              "rectPx": [
+                260,
+                2,
+                256,
+                192
+              ],
+              "pivotPx": [
+                150,
+                189
+              ],
+              "alphaBounds64Px": [
+                81,
+                12,
+                193,
+                190
+              ]
+            },
+            {
+              "texture": "packed/gadgeteer_native_0",
+              "rectPx": [
+                518,
+                2,
+                256,
+                192
+              ],
+              "pivotPx": [
+                139,
+                189
+              ],
+              "alphaBounds64Px": [
+                71,
+                10,
+                184,
+                190
+              ]
+            },
+            {
+              "texture": "packed/gadgeteer_native_0",
+              "rectPx": [
+                776,
+                2,
+                256,
+                192
+              ],
+              "pivotPx": [
+                129,
+                189
+              ],
+              "alphaBounds64Px": [
+                61,
+                16,
+                172,
+                190
+              ]
+            }
+          ]
+        },
+        "run": {
+          "loop": true,
+          "frames": [
+            {
+              "texture": "packed/gadgeteer_native_0",
+              "rectPx": [
+                1034,
+                2,
+                256,
+                192
+              ],
+              "pivotPx": [
+                106,
+                189
+              ],
+              "alphaBounds64Px": [
+                65,
+                16,
+                202,
+                186
+              ]
+            },
+            {
+              "texture": "packed/gadgeteer_native_0",
+              "rectPx": [
+                2,
+                196,
+                256,
+                192
+              ],
+              "pivotPx": [
+                97,
+                189
+              ],
+              "alphaBounds64Px": [
+                57,
+                19,
+                199,
+                186
+              ]
+            },
+            {
+              "texture": "packed/gadgeteer_native_0",
+              "rectPx": [
+                260,
+                196,
+                256,
+                192
+              ],
+              "pivotPx": [
+                140,
+                189
+              ],
+              "alphaBounds64Px": [
+                56,
+                18,
+                196,
+                186
+              ]
+            },
+            {
+              "texture": "packed/gadgeteer_native_0",
+              "rectPx": [
+                518,
+                196,
+                256,
+                192
+              ],
+              "pivotPx": [
+                111,
+                189
+              ],
+              "alphaBounds64Px": [
+                52,
+                21,
+                189,
+                186
+              ]
+            }
+          ]
+        },
+        "primary_attack": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/gadgeteer_native_0",
+              "rectPx": [
+                776,
+                196,
+                256,
+                192
+              ],
+              "pivotPx": [
+                154,
+                189
+              ],
+              "alphaBounds64Px": [
+                59,
+                15,
+                192,
+                184
+              ]
+            },
+            {
+              "texture": "packed/gadgeteer_native_0",
+              "rectPx": [
+                1034,
+                196,
+                256,
+                192
+              ],
+              "pivotPx": [
+                117,
+                189
+              ],
+              "alphaBounds64Px": [
+                36,
+                16,
+                247,
+                184
+              ]
+            },
+            {
+              "texture": "packed/gadgeteer_native_0",
+              "rectPx": [
+                2,
+                390,
+                256,
+                192
+              ],
+              "pivotPx": [
+                133,
+                189
+              ],
+              "alphaBounds64Px": [
+                35,
+                19,
+                191,
+                184
+              ]
+            },
+            {
+              "texture": "packed/gadgeteer_native_0",
+              "rectPx": [
+                260,
+                390,
+                256,
+                192
+              ],
+              "pivotPx": [
+                129,
+                189
+              ],
+              "alphaBounds64Px": [
+                52,
+                18,
+                168,
+                184
+              ]
+            }
+          ]
+        },
+        "secondary": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/gadgeteer_native_0",
+              "rectPx": [
+                518,
+                390,
+                256,
+                192
+              ],
+              "pivotPx": [
+                142,
+                189
+              ],
+              "alphaBounds64Px": [
+                57,
+                20,
+                185,
+                182
+              ]
+            },
+            {
+              "texture": "packed/gadgeteer_native_0",
+              "rectPx": [
+                776,
+                390,
+                256,
+                192
+              ],
+              "pivotPx": [
+                130,
+                189
+              ],
+              "alphaBounds64Px": [
+                42,
+                48,
+                193,
+                182
+              ]
+            },
+            {
+              "texture": "packed/gadgeteer_native_0",
+              "rectPx": [
+                1034,
+                390,
+                256,
+                192
+              ],
+              "pivotPx": [
+                123,
+                189
+              ],
+              "alphaBounds64Px": [
+                26,
+                49,
+                204,
+                182
+              ]
+            },
+            {
+              "texture": "packed/gadgeteer_native_0",
+              "rectPx": [
+                2,
+                584,
+                256,
+                192
+              ],
+              "pivotPx": [
+                137,
+                189
+              ],
+              "alphaBounds64Px": [
+                45,
+                17,
+                200,
+                182
+              ]
+            }
+          ]
+        },
+        "guard_parry_sequence": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/gadgeteer_native_0",
+              "rectPx": [
+                260,
+                584,
+                256,
+                192
+              ],
+              "pivotPx": [
+                150,
+                189
+              ],
+              "alphaBounds64Px": [
+                76,
+                16,
+                179,
+                184
+              ]
+            },
+            {
+              "texture": "packed/gadgeteer_native_0",
+              "rectPx": [
+                518,
+                584,
+                256,
+                192
+              ],
+              "pivotPx": [
+                149,
+                189
+              ],
+              "alphaBounds64Px": [
+                54,
+                24,
+                179,
+                184
+              ]
+            },
+            {
+              "texture": "packed/gadgeteer_native_0",
+              "rectPx": [
+                776,
+                584,
+                256,
+                192
+              ],
+              "pivotPx": [
+                144,
+                189
+              ],
+              "alphaBounds64Px": [
+                43,
+                18,
+                212,
+                184
+              ]
+            },
+            {
+              "texture": "packed/gadgeteer_native_0",
+              "rectPx": [
+                1034,
+                584,
+                256,
+                192
+              ],
+              "pivotPx": [
+                147,
+                189
+              ],
+              "alphaBounds64Px": [
+                57,
+                11,
+                175,
+                184
+              ]
+            }
+          ]
+        },
+        "dodge": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/gadgeteer_native_0",
+              "rectPx": [
+                2,
+                778,
+                256,
+                192
+              ],
+              "pivotPx": [
+                148,
+                189
+              ],
+              "alphaBounds64Px": [
+                59,
+                43,
+                196,
+                175
+              ]
+            },
+            {
+              "texture": "packed/gadgeteer_native_0",
+              "rectPx": [
+                260,
+                778,
+                256,
+                192
+              ],
+              "pivotPx": [
+                65,
+                189
+              ],
+              "alphaBounds64Px": [
+                51,
+                46,
+                215,
+                175
+              ]
+            },
+            {
+              "texture": "packed/gadgeteer_native_0",
+              "rectPx": [
+                518,
+                778,
+                256,
+                192
+              ],
+              "pivotPx": [
+                122,
+                189
+              ],
+              "alphaBounds64Px": [
+                64,
+                48,
+                196,
+                167
+              ]
+            },
+            {
+              "texture": "packed/gadgeteer_native_0",
+              "rectPx": [
+                776,
+                778,
+                256,
+                192
+              ],
+              "pivotPx": [
+                150,
+                189
+              ],
+              "alphaBounds64Px": [
+                58,
+                21,
+                179,
+                175
+              ]
+            }
+          ]
+        },
+        "hurt": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/gadgeteer_native_0",
+              "rectPx": [
+                1034,
+                778,
+                256,
+                192
+              ],
+              "pivotPx": [
+                161,
+                189
+              ],
+              "alphaBounds64Px": [
+                66,
+                11,
+                189,
+                183
+              ]
+            },
+            {
+              "texture": "packed/gadgeteer_native_0",
+              "rectPx": [
+                2,
+                972,
+                256,
+                192
+              ],
+              "pivotPx": [
+                106,
+                189
+              ],
+              "alphaBounds64Px": [
+                53,
+                15,
+                191,
+                183
+              ]
+            },
+            {
+              "texture": "packed/gadgeteer_native_0",
+              "rectPx": [
+                260,
+                972,
+                256,
+                192
+              ],
+              "pivotPx": [
+                134,
+                189
+              ],
+              "alphaBounds64Px": [
+                57,
+                36,
+                172,
+                183
+              ]
+            },
+            {
+              "texture": "packed/gadgeteer_native_0",
+              "rectPx": [
+                518,
+                972,
+                256,
+                192
+              ],
+              "pivotPx": [
+                141,
+                189
+              ],
+              "alphaBounds64Px": [
+                63,
+                18,
+                169,
+                183
+              ]
+            }
+          ]
+        },
+        "defeat": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/gadgeteer_native_0",
+              "rectPx": [
+                776,
+                972,
+                256,
+                192
+              ],
+              "pivotPx": [
+                116,
+                189
+              ],
+              "alphaBounds64Px": [
+                56,
+                32,
+                178,
+                179
+              ]
+            },
+            {
+              "texture": "packed/gadgeteer_native_0",
+              "rectPx": [
+                1034,
+                972,
+                256,
+                192
+              ],
+              "pivotPx": [
+                119,
+                189
+              ],
+              "alphaBounds64Px": [
+                56,
+                67,
+                193,
+                180
+              ]
+            },
+            {
+              "texture": "packed/gadgeteer_native_0",
+              "rectPx": [
+                2,
+                1166,
+                256,
+                192
+              ],
+              "pivotPx": [
+                113,
+                189
+              ],
+              "alphaBounds64Px": [
+                29,
+                95,
+                199,
+                181
+              ]
+            },
+            {
+              "texture": "packed/gadgeteer_native_0",
+              "rectPx": [
+                260,
+                1166,
+                256,
+                192
+              ],
+              "pivotPx": [
+                130,
+                189
+              ],
+              "alphaBounds64Px": [
+                10,
+                123,
+                240,
+                182
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "hero.rogue/support_native": {
+      "nativeFacing": "right",
+      "actions": {
+        "reload": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/native_support_v1_source_0",
+              "rectPx": [
+                919,
+                322,
+                288,
+                312
+              ],
+              "pivotPx": [
+                176,
+                305
+              ],
+              "alphaBounds64Px": [
+                54,
+                17,
+                230,
+                305
+              ]
+            },
+            {
+              "texture": "packed/native_support_v1_source_0",
+              "rectPx": [
+                330,
+                322,
+                293,
+                312
+              ],
+              "pivotPx": [
+                182,
+                305
+              ],
+              "alphaBounds64Px": [
+                58,
+                17,
+                240,
+                305
+              ]
+            },
+            {
+              "texture": "packed/native_support_v1_source_0",
+              "rectPx": [
+                625,
+                322,
+                292,
+                312
+              ],
+              "pivotPx": [
+                175,
+                305
+              ],
+              "alphaBounds64Px": [
+                51,
+                18,
+                222,
+                305
+              ]
+            },
+            {
+              "texture": "packed/native_support_v1_source_0",
+              "rectPx": [
+                2,
+                322,
+                326,
+                312
+              ],
+              "pivotPx": [
+                171,
+                305
+              ],
+              "alphaBounds64Px": [
+                45,
+                17,
+                235,
+                305
+              ]
+            }
+          ]
+        }
+      }
+    },
     "prop.quest_board": {
       "cells": {
         "cell_0": {
@@ -1725,6 +4449,113 @@
             358,
             405
           ]
+        },
+        "chest_closed": {
+          "texture": "packed/dungeon_container_source_0",
+          "rectPx": [
+            894,
+            2,
+            444,
+            443
+          ],
+          "pivotPx": [
+            284,
+            394
+          ],
+          "alphaBounds64Px": [
+            47,
+            91,
+            397,
+            394
+          ]
+        },
+        "chest_open": {
+          "texture": "packed/dungeon_container_source_0",
+          "rectPx": [
+            2,
+            448,
+            443,
+            443
+          ],
+          "pivotPx": [
+            266,
+            394
+          ],
+          "alphaBounds64Px": [
+            46,
+            30,
+            393,
+            394
+          ]
+        }
+      }
+    },
+    "dungeon.mechanism": {
+      "cells": {
+        "lever": {
+          "texture": "packed/dungeon_mechanism_source_0",
+          "rectPx": [
+            2,
+            2,
+            443,
+            443
+          ],
+          "pivotPx": [
+            176,
+            413
+          ],
+          "alphaBounds64Px": [
+            49,
+            22,
+            357,
+            413
+          ]
+        }
+      }
+    },
+    "dungeon.trap": {
+      "cells": {
+        "spike_retracted": {
+          "texture": "packed/dungeon_traps_source_0",
+          "rectPx": [
+            2,
+            2,
+            543,
+            724
+          ],
+          "pivotPx": [
+            271,
+            631
+          ],
+          "alphaBounds64Px": [
+            14,
+            447,
+            530,
+            632
+          ]
+        }
+      }
+    },
+    "dungeon.grate": {
+      "cells": {
+        "iron_grate": {
+          "texture": "packed/dungeon_wall_grate_source_0",
+          "rectPx": [
+            2,
+            2,
+            444,
+            443
+          ],
+          "pivotPx": [
+            222,
+            221
+          ],
+          "alphaBounds64Px": [
+            0,
+            0,
+            444,
+            443
+          ]
         }
       }
     },
@@ -1747,6 +4578,63 @@
             174,
             356,
             386
+          ]
+        },
+        "blueprint": {
+          "texture": "packed/lore_source_0",
+          "rectPx": [
+            2,
+            516,
+            512,
+            512
+          ],
+          "pivotPx": [
+            256,
+            256
+          ],
+          "alphaBounds64Px": [
+            145,
+            170,
+            373,
+            351
+          ]
+        },
+        "valdren_crest": {
+          "texture": "packed/lore_source_0",
+          "rectPx": [
+            516,
+            516,
+            512,
+            512
+          ],
+          "pivotPx": [
+            256,
+            256
+          ],
+          "alphaBounds64Px": [
+            153,
+            167,
+            354,
+            361
+          ]
+        },
+        "ember_fragment": {
+          "texture": "packed/lore_source_0",
+          "rectPx": [
+            516,
+            2,
+            512,
+            512
+          ],
+          "pivotPx": [
+            256,
+            256
+          ],
+          "alphaBounds64Px": [
+            211,
+            176,
+            324,
+            352
           ]
         }
       }
@@ -1835,10 +4723,117 @@
         }
       }
     },
+    "vfx.source.combat_clean": {
+      "cells": {
+        "blade_slash": {
+          "texture": "packed/combat_clean_source_0",
+          "rectPx": [
+            2,
+            2,
+            314,
+            314
+          ],
+          "pivotPx": [
+            157,
+            157
+          ],
+          "alphaBounds64Px": [
+            39,
+            99,
+            248,
+            271
+          ]
+        },
+        "bullet_tracer": {
+          "texture": "packed/combat_clean_source_0",
+          "rectPx": [
+            318,
+            2,
+            314,
+            314
+          ],
+          "pivotPx": [
+            157,
+            157
+          ],
+          "alphaBounds64Px": [
+            36,
+            167,
+            275,
+            194
+          ]
+        },
+        "flask_splash": {
+          "texture": "packed/combat_clean_source_0",
+          "rectPx": [
+            634,
+            2,
+            313,
+            313
+          ],
+          "pivotPx": [
+            156,
+            156
+          ],
+          "alphaBounds64Px": [
+            43,
+            80,
+            272,
+            233
+          ]
+        }
+      }
+    },
+    "vfx.source.support": {
+      "cells": {
+        "flask_projectile": {
+          "texture": "packed/support_source_0",
+          "rectPx": [
+            2,
+            2,
+            362,
+            362
+          ],
+          "pivotPx": [
+            181,
+            181
+          ],
+          "alphaBounds64Px": [
+            87,
+            96,
+            308,
+            269
+          ]
+        }
+      }
+    },
     "ui.main_menu.background": {
       "cells": {
         "cell_0": {
           "texture": "art/source/ui/main_menu_background_source.png",
+          "rectPx": [
+            0,
+            0,
+            1672,
+            941
+          ],
+          "pivotPx": [
+            836,
+            470
+          ],
+          "alphaBounds64Px": [
+            0,
+            0,
+            1672,
+            941
+          ]
+        }
+      }
+    },
+    "ui.class_selection.background": {
+      "cells": {
+        "cell_0": {
+          "texture": "art/source/ui/class_selection_background_source.png",
           "rectPx": [
             0,
             0,
@@ -2031,6 +5026,63 @@
             448,
             387
           ]
+        },
+        "runebound_portrait": {
+          "texture": "packed/hero_portraits_source_0",
+          "rectPx": [
+            2,
+            413,
+            437,
+            409
+          ],
+          "pivotPx": [
+            218,
+            204
+          ],
+          "alphaBounds64Px": [
+            20,
+            40,
+            400,
+            387
+          ]
+        },
+        "rogue_portrait": {
+          "texture": "packed/hero_portraits_source_0",
+          "rectPx": [
+            900,
+            2,
+            443,
+            409
+          ],
+          "pivotPx": [
+            221,
+            204
+          ],
+          "alphaBounds64Px": [
+            5,
+            49,
+            404,
+            386
+          ]
+        },
+        "gadgeteer_portrait": {
+          "texture": "packed/hero_portraits_source_0",
+          "rectPx": [
+            454,
+            2,
+            444,
+            409
+          ],
+          "pivotPx": [
+            222,
+            204
+          ],
+          "alphaBounds64Px": [
+            10,
+            25,
+            417,
+            387
+          ]
         }
       }
     },
@@ -2082,8 +5134,11 @@
     }
   },
   "backgrounds": {
+    "bg.boss": "backgrounds/boss.png",
     "bg.camp": "backgrounds/camp.png",
-    "bg.dungeon": "backgrounds/dungeon.png"
+    "bg.city_street": "backgrounds/city_street.png",
+    "bg.dungeon": "backgrounds/dungeon.png",
+    "bg.dungeon_vault": "backgrounds/dungeon_vault.png"
   },
   "scenes": {
     "camp": {
@@ -2131,6 +5186,93 @@
       "status": "PRESENTATION_MAPPING_REVIEW_REQUIRED",
       "layerPlan": {
         "base": "bg.dungeon",
+        "foreground": {
+          "assetId": "environment.foreground",
+          "cell": "dungeon",
+          "placement": "screen-edge/depth-decor only, test in scene; do not invent collision"
+        },
+        "atmosphere": {
+          "assetId": "environment.atmosphere",
+          "cell": "dungeon",
+          "render": "decorative particle sprites, low density, no telegraph occlusion"
+        },
+        "status": "SOURCE_MAPPING_QA_PENDING"
+      }
+    },
+    "holding_hall": {
+      "nameVi": "Hành lang giam giữ",
+      "background": "bg.dungeon",
+      "walkableRectR4": [
+        16,
+        212,
+        608,
+        132
+      ],
+      "playerSpawnR4": [
+        36,
+        300
+      ],
+      "status": "PRESENTATION_MAPPING_REVIEW_REQUIRED",
+      "layerPlan": {
+        "base": "bg.dungeon",
+        "foreground": {
+          "assetId": "environment.foreground",
+          "cell": "dungeon",
+          "placement": "screen-edge/depth-decor only, test in scene; do not invent collision"
+        },
+        "atmosphere": {
+          "assetId": "environment.atmosphere",
+          "cell": "dungeon",
+          "render": "decorative particle sprites, low density, no telegraph occlusion"
+        },
+        "status": "SOURCE_MAPPING_QA_PENDING"
+      }
+    },
+    "jailer_arena": {
+      "nameVi": "Phòng Cai ngục cơ khí",
+      "background": "bg.boss",
+      "walkableRectR4": [
+        16,
+        212,
+        608,
+        132
+      ],
+      "playerSpawnR4": [
+        42,
+        310
+      ],
+      "status": "PRESENTATION_MAPPING_REVIEW_REQUIRED",
+      "layerPlan": {
+        "base": "bg.boss",
+        "foreground": {
+          "assetId": "environment.foreground",
+          "cell": "dungeon",
+          "placement": "screen-edge/depth-decor only, test in scene; do not invent collision"
+        },
+        "atmosphere": {
+          "assetId": "environment.atmosphere",
+          "cell": "dungeon",
+          "render": "decorative particle sprites, low density, no telegraph occlusion"
+        },
+        "status": "SOURCE_MAPPING_QA_PENDING"
+      }
+    },
+    "secret_vault": {
+      "nameVi": "Phòng bí mật",
+      "background": "bg.dungeon_vault",
+      "walkableRectR4": [
+        16,
+        212,
+        608,
+        132
+      ],
+      "playerSpawnR4": [
+        50,
+        300
+      ],
+      "status": "PRESENTATION_MAPPING_REVIEW_REQUIRED",
+      "layerPlan": {
+        "base": "bg.dungeon_vault",
         "foreground": {
           "assetId": "environment.foreground",
           "cell": "dungeon",
@@ -2205,6 +5347,1583 @@
     "buttonSkin": "ui.buttons",
     "buttonLabelsSource": "localization; New Game, Continue, Settings, Exit; disabled Continue if no save"
   },
+  "classSelection": {
+    "background": "ui.class_selection.background",
+    "heroAtlas": "ui.hero_portraits",
+    "lineupBoxes": [
+      [
+        0.09,
+        0.28,
+        0.16,
+        0.43
+      ],
+      [
+        0.245,
+        0.28,
+        0.16,
+        0.43
+      ],
+      [
+        0.4,
+        0.28,
+        0.16,
+        0.43
+      ],
+      [
+        0.555,
+        0.28,
+        0.12,
+        0.43
+      ]
+    ],
+    "infoBox": [
+      0.71,
+      0.1,
+      0.26,
+      0.71
+    ],
+    "backBox": [
+      0.22,
+      0.87,
+      0.19,
+      0.065
+    ],
+    "confirmBox": [
+      0.59,
+      0.87,
+      0.19,
+      0.065
+    ],
+    "data": "heroRoster from progression snapshot; no AI followers, actual level unlocks and stats"
+  },
+  "heroes": [
+    {
+      "id": "hero.smith",
+      "name": "Smith Engineer",
+      "roleVi": "Cận chiến nặng · phá giáp",
+      "strength": "Đánh vùng và phá guard; chịu lỗi khá tốt",
+      "weakness": "Tầm ngắn, heavy có wind-up; dễ bị kiting.",
+      "primaryAttack": {
+        "rangePx": 43,
+        "cooldownMs": 480,
+        "attackMultiplier": 1.0,
+        "maxTargets": 3,
+        "staminaCost": 0
+      },
+      "abilities": [
+        {
+          "id": "class.smith.forge_slam",
+          "nameVi": "Nện Lò Rèn",
+          "unlockLevel": 3,
+          "action": "aoe_damage",
+          "params": {
+            "attackMultiplier": 1.2,
+            "radiusPx": 50,
+            "staminaCost": 24,
+            "cooldownSec": 8,
+            "maxTargets": 5
+          },
+          "descriptionVi": "Tạo sóng nện, mở khoảng trống.",
+          "requiresWeaponSchool": "hammer"
+        },
+        {
+          "id": "class.smith.breaker",
+          "nameVi": "Phá Giáp",
+          "unlockLevel": 7,
+          "action": "armor_debuff",
+          "params": {
+            "attackMultiplier": 0.9,
+            "defenseReductionPct": 15,
+            "durationSec": 5,
+            "staminaCost": 22,
+            "cooldownSec": 12
+          },
+          "descriptionVi": "Giảm giáp mục tiêu tạm thời; không cộng dồn.",
+          "requiresWeaponSchool": "hammer"
+        }
+      ],
+      "stats": {
+        "maxHp": 110,
+        "attack": 16,
+        "defense": 8,
+        "maxEmber": 60,
+        "maxStamina": 100,
+        "critChancePct": 5,
+        "critDamageMultiplier": 1.5,
+        "thermalResistPct": 0,
+        "cooldownReductionPct": 0,
+        "moveSpeedPct": 5
+      },
+      "weapon": {
+        "id": "forge_hammer",
+        "nameVi": "Búa rèn sắt",
+        "weaponSchool": "hammer"
+      },
+      "resource": {}
+    },
+    {
+      "id": "hero.runebound",
+      "name": "Runebound Warrior",
+      "roleVi": "Kiếm sĩ · phòng thủ/phản công",
+      "strength": "Parry, kiểm soát tuyến trước, HP cao hơn Smith",
+      "weakness": "Sát thương vùng thấp và phụ thuộc thời điểm đỡ.",
+      "primaryAttack": {
+        "rangePx": 40,
+        "cooldownMs": 400,
+        "attackMultiplier": 1.0,
+        "maxTargets": 2,
+        "staminaCost": 0
+      },
+      "abilities": [
+        {
+          "id": "class.warrior.riposte",
+          "nameVi": "Phản Kích Rune",
+          "unlockLevel": 3,
+          "action": "counter_attack",
+          "params": {
+            "attackMultiplier": 1.5,
+            "staminaCost": 16,
+            "cooldownSec": 5,
+            "requiresSuccessfulParry": true
+          },
+          "descriptionVi": "Đòn phản công sau parry; không tự đánh khi chưa parry.",
+          "requiresWeaponSchool": "blade"
+        },
+        {
+          "id": "class.warrior.guardian",
+          "nameVi": "Thế Hộ Vệ",
+          "unlockLevel": 7,
+          "action": "temporary_guard_buff",
+          "params": {
+            "defenseAdd": 8,
+            "durationSec": 5,
+            "staminaCost": 25,
+            "cooldownSec": 15,
+            "selfOnlyInSolo": true
+          },
+          "descriptionVi": "Lớp thủ phòng ngắn, không chặn đòn phá thủ.",
+          "requiresWeaponSchool": null
+        }
+      ],
+      "stats": {
+        "maxHp": 122,
+        "attack": 14,
+        "defense": 11,
+        "maxEmber": 50,
+        "maxStamina": 110,
+        "critChancePct": 5,
+        "critDamageMultiplier": 1.5,
+        "thermalResistPct": 0,
+        "cooldownReductionPct": 0,
+        "moveSpeedPct": 5
+      },
+      "weapon": {
+        "id": "clockwork_blade",
+        "nameVi": "Kiếm Bánh Răng",
+        "weaponSchool": "blade"
+      },
+      "resource": {}
+    },
+    {
+      "id": "hero.rogue",
+      "name": "Rogue Gunner",
+      "roleVi": "Xạ thủ · sát thương tầm xa",
+      "strength": "Tầm xa, di chuyển nhanh, xuyên giáp",
+      "weakness": "HP thấp, cần nạp đạn; kẻ địch truy kích và lane attack.",
+      "primaryAttack": {
+        "rangePx": 145,
+        "cooldownMs": 440,
+        "attackMultiplierPerProjectile": 0.55,
+        "projectiles": 2,
+        "ammoCost": 2,
+        "maxTargetsPerProjectile": 1,
+        "staminaCost": 0
+      },
+      "abilities": [
+        {
+          "id": "class.gunner.pierce",
+          "nameVi": "Đạn Xuyên Áp",
+          "unlockLevel": 3,
+          "action": "piercing_shot",
+          "params": {
+            "attackMultiplier": 1.4,
+            "armorPenetrationPct": 20,
+            "rangePx": 160,
+            "ammoCost": 2,
+            "cooldownSec": 7
+          },
+          "descriptionVi": "Một phát xuyên giáp có báo hiệu, tốn đạn.",
+          "requiresWeaponSchool": "firearm"
+        },
+        {
+          "id": "class.gunner.slide",
+          "nameVi": "Trượt Bắn",
+          "unlockLevel": 7,
+          "action": "reposition_shot",
+          "params": {
+            "distancePx": 55,
+            "attackMultiplier": 0.9,
+            "ammoCost": 2,
+            "staminaCost": 18,
+            "cooldownSec": 9,
+            "invulnerabilityMs": 0
+          },
+          "descriptionVi": "Tái định vị và bắn, không có bất tử ngoài dodge chuẩn.",
+          "requiresWeaponSchool": "firearm"
+        }
+      ],
+      "stats": {
+        "maxHp": 95,
+        "attack": 13,
+        "defense": 8,
+        "maxEmber": 55,
+        "maxStamina": 110,
+        "critChancePct": 7,
+        "critDamageMultiplier": 1.5,
+        "thermalResistPct": 0,
+        "cooldownReductionPct": 0,
+        "moveSpeedPct": 10
+      },
+      "weapon": {
+        "id": "steam_pistols",
+        "nameVi": "Song Súng Hơi",
+        "weaponSchool": "firearm"
+      },
+      "resource": {
+        "type": "magazine",
+        "capacity": 8,
+        "reloadMs": 950,
+        "reloadInterruptible": true,
+        "infiniteReserveAmmo": true,
+        "reloadOnEmpty": false,
+        "ammoNotItemInventory": true
+      }
+    },
+    {
+      "id": "hero.gadgeteer",
+      "name": "Gadgeteer Alchemist",
+      "roleVi": "Nhà giả kim · bẫy, kiểm soát & hỗ trợ",
+      "strength": "Đánh nhóm, kiểm soát điểm hẹp, hỗ trợ kháng nhiệt",
+      "weakness": "Đòn ném chậm, mục tiêu đơn khó hơn, bẫy có giới hạn.",
+      "primaryAttack": {
+        "rangePx": 105,
+        "cooldownMs": 580,
+        "attackMultiplier": 0.9,
+        "splashRadiusPx": 24,
+        "maxTargets": 3,
+        "staminaCost": 0
+      },
+      "abilities": [
+        {
+          "id": "class.gadget.mine",
+          "nameVi": "Bẫy Áp Suất",
+          "unlockLevel": 3,
+          "action": "deploy_trap",
+          "params": {
+            "attackMultiplier": 1.35,
+            "radiusPx": 38,
+            "emberCost": 18,
+            "cooldownSec": 7,
+            "maxActiveTraps": 2,
+            "expiresSec": 12
+          },
+          "descriptionVi": "Bẫy phát nổ một lần khi kẻ địch chạm; không sát thương lặp.",
+          "requiresWeaponSchool": null
+        },
+        {
+          "id": "class.gadget.mist",
+          "nameVi": "Sương Làm Mát",
+          "unlockLevel": 7,
+          "action": "support_zone",
+          "params": {
+            "radiusPx": 50,
+            "durationSec": 5,
+            "thermalResistAddPct": 15,
+            "emberCost": 20,
+            "cooldownSec": 12,
+            "healHp": 0
+          },
+          "descriptionVi": "Vùng giảm nhiệt cho bản thân (đồng đội tương lai); không hồi máu vô hạn.",
+          "requiresWeaponSchool": null
+        }
+      ],
+      "stats": {
+        "maxHp": 102,
+        "attack": 13,
+        "defense": 9,
+        "maxEmber": 78,
+        "maxStamina": 95,
+        "critChancePct": 5,
+        "critDamageMultiplier": 1.5,
+        "thermalResistPct": 0,
+        "cooldownReductionPct": 0,
+        "moveSpeedPct": 5
+      },
+      "weapon": {
+        "id": "alchemist_flask",
+        "nameVi": "Bình Giả Kim",
+        "weaponSchool": "alchemy"
+      },
+      "resource": {}
+    }
+  ],
+  "cinematics": {
+    "intro_fall": {
+      "id": "intro_fall",
+      "trigger": "new_game",
+      "skippable": true,
+      "profiles": {
+        "webDemo": {
+          "durationMs": 17500,
+          "shots": [
+            {
+              "asset": "cutscene.valdren_before_fall",
+              "durationMs": 9000,
+              "camera": {
+                "type": "panZoom",
+                "start": [
+                  0.5,
+                  0.5,
+                  1
+                ],
+                "end": [
+                  0.52,
+                  0.5,
+                  1.08
+                ]
+              },
+              "transitionIn": {
+                "type": "fade",
+                "durationMs": 700
+              },
+              "subtitles": [
+                {
+                  "startMs": 1000,
+                  "endMs": 8400,
+                  "textVi": "Valdren từng được thắp sáng bởi một ngọn lửa duy nhất."
+                }
+              ]
+            },
+            {
+              "asset": "cutscene.night_of_fallen_embers",
+              "durationMs": 8500,
+              "camera": {
+                "type": "panZoom",
+                "start": [
+                  0.5,
+                  0.5,
+                  1
+                ],
+                "end": [
+                  0.62,
+                  0.49,
+                  1.06
+                ]
+              },
+              "transitionIn": {
+                "type": "fade",
+                "durationMs": 700
+              },
+              "subtitles": [
+                {
+                  "startMs": 1200,
+                  "endMs": 7800,
+                  "textVi": "Nhưng trong Đêm Tàn Lửa, ánh sáng ấy vụt tắt."
+                }
+              ]
+            }
+          ]
+        },
+        "desktopFull": {
+          "durationMs": 40000,
+          "shots": [
+            {
+              "asset": "cutscene.valdren_before_fall",
+              "durationMs": 15000,
+              "camera": {
+                "type": "panZoom",
+                "start": [
+                  0.5,
+                  0.5,
+                  1
+                ],
+                "end": [
+                  0.52,
+                  0.5,
+                  1.12
+                ]
+              },
+              "transitionIn": {
+                "type": "fade",
+                "durationMs": 700
+              },
+              "subtitles": [
+                {
+                  "startMs": 1200,
+                  "endMs": 7200,
+                  "textVi": "Một thời, Valdren sống nhờ những lò rèn cơ khí."
+                },
+                {
+                  "startMs": 8000,
+                  "endMs": 14300,
+                  "textVi": "Ember Core giữ ngọn lửa cho cả một vùng đất."
+                }
+              ]
+            },
+            {
+              "asset": "cutscene.night_of_fallen_embers",
+              "durationMs": 15000,
+              "camera": {
+                "type": "panZoom",
+                "start": [
+                  0.5,
+                  0.5,
+                  1
+                ],
+                "end": [
+                  0.6,
+                  0.49,
+                  1.1
+                ]
+              },
+              "transitionIn": {
+                "type": "fade",
+                "durationMs": 700
+              },
+              "subtitles": [
+                {
+                  "startMs": 1500,
+                  "endMs": 7300,
+                  "textVi": "Rồi Đêm Tàn Lửa đến."
+                },
+                {
+                  "startMs": 8200,
+                  "endMs": 14200,
+                  "textVi": "Máy móc ngừng nghe lời. Những người sống sót chạy khỏi thành phố."
+                }
+              ]
+            },
+            {
+              "asset": "bg.city_street",
+              "durationMs": 10000,
+              "camera": {
+                "type": "panZoom",
+                "start": [
+                  0.5,
+                  0.5,
+                  1
+                ],
+                "end": [
+                  0.52,
+                  0.5,
+                  1.08
+                ]
+              },
+              "transitionIn": {
+                "type": "fade",
+                "durationMs": 700
+              },
+              "subtitles": [
+                {
+                  "startMs": 1000,
+                  "endMs": 9200,
+                  "textVi": "Nhiều năm sau, tro tàn vẫn phủ trên những chiếc búa im lặng."
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "setsFlag": "intro_seen",
+      "nextScene": "camp",
+      "oncePerSave": true,
+      "availableProfiles": [
+        "webDemo",
+        "desktopFull"
+      ]
+    },
+    "awakening": {
+      "id": "awakening",
+      "trigger": "camp_first_entry",
+      "skippable": true,
+      "requires": [
+        "intro_seen"
+      ],
+      "shots": [
+        {
+          "asset": "cutscene.smith_awakening",
+          "durationMs": 15000,
+          "camera": {
+            "type": "panZoom",
+            "start": [
+              0.5,
+              0.5,
+              1
+            ],
+            "end": [
+              0.5,
+              0.55,
+              1.08
+            ]
+          },
+          "transitionIn": {
+            "type": "fade",
+            "durationMs": 700
+          },
+          "subtitles": [
+            {
+              "startMs": 1000,
+              "endMs": 5800,
+              "textVi": "Thợ rèn trưởng: Cậu tỉnh rồi à?"
+            },
+            {
+              "startMs": 6500,
+              "endMs": 14000,
+              "textVi": "Smith: Tôi... không nhớ. Nhưng tiếng búa ấy..."
+            }
+          ]
+        }
+      ],
+      "durationMs": 15000,
+      "setsFlag": "awakening_seen",
+      "nextScene": "camp",
+      "nextAction": "start_hub_tutorial",
+      "oncePerSave": true,
+      "availableProfiles": [
+        "webDemo",
+        "desktopFull"
+      ]
+    },
+    "memory_1": {
+      "id": "memory_1",
+      "trigger": "flag_set",
+      "scene": "jailer_arena",
+      "availableProfiles": [
+        "webDemo",
+        "desktopFull"
+      ],
+      "requires": [
+        "jailer_defeated_and_ember_collected"
+      ],
+      "skippable": true,
+      "oncePerSave": true,
+      "shots": [
+        {
+          "asset": "cutscene.sealed_door",
+          "durationMs": 28000,
+          "camera": {
+            "type": "panZoom",
+            "start": [
+              0.5,
+              0.5,
+              1
+            ],
+            "end": [
+              0.54,
+              0.5,
+              1.1
+            ]
+          },
+          "transitionIn": {
+            "type": "fade",
+            "durationMs": 700
+          },
+          "subtitles": [
+            {
+              "startMs": 1000,
+              "endMs": 7500,
+              "textVi": "Tiếng vọng: Đưa mọi người qua cửa. Nhanh lên!"
+            },
+            {
+              "startMs": 8200,
+              "endMs": 15800,
+              "textVi": "Tiếng vọng: Nếu cánh cửa này còn mở, ngọn lửa sẽ nuốt lấy tất cả."
+            },
+            {
+              "startMs": 17000,
+              "endMs": 27000,
+              "textVi": "Smith: Vì sao... ta lại nhớ cảm giác đóng cánh cửa ấy?"
+            }
+          ]
+        }
+      ],
+      "durationMs": 28000,
+      "setsFlag": "memory_1_seen",
+      "nextAction": "resume_scene_and_enable_earned_exit",
+      "triggerFlag": "jailer_defeated_and_ember_collected"
+    }
+  },
+  "campaign": {
+    "startingGold": 30,
+    "death": {
+      "status": "DESIGN_PROPOSED_NUMERICAL_PENALTY_RUNTIME_PENDING",
+      "appliesTo": "All four playable heroes, solo, all story chapters, optional areas and bounties; future co-op extension separate.",
+      "trigger": {
+        "condition": "currentHp <= 0 after committed hit / status tick / hazard and legitimate damage prevention resolution",
+        "states": [
+          "alive",
+          "defeat_committing",
+          "defeat_animation",
+          "defeat_menu",
+          "respawn_loading",
+          "alive"
+        ],
+        "oneEventPerLife": true,
+        "invulnerabilityWhileDefeated": true,
+        "inputLockedDuringDefeat": true,
+        "noAdditionalDurabilityPenalty": true
+      },
+      "penalty": {
+        "coinLossPercent": 10,
+        "coinLossRounding": "floor(walletCoin * 10 / 100)",
+        "minimumCoinLoss": 0,
+        "lossCannotExceedWallet": true,
+        "xpLoss": 0,
+        "levelLoss": 0,
+        "gearLossOnDeath": false,
+        "refundSpentConsumables": false,
+        "refundEquipmentWear": false,
+        "replenishWard": false,
+        "restoreDestroyedGear": false,
+        "note": "Numerical coin penalty is a balance proposal. No death-roll destruction, no grave retrieval, no loss of quest items. Existing durability/forge destruction remains irreversible."
+      },
+      "checkpoint": {
+        "initialSceneId": "camp",
+        "initialSpawn": [
+          44,
+          314
+        ],
+        "saveOn": [
+          "enter camp",
+          "commit safe story room clear and open safe return exit",
+          "resolve chapter objective while safe",
+          "pre-boss staging after prior scene clear and gate check"
+        ],
+        "activationConditions": [
+          "no active hostile combat or hazard at checkpoint",
+          "must be a valid reached scene and walkable safe spawn from authored scene geometry",
+          "boss checkpoint outside live arena; do not checkpoint mid-fight"
+        ],
+        "nearestRule": "Most recent committed safe checkpoint in current unlocked route, not arbitrary geometric distance. If invalid or unreachable, return camp. Retry loads live save state; never loads old inventory snapshots.",
+        "bountyRule": "Bounty death fails attempt, returns camp; retry bounty is a fresh attempt from quest board, not an immediate restart inside the fight.",
+        "respawnPools": {
+          "hpPercentOfCurrentMax": 100,
+          "staminaPercentOfCurrentMax": 100,
+          "emberPercentOfCurrentMax": 100,
+          "heatReset": 0,
+          "statusEffects": "clear encounter-local temporary effects and projectiles; equipped permanent passives recomputed; no reset of persisted effect/forge cooldown or limited proc counters except where an encounter-local reset is explicitly documented."
+        },
+        "campSupplies": "Use existing camp rest bound reserve rule; no new free potion reward from death. At non-camp checkpoint do not grant a potion or repairs.",
+        "safety": "Restore control only after validated safe spawn, no enemy/hazard overlap. If unsafe use camp. No combat i-frame exploit; freeze hostile actions during loading; resume normal combat before next damaging input."
+      },
+      "encounterReset": {
+        "unfinishedStoryEncounter": "Reinitialize living enemy HP, phase, attack timers, local traps/projectiles; keep already completed room/quest flags, disabled hazards, claimed prop IDs; defeated normal spawns in unfinished encounter may respawn without repeat XP/drop from same spawn ID. No respawn of cleared story boss/reopening claimed chest.",
+        "boss": "If defeat not committed, reset boss HP to full and phase 1; prior boss defeat and chapter objective commits remain authoritative. If boss dead but required story pickup uncollected, retain its pending claimable quest pickup at canonical location; do not repeat boss or ordinary loot.",
+        "bounty": "Atomic failure finalizes active attempt once, consumes entry costs already spent if any, discard attempt-only temporary loot/XP, no completion/rare-drop roll; preserve consumed items/wear/coin loss. Completed bounty rewards committed before death are retained.",
+        "retreat": "Use existing safe retreat path and fail active bounty; retain wear and consumption. No death penalty on permitted voluntary retreat, no retreat while in lethal hit resolution, no instant combat teleport."
+      },
+      "deathUi": {
+        "animation": "Play current hero hurt/defeat once and dim scene; no mandatory cutscene; optional screen shake disabled by reduced-motion settings. Source poses must be validated before binding; use runtime death animation when available.",
+        "titleVi": "BẠN ĐÃ TỬ TRẬN",
+        "show": [
+          "cause of death / enemy or hazard",
+          "coin lost and wallet after loss",
+          "equipment broken or destroyed in last encounter, ward consumption",
+          "remaining key consumables",
+          "checkpoint destination",
+          "boss/mission failure status"
+        ],
+        "actions": [
+          {
+            "id": "retry_checkpoint",
+            "labelVi": "Hồi sinh tại checkpoint",
+            "forBounty": "return to camp instead"
+          },
+          {
+            "id": "return_camp",
+            "labelVi": "Về Trại Tro Tàn",
+            "note": "no additional coin loss; retain same death event"
+          },
+          {
+            "id": "save_exit",
+            "labelVi": "Lưu và thoát",
+            "note": "continue resumes pending respawn menu, never a live pre-death state"
+          }
+        ]
+      },
+      "saveAtomicity": {
+        "eventId": "saveId + monotonically increasing lifeSequence + deathEventId",
+        "commit": [
+          "derive final damage and irreversible hit/wear events",
+          "commit deathEventId, penalty, cause and current authoritative state together",
+          "freeze input and mark pending respawn",
+          "finalize active bounty failure if not previously completed in same transaction",
+          "persist chosen respawn transition before enabling input"
+        ],
+        "idempotency": "One coin deduction per committed deathEventId. Reload/force quit/disconnect cannot evade penalty or charge twice; selected hero switch unavailable while defeat pending. On corrupt checkpoint use safe camp, not rollback. For a simultaneous boss kill handle already committed boss completion first, never repeat kill/reward; if kill not committed it remains unfinished.",
+        "legacyMigration": "Existing saves without death fields default deathCount=0, pendingDeath=null, next lifeSequence=1; currentHp<=0 loads safe respawn without retroactively charging death; legacy checkpoint validated before use."
+      },
+      "acceptance": [
+        "wallet=127 loses 12 remains 115; wallet=9 loses 0; wallet=0 loses 0",
+        "Reload pending death twice is one debit; click retry twice is one respawn",
+        "Death after destruction does not revive gear, restore ward or refund consumables",
+        "Death in boss phase 2/3 resets unfinished boss to full phase 1; committed boss and quest pickup remain",
+        "Failed bounty gives zero reward/rare roll and retained wear; repeated story spawn grants no duplicate xp/loot",
+        "All 4 roles spawn safely with derived max pools; exit to camp remains available; no respawn overlap and no indefinite input lock",
+        "Co-op not implemented; no solo teammate revives or free revive items."
+      ]
+    },
+    "rooms": [
+      {
+        "id": "camp",
+        "nameVi": "Trại Tro Tàn",
+        "background": "bg.camp",
+        "walkableRect": [
+          16,
+          235,
+          608,
+          109
+        ],
+        "playerSpawn": [
+          44,
+          314
+        ],
+        "props": [
+          {
+            "id": "forge",
+            "asset": "prop.forge",
+            "foot": [
+              78,
+              251
+            ],
+            "footbox": [
+              78,
+              20
+            ],
+            "interaction": "open_forge"
+          },
+          {
+            "id": "merchant_stall",
+            "asset": "prop.merchant_stall",
+            "foot": [
+              207,
+              249
+            ],
+            "footbox": [
+              73,
+              20
+            ],
+            "interaction": "open_shop"
+          },
+          {
+            "id": "quest_board",
+            "asset": "prop.quest_board",
+            "foot": [
+              332,
+              244
+            ],
+            "footbox": [
+              48,
+              12
+            ],
+            "interaction": "open_quest_log"
+          },
+          {
+            "id": "storage",
+            "asset": "prop.cabinet",
+            "foot": [
+              438,
+              247
+            ],
+            "footbox": [
+              48,
+              17
+            ],
+            "interaction": "open_storage"
+          },
+          {
+            "id": "dungeon_gate",
+            "asset": "prop.gate",
+            "foot": [
+              574,
+              241
+            ],
+            "cell": "open",
+            "interaction": "enter_dungeon"
+          },
+          {
+            "id": "campfire",
+            "asset": "prop.campfire",
+            "foot": [
+              320,
+              310
+            ],
+            "cell": "lit",
+            "footbox": [
+              22,
+              15
+            ],
+            "interaction": "rest"
+          },
+          {
+            "id": "smith_master",
+            "asset": "npc.blacksmith",
+            "foot": [
+              129,
+              275
+            ],
+            "interaction": "talk_blacksmith"
+          },
+          {
+            "id": "traveling_merchant",
+            "asset": "npc.merchant",
+            "foot": [
+              254,
+              270
+            ],
+            "interaction": "talk_merchant"
+          },
+          {
+            "id": "archivist",
+            "asset": "npc.archivist",
+            "foot": [
+              388,
+              265
+            ],
+            "interaction": "talk_archivist"
+          },
+          {
+            "id": "camp_guard",
+            "asset": "npc.guard",
+            "foot": [
+              526,
+              275
+            ],
+            "interaction": "talk_guard"
+          }
+        ],
+        "enemySpawns": [],
+        "exits": [
+          {
+            "target": "dungeon_entry",
+            "rect": [
+              544,
+              235,
+              68,
+              25
+            ],
+            "targetSpawn": [
+              36,
+              302
+            ],
+            "requires": "quest_ember_started"
+          }
+        ],
+        "objective": "Nhận nhiệm vụ tìm Mảnh Tàn Lửa."
+      },
+      {
+        "id": "dungeon_entry",
+        "nameVi": "Hầm ngục — lối vào",
+        "background": "bg.dungeon",
+        "walkableRect": [
+          16,
+          212,
+          608,
+          132
+        ],
+        "playerSpawn": [
+          36,
+          302
+        ],
+        "props": [
+          {
+            "id": "crate_1",
+            "asset": "dungeon.container",
+            "foot": [
+              110,
+              234
+            ],
+            "cell": "crate_closed",
+            "footbox": [
+              27,
+              13
+            ],
+            "interaction": "break_container"
+          },
+          {
+            "id": "barrel_1",
+            "asset": "dungeon.container",
+            "foot": [
+              244,
+              240
+            ],
+            "cell": "barrel_closed",
+            "footbox": [
+              19,
+              13
+            ],
+            "interaction": "break_container"
+          },
+          {
+            "id": "journal_1",
+            "asset": "item.lore",
+            "foot": [
+              363,
+              260
+            ],
+            "cell": "journal",
+            "interaction": "collect_journal"
+          }
+        ],
+        "enemySpawns": [
+          {
+            "asset": "enemy.rat",
+            "foot": [
+              385,
+              295
+            ]
+          },
+          {
+            "asset": "enemy.rat",
+            "foot": [
+              460,
+              253
+            ]
+          },
+          {
+            "asset": "enemy.rat",
+            "foot": [
+              505,
+              320
+            ]
+          }
+        ],
+        "exits": [
+          {
+            "target": "camp",
+            "rect": [
+              16,
+              212,
+              20,
+              132
+            ],
+            "targetSpawn": [
+              574,
+              285
+            ]
+          },
+          {
+            "target": "holding_hall",
+            "rect": [
+              604,
+              212,
+              20,
+              132
+            ],
+            "targetSpawn": [
+              36,
+              300
+            ],
+            "requires": "entry_clear"
+          }
+        ],
+        "objective": "Dọn chuột, lấy nhật ký, đi tiếp."
+      },
+      {
+        "id": "holding_hall",
+        "nameVi": "Hành lang giam giữ",
+        "background": "bg.dungeon",
+        "walkableRect": [
+          16,
+          212,
+          608,
+          132
+        ],
+        "playerSpawn": [
+          36,
+          300
+        ],
+        "props": [
+          {
+            "id": "lever",
+            "asset": "dungeon.mechanism",
+            "foot": [
+              192,
+              229
+            ],
+            "cell": "lever",
+            "interaction": "activate_secret"
+          },
+          {
+            "id": "spike_trap",
+            "asset": "dungeon.trap",
+            "foot": [
+              282,
+              277
+            ],
+            "cell": "spike_retracted",
+            "interaction": "timed_spike"
+          },
+          {
+            "id": "steam_vent",
+            "asset": "dungeon.grate",
+            "foot": [
+              392,
+              298
+            ],
+            "cell": "iron_grate",
+            "interaction": "timed_steam_burst"
+          },
+          {
+            "id": "key_chest",
+            "asset": "dungeon.container",
+            "foot": [
+              514,
+              234
+            ],
+            "cell": "chest_closed",
+            "footbox": [
+              28,
+              15
+            ],
+            "interaction": "collect_prison_key"
+          }
+        ],
+        "enemySpawns": [
+          {
+            "asset": "enemy.clockwork_guard",
+            "foot": [
+              432,
+              245
+            ]
+          },
+          {
+            "asset": "enemy.rat",
+            "foot": [
+              520,
+              312
+            ]
+          }
+        ],
+        "exits": [
+          {
+            "target": "dungeon_entry",
+            "rect": [
+              16,
+              212,
+              20,
+              132
+            ],
+            "targetSpawn": [
+              598,
+              310
+            ]
+          },
+          {
+            "target": "secret_vault",
+            "rect": [
+              292,
+              212,
+              56,
+              24
+            ],
+            "targetSpawn": [
+              50,
+              300
+            ],
+            "requires": "secret_lever_active"
+          },
+          {
+            "target": "jailer_arena",
+            "rect": [
+              604,
+              212,
+              20,
+              132
+            ],
+            "targetSpawn": [
+              42,
+              310
+            ],
+            "requires": "hall_clear_and_key"
+          }
+        ],
+        "objective": "Mở cơ quan, lấy chìa khóa và vượt bẫy."
+      },
+      {
+        "id": "secret_vault",
+        "nameVi": "Phòng bí mật",
+        "background": "bg.dungeon_vault",
+        "walkableRect": [
+          16,
+          212,
+          608,
+          132
+        ],
+        "playerSpawn": [
+          50,
+          300
+        ],
+        "props": [
+          {
+            "id": "sealed_crate",
+            "asset": "dungeon.container",
+            "foot": [
+              160,
+              239
+            ],
+            "cell": "crate_closed",
+            "footbox": [
+              27,
+              13
+            ],
+            "interaction": "break_container"
+          },
+          {
+            "id": "hidden_chest",
+            "asset": "dungeon.container",
+            "foot": [
+              464,
+              236
+            ],
+            "cell": "chest_closed",
+            "footbox": [
+              28,
+              15
+            ],
+            "interaction": "open_lore_chest"
+          },
+          {
+            "id": "blueprint",
+            "asset": "item.lore",
+            "foot": [
+              400,
+              272
+            ],
+            "cell": "blueprint",
+            "interaction": "collect_blueprint"
+          },
+          {
+            "id": "crest",
+            "asset": "item.lore",
+            "foot": [
+              488,
+              280
+            ],
+            "cell": "valdren_crest",
+            "interaction": "collect_crest"
+          }
+        ],
+        "enemySpawns": [],
+        "exits": [
+          {
+            "target": "holding_hall",
+            "rect": [
+              16,
+              212,
+              20,
+              132
+            ],
+            "targetSpawn": [
+              320,
+              263
+            ]
+          }
+        ],
+        "objective": "Tìm bản thiết kế Rune và dấu ấn Valdren."
+      },
+      {
+        "id": "jailer_arena",
+        "nameVi": "Phòng Cai ngục cơ khí",
+        "background": "bg.boss",
+        "walkableRect": [
+          16,
+          212,
+          608,
+          132
+        ],
+        "playerSpawn": [
+          42,
+          310
+        ],
+        "props": [],
+        "enemySpawns": [
+          {
+            "asset": "enemy.jailer",
+            "foot": [
+              470,
+              278
+            ]
+          }
+        ],
+        "exits": [
+          {
+            "target": "camp",
+            "rect": [
+              604,
+              212,
+              20,
+              132
+            ],
+            "targetSpawn": [
+              565,
+              282
+            ],
+            "requires": "jailer_defeated_and_ember_collected"
+          }
+        ],
+        "objective": "Hạ Cai ngục, nhận fragment và mở đoạn ký ức, trở về Trại Tro Tàn.",
+        "afterClear": [
+          {
+            "id": "ember_reward",
+            "asset": "item.lore",
+            "foot": [
+              470,
+              278
+            ],
+            "cell": "ember_fragment",
+            "interaction": "collect_ember"
+          }
+        ]
+      }
+    ],
+    "enemies": {
+      "enemy.rat": {
+        "enemyAssetId": "enemy.rat",
+        "maxHp": 36,
+        "defense": 0,
+        "moveSpeedPxPerSec": 82,
+        "roleVi": "Quấy rối",
+        "attacks": [
+          {
+            "id": "rat.lunge",
+            "nameVi": "Lao cắn",
+            "rawDamage": 10,
+            "telegraphMs": 400,
+            "recoveryMs": 450,
+            "hitZone": {
+              "shape": "lane",
+              "lengthPx": 42,
+              "widthPx": 20,
+              "origin": "attacker_foot"
+            },
+            "guardRule": "blockable",
+            "damageType": "physical",
+            "assetAnimation": "attack"
+          }
+        ],
+        "counterplayVi": "Né ngang, sử dụng tầm đánh rộng; không lao đồng loạt."
+      },
+      "enemy.clockwork_guard": {
+        "enemyAssetId": "enemy.clockwork_guard",
+        "maxHp": 74,
+        "defense": 8,
+        "moveSpeedPxPerSec": 58,
+        "roleVi": "Giữ tuyến",
+        "attacks": [
+          {
+            "id": "guard.slash",
+            "nameVi": "Chém ngang",
+            "rawDamage": 18,
+            "telegraphMs": 520,
+            "recoveryMs": 550,
+            "hitZone": {
+              "shape": "cone",
+              "radiusPx": 45,
+              "angleDeg": 85,
+              "origin": "attacker_foot"
+            },
+            "guardRule": "blockable",
+            "damageType": "physical",
+            "assetAnimation": "attack"
+          },
+          {
+            "id": "guard.bash",
+            "nameVi": "Húc phá thủ",
+            "rawDamage": 22,
+            "telegraphMs": 720,
+            "recoveryMs": 750,
+            "hitZone": {
+              "shape": "lane",
+              "lengthPx": 40,
+              "widthPx": 26,
+              "origin": "attacker_foot"
+            },
+            "guardRule": "unblockable",
+            "damageType": "physical",
+            "assetAnimation": "attack"
+          }
+        ],
+        "counterplayVi": "Đỡ/parry chém thường, né bash có biểu tượng phá thủ; đánh sau lưng lúc hồi đòn."
+      },
+      "enemy.jailer": {
+        "enemyAssetId": "enemy.jailer",
+        "maxHp": 330,
+        "defense": 14,
+        "moveSpeedPxPerSec": 46,
+        "roleVi": "Boss Ch.I — dạy né và phản công",
+        "attacks": [
+          {
+            "id": "jailer.slam",
+            "nameVi": "Nện khóa",
+            "rawDamage": 30,
+            "telegraphMs": 850,
+            "recoveryMs": 1050,
+            "hitZone": {
+              "shape": "circle",
+              "radiusPx": 40,
+              "origin": "telegraphed_target"
+            },
+            "guardRule": "unblockable",
+            "damageType": "physical",
+            "assetAnimation": "attack"
+          },
+          {
+            "id": "jailer.sweep",
+            "nameVi": "Quét búa",
+            "rawDamage": 22,
+            "telegraphMs": 620,
+            "recoveryMs": 700,
+            "hitZone": {
+              "shape": "cone",
+              "radiusPx": 64,
+              "angleDeg": 110,
+              "origin": "attacker_foot"
+            },
+            "guardRule": "blockable",
+            "damageType": "physical",
+            "assetAnimation": "attack"
+          },
+          {
+            "id": "jailer.chain",
+            "nameVi": "Khóa lối",
+            "rawDamage": 26,
+            "telegraphMs": 850,
+            "recoveryMs": 1000,
+            "hitZone": {
+              "shape": "lane",
+              "lengthPx": 100,
+              "widthPx": 23,
+              "origin": "attacker_foot"
+            },
+            "guardRule": "unblockable",
+            "damageType": "physical",
+            "assetAnimation": "attack"
+          }
+        ],
+        "counterplayVi": "Giữ khoảng cách, né khỏi vòng nện rồi đánh heavy vào recovery. Không yêu cầu parry thành công để thắng."
+      }
+    },
+    "enemyXp": {
+      "enemy.rat": 18,
+      "enemy.clockwork_guard": 35,
+      "enemy.jailer": 150
+    },
+    "objectiveXp": {
+      "jailer_defeated_and_ember_collected": {
+        "id": "xp.jailer_defeated_and_ember_collected",
+        "triggerFlag": "jailer_defeated_and_ember_collected",
+        "xp": 80,
+        "oncePerSave": true
+      },
+      "blueprint_collected": {
+        "id": "xp.blueprint_collected",
+        "triggerFlag": "blueprint_collected",
+        "xp": 45,
+        "oncePerSave": true
+      }
+    },
+    "interactions": {
+      "collect_journal": {
+        "interaction": "collect_journal",
+        "itemId": "journal",
+        "quantity": 1,
+        "oncePerProp": true
+      },
+      "collect_prison_key": {
+        "interaction": "collect_prison_key",
+        "itemId": "prison_key",
+        "quantity": 1,
+        "oncePerProp": true
+      },
+      "collect_ember": {
+        "interaction": "collect_ember",
+        "itemId": "ember_fragment",
+        "quantity": 1,
+        "oncePerProp": true
+      },
+      "collect_blueprint": {
+        "interaction": "collect_blueprint",
+        "itemId": "blueprint",
+        "quantity": 1,
+        "oncePerProp": true,
+        "setsFlag": "blueprint_collected"
+      },
+      "collect_crest": {
+        "interaction": "collect_crest",
+        "itemId": "valdren_crest",
+        "quantity": 1,
+        "oncePerProp": true,
+        "setsFlag": "crest_collected"
+      }
+    },
+    "missions": {
+      "camp": {
+        "id": "mission.camp_awakening",
+        "sceneId": "camp",
+        "chapter": 0,
+        "titleVi": "Đánh thức ngọn lửa",
+        "kind": "main",
+        "requiredObjectives": [
+          {
+            "labelVi": "Nhận nhiệm vụ Mảnh Tàn Lửa",
+            "kind": "canonical_flag",
+            "flag": "quest_ember_started"
+          }
+        ],
+        "optionalObjectives": [
+          {
+            "labelVi": "Nói chuyện với thợ trưởng",
+            "kind": "prop_interaction",
+            "propId": "smith_master",
+            "interaction": "talk_blacksmith"
+          },
+          {
+            "labelVi": "Xem Lò Rèn",
+            "kind": "prop_interaction",
+            "propId": "forge",
+            "interaction": "open_forge"
+          },
+          {
+            "labelVi": "Xem cửa hàng",
+            "kind": "prop_interaction",
+            "propId": "merchant_stall",
+            "interaction": "open_shop"
+          }
+        ],
+        "hintVi": "Tutorial ngắn có gợi ý nút di chuyển/đánh/né/block theo lớp; có thể xem lại ở trại.",
+        "rewardPolicy": "Default starter kit once; no extra XP beyond canonical authored rewards",
+        "completionRule": "all requiredObjectives; only observe canonical progress, never invent/write story flags. Optional objectives remain trackable after completion."
+      },
+      "dungeon_entry": {
+        "id": "mission.dungeon_entry",
+        "sceneId": "dungeon_entry",
+        "chapter": 1,
+        "titleVi": "Lối vào Hầm Ngục",
+        "kind": "main",
+        "requiredObjectives": [
+          {
+            "labelVi": "Dọn hết kẻ địch để mở hành lang",
+            "kind": "canonical_flag",
+            "flag": "entry_clear"
+          }
+        ],
+        "optionalObjectives": [
+          {
+            "labelVi": "Thu nhật ký hầm ngục",
+            "kind": "prop_interaction",
+            "propId": "journal_1",
+            "interaction": "collect_journal"
+          },
+          {
+            "labelVi": "Phá thùng cứu trợ",
+            "kind": "prop_interaction",
+            "propId": "crate_1",
+            "interaction": "break_container"
+          }
+        ],
+        "hintVi": "Né cú lao của chuột, giữ vị trí đừng bị vây. Nhật ký là khám phá, không khóa cổng.",
+        "rewardPolicy": "Existing enemy XP/drop and quest item only",
+        "completionRule": "all requiredObjectives; only observe canonical progress, never invent/write story flags. Optional objectives remain trackable after completion."
+      },
+      "holding_hall": {
+        "id": "mission.holding_hall",
+        "sceneId": "holding_hall",
+        "chapter": 1,
+        "titleVi": "Chìa khóa Cai ngục",
+        "kind": "main",
+        "requiredObjectives": [
+          {
+            "labelVi": "Dọn hành lang và lấy chìa khóa",
+            "kind": "canonical_flag",
+            "flag": "hall_clear_and_key"
+          }
+        ],
+        "optionalObjectives": [
+          {
+            "labelVi": "Tìm cần gạt phòng bí mật",
+            "kind": "prop_interaction",
+            "propId": "lever",
+            "interaction": "activate_secret"
+          }
+        ],
+        "hintVi": "Chông/hơi nước có chu kỳ báo trước; dùng block/parry hoặc né để chống lính cơ khí.",
+        "rewardPolicy": "Prison key via collect_prison_key, no duplicate grant",
+        "completionRule": "all requiredObjectives; only observe canonical progress, never invent/write story flags. Optional objectives remain trackable after completion."
+      },
+      "secret_vault": {
+        "id": "mission.secret_vault",
+        "sceneId": "secret_vault",
+        "chapter": 1,
+        "titleVi": "Bí mật dưới Hầm Ngục",
+        "kind": "optional",
+        "requiredObjectives": [
+          {
+            "labelVi": "Lấy bản thiết kế Rune",
+            "kind": "prop_interaction",
+            "propId": "blueprint",
+            "interaction": "collect_blueprint"
+          },
+          {
+            "labelVi": "Lấy Dấu Ấn Valdren",
+            "kind": "prop_interaction",
+            "propId": "crest",
+            "interaction": "collect_crest"
+          }
+        ],
+        "optionalObjectives": [
+          {
+            "labelVi": "Mở rương lore",
+            "kind": "prop_interaction",
+            "propId": "hidden_chest",
+            "interaction": "open_lore_chest"
+          }
+        ],
+        "hintVi": "Cần gạt hành lang mở đường; chứng cứ giúp Rebirth, không bắt buộc hoàn thành Ch.I.",
+        "rewardPolicy": "Existing lore flags and items only; blueprint XP once",
+        "completionRule": "all requiredObjectives; only observe canonical progress, never invent/write story flags. Optional objectives remain trackable after completion."
+      },
+      "jailer_arena": {
+        "id": "mission.jailer",
+        "sceneId": "jailer_arena",
+        "chapter": 1,
+        "titleVi": "Cai ngục cơ khí",
+        "kind": "main",
+        "requiredObjectives": [
+          {
+            "labelVi": "Hạ Mechanical Jailer",
+            "kind": "clear_scene_enemies",
+            "enemyAssetId": "enemy.jailer"
+          },
+          {
+            "labelVi": "Thu Mảnh Tàn Lửa",
+            "kind": "canonical_flag",
+            "flag": "jailer_defeated_and_ember_collected"
+          }
+        ],
+        "optionalObjectives": [],
+        "hintVi": "Đòn nện báo trước; né ra ngoài vùng đỏ rồi phản công lúc hồi đòn.",
+        "rewardPolicy": "Existing fragment/cinematic; chapter_reward.ch1 once",
+        "completionRule": "all requiredObjectives; only observe canonical progress, never invent/write story flags. Optional objectives remain trackable after completion."
+      }
+    }
+  },
+  "stills": {
+    "cutscene.night_of_fallen_embers": "cinematics/night_of_fallen_embers.png",
+    "cutscene.sealed_door": "cinematics/sealed_door.png",
+    "cutscene.smith_awakening": "cinematics/smith_awakening.png",
+    "cutscene.valdren_before_fall": "cinematics/valdren_before_fall.png"
+  },
   "windowIcons": [
     "icons/ironbound_16.png",
     "icons/ironbound_24.png",
@@ -2224,6 +6943,14 @@
         "path": "r5/audio/ambience/amb_chapter_i.ogg",
         "bus": "ambience"
       },
+      "blade_slash": {
+        "path": "r5/audio/sfx/blade_slash.wav",
+        "bus": "sfx"
+      },
+      "boss_warning": {
+        "path": "r5/audio/sfx/boss_warning.wav",
+        "bus": "telegraph"
+      },
       "defeat": {
         "path": "audio/sfx/defeat.wav",
         "bus": "sfx"
@@ -2232,8 +6959,24 @@
         "path": "audio/sfx/dodge.wav",
         "bus": "sfx"
       },
+      "flask_break": {
+        "path": "r5/audio/sfx/flask_break.wav",
+        "bus": "sfx"
+      },
+      "flask_throw": {
+        "path": "r5/audio/sfx/flask_throw.wav",
+        "bus": "sfx"
+      },
       "guard": {
         "path": "audio/sfx/guard.wav",
+        "bus": "sfx"
+      },
+      "gun_reload": {
+        "path": "r5/audio/sfx/gun_reload.wav",
+        "bus": "sfx"
+      },
+      "gun_shot": {
+        "path": "r5/audio/sfx/gun_shot.wav",
         "bus": "sfx"
       },
       "hammer_impact": {
@@ -2284,7 +7027,20 @@
       "death.commit": "defeat",
       "ui.select": "ui_click",
       "ui.error": "ui_error",
-      "rat.lunge": "dodge"
+      "combat.attack.sword": "blade_slash",
+      "combat.cast.gun": "gun_shot",
+      "combat.reload": "gun_reload",
+      "combat.cast.flask": "flask_throw",
+      "combat.hit.flask": "flask_break",
+      "rat.lunge.active": "dodge",
+      "guard.slash.active": "blade_slash",
+      "guard.bash.active": "guard",
+      "jailer.slam.active": "hammer_impact",
+      "jailer.slam.telegraph": "boss_warning",
+      "jailer.sweep.active": "blade_slash",
+      "jailer.sweep.telegraph": "boss_warning",
+      "jailer.chain.active": "guard",
+      "jailer.chain.telegraph": "boss_warning"
     },
     "buses": {
       "master": -3,

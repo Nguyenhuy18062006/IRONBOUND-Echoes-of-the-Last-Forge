@@ -14,14 +14,18 @@ final class R5SceneArt {
     private final R5Assets assets;
     private final Texture shadow;
     private final int height;
-    private final float smithScale, ratScale;
+    private final float heroScale, ratScale, guardScale, jailerScale;
+    private final String hero;
 
-    R5SceneArt(R5Assets assets, int height) {
+    R5SceneArt(R5Assets assets, int height, String heroId) {
         this.assets = assets;
         this.height = height;
-        smithScale = assets.frame(assets.action(SMITH, "idle"), 0).scaleForHeight(82);
+        hero = heroId + "/native";
+        heroScale = assets.frame(assets.action(hero, "idle"), 0).scaleForHeight(82);
         // Tỉ lệ thân chuột 0,3 lần thân Smith. Cả hai dùng cùng tỉ lệ cho mọi pose trong atlas native.
         ratScale = (82 * 0.30f) / 133;
+        guardScale = assets.frame(assets.action("enemy.clockwork_guard", "idle"), 0).scaleForHeight(94);
+        jailerScale = assets.frame(assets.action("enemy.jailer", "idle"), 0).scaleForHeight(164);
         Pixmap image = new Pixmap(32, 16, Pixmap.Format.RGBA8888);
         for (int y = 0; y < image.getHeight(); y++) {
             for (int x = 0; x < image.getWidth(); x++) {
@@ -83,6 +87,9 @@ final class R5SceneArt {
             case "prop.cabinet": target = 55; break;
             case "prop.campfire": target = 35; break;
             case "dungeon.container": target = 27; break;
+            case "dungeon.mechanism": target = 35; break;
+            case "dungeon.trap":
+            case "dungeon.grate": target = 19; break;
             case "item.lore": target = 17; break;
             default: target = 77; break;
         }
@@ -94,7 +101,28 @@ final class R5SceneArt {
             || ("prop.gate".equals(prop.asset) && "open".equals(cell));
     }
 
-    void smith(SpriteBatch batch, String animation, float x, float y, int facing, float progress, int ticks) {
+    void hero(SpriteBatch batch, String animation, float x, float y, int facing, float progress, int ticks) {
+        if (!SMITH.equals(hero)) {
+            switch (animation) {
+                case "attack": animation = "primary_attack"; break;
+                case "heavy_prepare":
+                    pose(batch, hero, "secondary", progress >= 1 ? 1 : 0, x, y, facing, heroScale);
+                    return;
+                case "heavy_release":
+                case "parry_counter": animation = "secondary"; break;
+                case "guard_enter":
+                case "guard_hit":
+                    int frame = "guard_hit".equals(animation) ? 2 : progress >= 1 ? 1 : 0;
+                    pose(batch, hero, "guard_parry_sequence", frame, x, y, facing, heroScale);
+                    return;
+                case "reload":
+                    clip(batch, "hero.rogue/support_native", animation, x, y, facing, progress, ticks, 82f / 288);
+                    return;
+                default: break;
+            }
+            clip(batch, hero, animation, x, y, facing, progress, ticks, heroScale);
+            return;
+        }
         String group = SMITH;
         int guardFrame = -1;
         switch (animation) {
@@ -111,16 +139,30 @@ final class R5SceneArt {
         } else if ("heavy_prepare".equals(animation)) {
             pose(batch, group, "heavy_charge_sequence", Math.min(2, (int) (progress * 3)), x, y, facing, 82f / 268);
         } else {
-            clip(batch, group, animation, x, y, facing, progress, ticks, SMITH.equals(group) ? smithScale : 82f / 240);
+            clip(batch, group, animation, x, y, facing, progress, ticks, SMITH.equals(group) ? heroScale : 82f / 240);
         }
     }
 
-    void rat(SpriteBatch batch, String animation, float x, float y, int facing, float progress, int ticks) {
-        clip(batch, RAT, animation, x, y, facing, progress, ticks, ratScale);
+    void enemy(SpriteBatch batch, String asset, String animation, float x, float y, int facing, float progress, int ticks) {
+        float scale = RAT.equals(asset) ? ratScale : "enemy.jailer".equals(asset) ? jailerScale : guardScale;
+        clip(batch, asset, animation, x, y, facing, progress, ticks, scale);
     }
 
     void effect(SpriteBatch batch, String animation, float x, float y, int facing, float progress, int ticks) {
         clip(batch, VFX, animation, x, y, facing, progress, ticks, 0.24f);
+    }
+
+    void projectile(SpriteBatch batch, boolean flask, float x, float y, float direction) {
+        R5Assets.Frame frame = flask ? assets.cell("vfx.source.support", "flask_projectile")
+            : assets.cell("vfx.source.combat_clean", "bullet_tracer");
+        frame.drawAt(batch, x, height - y + (flask ? 10 : 6), frame.scaleForHeight(flask ? 13 : 5), direction < 0);
+    }
+
+    void impact(SpriteBatch batch, String effect, float x, float y, float elapsed, int facing) {
+        R5Assets.Frame frame = assets.cell("vfx.source.combat_clean", effect);
+        batch.setColor(1, 1, 1, Math.max(0, 1 - elapsed / 0.28f));
+        frame.drawAt(batch, x, height - y, frame.scaleForHeight(26), facing < 0);
+        batch.setColor(Color.WHITE);
     }
 
     private void clip(SpriteBatch batch, String group, String action, float x, float y, int facing,

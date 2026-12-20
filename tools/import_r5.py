@@ -17,32 +17,46 @@ ACTORS = {
     "hero.smith/special_native": ("guard_sequence", "parry_counter"),
     "hero.smith/support_native": ("heavy_charge_sequence",),
     "enemy.rat": ("move", "attack", "hurt", "defeat"),
+    "enemy.clockwork_guard": ("idle", "move", "attack", "hurt", "defeat"),
+    "enemy.jailer": ("idle", "move", "attack", "hurt", "defeat"),
     "npc.camp": ("npc.blacksmith", "npc.merchant", "npc.archivist", "npc.guard"),
     "vfx.combat": ("hammer_impact", "dodge_dust"),
 }
+
+for hero in ("runebound", "rogue", "gadgeteer"):
+    ACTORS[f"hero.{hero}/native"] = ("idle", "run", "primary_attack", "secondary",
+                                      "guard_parry_sequence", "dodge", "hurt", "defeat")
+ACTORS["hero.rogue/support_native"] = ("reload",)
 
 CELLS = {
     "prop.quest_board": ("cell_0",),
     "prop.cabinet": ("cell_0",),
     "prop.gate": ("closed",),
     "prop.campfire": ("lit",),
-    "dungeon.container": ("crate_closed", "barrel_closed"),
-    "item.lore": ("journal",),
+    "dungeon.container": ("crate_closed", "barrel_closed", "chest_closed", "chest_open"),
+    "dungeon.mechanism": ("lever",),
+    "dungeon.trap": ("spike_retracted",),
+    "dungeon.grate": ("iron_grate",),
+    "item.lore": ("journal", "blueprint", "valdren_crest", "ember_fragment"),
     "environment.foreground": ("camp", "dungeon"),
     "environment.atmosphere": ("camp", "dungeon"),
+    "vfx.source.combat_clean": ("blade_slash", "bullet_tracer", "flask_splash"),
+    "vfx.source.support": ("flask_projectile",),
     "ui.main_menu.background": ("cell_0",),
+    "ui.class_selection.background": ("cell_0",),
     "ui.logo": ("cell_0",),
     "ui.screen_border": ("cell_0",),
     "ui.buttons": ("normal", "selected", "disabled"),
     "ui.panel": ("cell_0",),
     "ui.meter": ("cell_0",),
-    "ui.hero_portraits": ("smith_portrait",),
+    "ui.hero_portraits": ("smith_portrait", "runebound_portrait", "rogue_portrait", "gadgeteer_portrait"),
     "ui.portrait_frame": ("cell_0",),
     "ui.symbols": ("quest",),
 }
 
 AUDIO_EVENTS = ("combat.hit.hammer", "combat.dodge", "combat.guard", "combat.parry",
-                "combat.hurt", "death.commit", "ui.select", "ui.error")
+                "combat.hurt", "death.commit", "ui.select", "ui.error", "combat.attack.sword",
+                "combat.cast.gun", "combat.reload", "combat.cast.flask", "combat.hit.flask")
 
 
 def read(path):
@@ -83,7 +97,11 @@ def stage_audio(source):
     audio = read(source / "audio/Audio_Manifest.json")
     scenes = {scene: audio["sceneBindings"][scene] for scene in ("camp", "chapter_I")}
     events = {event: audio["eventBindings"][event]["track"] for event in AUDIO_EVENTS}
-    events["rat.lunge"] = audio["enemyAttackBindings"]["rat.lunge"]["active"]
+    for attack, binding in audio["enemyAttackBindings"].items():
+        if attack.split('.')[0] in ("rat", "guard", "jailer"):
+            for stage in ("active", "telegraph"):
+                if binding.get(stage):
+                    events[attack + "." + stage] = binding[stage]
     tracks = {}
     for track in sorted(set(events.values()) | {key for scene in scenes.values() for key in scene.values()}):
         record = audio["tracks"][track]
@@ -100,6 +118,29 @@ def stage_audio(source):
         tracks[track] = {"path": path, "bus": record["bus"]}
     return {"tracks": tracks, "scenes": scenes, "events": events, "buses": audio["busDefaultsDb"],
             "crossfadeSeconds": audio["crossfadeSeconds"]}
+
+
+def stage_heroes(source, manifest):
+    progression = read(source / "contracts/IRONBOUND_Item_Progression_Manifest_R4_Snapshot.json")
+    items = {item["id"]: item for item in progression["items"]}
+    definitions = {hero["id"]: hero for hero in progression["heroRoster"]["heroDefinitions"]}
+    player = progression["player"]
+    heroes = []
+    for hero_id in manifest["onboarding"]["classIds"]:
+        hero = definitions[hero_id]
+        weapon = items[hero["starterWeapon"]]
+        equipped = dict(player["startingEquipped"], weapon=weapon["id"])
+        stats = dict(player["baseStats"], **hero["baseStatOverrides"])
+        for item_id in equipped.values():
+            for stat, value in items[item_id]["stats"].items():
+                stats[stat] = stats.get(stat, 0) + value
+        heroes.append({
+            **{key: hero[key] for key in ("id", "name", "roleVi", "strength", "weakness", "primaryAttack", "abilities")},
+            "stats": stats,
+            "weapon": {key: weapon[key] for key in ("id", "nameVi", "weaponSchool")},
+            "resource": hero.get("resource", {}),
+        })
+    return heroes
 
 
 def stage(source):
@@ -146,10 +187,22 @@ def stage(source):
         pack_cells(original, target, cells)
         textures[texture] = target.relative_to(OUTPUT).as_posix()
 
-    scenes = {name: manifest["scenes"][name] for name in ("camp", "dungeon_entry")}
+    chapter = read(source / "contracts/IRONBOUND_MVP_Asset_Manifest.json")
+    scene_ids = {scene["id"] for scene in chapter["scenes"]}
+    scenes = {name: manifest["scenes"][name] for name in sorted(scene_ids)}
     for scene in scenes.values():
         scene.pop("logicContract")
     backgrounds = {scene["background"] for scene in scenes.values()}
+    cinematic = read(source / "contracts/IRONBOUND_Cinematic_Manifest_R4_Snapshot.json")
+    rules = read(source / "contracts/IRONBOUND_Item_Progression_Manifest_R4_Snapshot.json")
+    sequences = {value["id"]: value for value in cinematic["sequences"]
+                 if value["id"] in ("intro_fall", "awakening", "memory_1")}
+    cinematic_assets = set()
+    for sequence in sequences.values():
+        for profile in sequence.get("profiles", {"shared": sequence}).values():
+            for shot in profile["shots"]:
+                asset = shot["asset"]
+                (backgrounds if asset in manifest["backgrounds"] else cinematic_assets).add(asset)
     data = {
         "artVersion": manifest["artVersion"],
         "textures": textures,
@@ -159,6 +212,26 @@ def stage(source):
         "scenes": scenes,
         "npcBindings": migration["npcBindings"],
         "menu": art["uiLayoutContract"]["mainMenu"],
+        "classSelection": art["uiLayoutContract"]["classSelection"],
+        "heroes": stage_heroes(source, manifest),
+        "cinematics": sequences,
+        "campaign": {
+            "startingGold": rules["player"]["startingWallet"],
+            "death": rules["deathSystem"],
+            "rooms": chapter["scenes"],
+            "enemies": {x["enemyAssetId"]: x for x in rules["difficultyDesign"]["enemyProfiles"]
+                        if x["enemyAssetId"] in {"enemy.rat", "enemy.clockwork_guard", "enemy.jailer"}},
+            "enemyXp": {x["enemyAssetId"]: x["xp"] for x in rules["levelProgression"]["enemyXp"]
+                        if x["enemyAssetId"] in {"enemy.rat", "enemy.clockwork_guard", "enemy.jailer"}},
+            "objectiveXp": {x["triggerFlag"]: x for x in rules["levelProgression"]["objectiveXp"]
+                            if x["triggerFlag"] in {"blueprint_collected", "jailer_defeated_and_ember_collected"}},
+            "interactions": {x["interaction"]: x for x in rules["questCompatibility"]["interactionGrants"]
+                             if x["interaction"] in {"collect_journal", "collect_prison_key", "collect_ember",
+                                                     "collect_blueprint", "collect_crest"}},
+            "missions": {x["sceneId"]: x for x in rules["missionSystem"]["missionCatalog"] if x["sceneId"] in scene_ids},
+        },
+        "stills": {name: copy(manifest["cinematicStills"][name]["path"], "cinematics")
+                   for name in sorted(cinematic_assets)},
         "windowIcons": [copy(path, "icons") for path in manifest["appIdentity"]["pngPaths"].values()],
         "audio": stage_audio(source),
     }

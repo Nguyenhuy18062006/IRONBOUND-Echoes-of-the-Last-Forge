@@ -65,5 +65,8 @@ tasks.register('standalone', Sync) {
         include 'game/**', 'assets/**'
     }
     from 'src/main/standalone'
+    from(new File(gameAssets, 'r5/icons/ironbound_32.png')) {
+        rename { 'favicon.png' }
+    }
     into layout.buildDirectory.dir('standalone')
 }

@@ -13,9 +13,10 @@ public final class CombatSmoke {
         checkHammer();
         checkCharge();
         checkDefense();
+        checkProjectiles();
         checkProgression();
         checkCellar();
-        System.out.println("PASS: Smith combat, EXP and level bonuses, and all F2 waves");
+        System.out.println("PASS: Smith combat, projectiles and reload, EXP and level bonuses, and all F2 waves");
     }
 
     private static DungeonEncounter encounter(float... spawnXs) {
@@ -136,6 +137,45 @@ public final class CombatSmoke {
         frames(room, dodge, 26, true, false, true, 1, FLOOR);
         require(room.counterSwing() && !room.counterReady() && room.rats()[0].hp == 20,
             "successful parry grants one counter at the authored frame");
+    }
+
+    private static void checkProjectiles() {
+        DungeonEncounter room = encounter(34);
+        room.useProjectileWeapon(new DungeonEncounter.ProjectileWeapon(2, 2, 8, 180, 0, 43, .95f));
+        DodgeAction pools = dodge();
+        frames(room, pools, 21, true, false, false, 1, FLOOR);
+        require(room.rats()[0].hp == 36 && room.ammunition() == 8, "gun wind-up neither hits nor consumes ammo");
+        frames(room, pools, 1, false, false, false, 1, FLOOR);
+        require(room.projectileFired() && room.projectiles().size() == 2 && room.ammunition() == 6
+            && room.rats()[0].hp == 36, "two shots commit once and must travel");
+        frames(room, pools, 30, false, false, false, 1, FLOOR);
+        require(room.rats()[0].hp == 4 && room.projectiles().isEmpty(), "two swept impacts and no repeated damage");
+
+        room = encounter(37);
+        room.useProjectileWeapon(new DungeonEncounter.ProjectileWeapon(1, 0, 0, 120, 18, 43, 0));
+        room.rats()[0].y = 12;
+        frames(room, dodge(), 64, true, false, false, 1, (x, y) -> x < 17 || x > 24);
+        require(room.rats()[0].hp == 36, "solid props intercept a flask before splash reaches a target");
+        room = encounter(37);
+        room.useProjectileWeapon(new DungeonEncounter.ProjectileWeapon(1, 0, 0, 120, 18, 43, 0));
+        room.rats()[0].y = 12;
+        frames(room, dodge(), 64, true, false, false, 1, FLOOR);
+        require(room.rats()[0].hp == 20, "flask splash reaches a target outside the direct flight lane");
+
+        room = encounter();
+        pools = dodge();
+        room.useProjectileWeapon(new DungeonEncounter.ProjectileWeapon(2, 2, 8, 180, 0, 43, .95f));
+        frames(room, pools, 650, true, false, false, 1, FLOOR);
+        require(room.ammunition() == 0 && !room.reloading(), "empty magazine requires manual reload");
+        room.tryReload(pools);
+        frames(room, pools, 50, false, false, false, 1, FLOOR);
+        require(room.reloading() && room.ammunition() == 0, "reload completes only at its timer");
+        require(pools.tryStart(), "dodge can interrupt reload");
+        frames(room, pools, 50, false, false, false, 1, FLOOR);
+        require(!room.reloading() && room.ammunition() == 0, "interrupted reload grants no ammo");
+        room.tryReload(pools);
+        frames(room, pools, 115, false, false, false, 1, FLOOR);
+        require(!room.reloading() && room.ammunition() == 8, "completed reload refills a magazine");
     }
 
     private static void frames(DungeonEncounter room, DodgeAction dodge, int count, boolean attack, boolean charge,

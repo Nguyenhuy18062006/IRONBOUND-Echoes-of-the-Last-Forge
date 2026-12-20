@@ -7,6 +7,7 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Files;
 import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
 import gearsmith.game.GearsmithGame;
+import java.nio.file.Paths;
 import java.util.Arrays;
 
 public final class DesktopLauncher {
@@ -21,6 +22,7 @@ public final class DesktopLauncher {
         config.setWindowedMode(960, 540);
         config.useVsync(true);
         config.setForegroundFPS(60);
-        new Lwjgl3Application(new GearsmithGame(developer, null), config);
+        DesktopSaveStore saves = new DesktopSaveStore(Paths.get(System.getProperty("user.home"), ".ironbound", "campaign-r5.json"));
+        new Lwjgl3Application(new GearsmithGame(developer, null, saves), config);
     }
 }

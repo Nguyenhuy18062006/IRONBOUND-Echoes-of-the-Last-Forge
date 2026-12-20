@@ -17,17 +17,18 @@ public final class R5Hud {
     private final R5Assets.Frame panel, portrait, portraitFrame, meter, quest;
     private final Texture pixel;
 
-    public R5Hud(R5Assets assets, Texture pixel) {
+    public R5Hud(R5Assets assets, Texture pixel, String heroId) {
         this.pixel = pixel;
         panel = assets.cell("ui.panel", "cell_0");
-        portrait = assets.cell("ui.hero_portraits", "smith_portrait");
+        portrait = assets.cell("ui.hero_portraits", heroId.substring(heroId.indexOf('.') + 1) + "_portrait");
         portraitFrame = assets.cell("ui.portrait_frame", "cell_0");
         meter = assets.cell("ui.meter", "cell_0");
         quest = assets.cell("ui.symbols", "quest");
     }
 
     public void draw(SpriteBatch batch, BitmapFont font, int width, int height, int hp, int maxHp,
-                     float stamina, float maxStamina, LevelProgression level, String title, String objective, String hint) {
+                     float stamina, float maxStamina, LevelProgression level, String title, String objective, String hint,
+                     int ammunition, int capacity) {
         portraitFrame.fit(batch, 8, height - 57, 49, 49, true);
         portrait.fit(batch, 17, height - 48, 31, 31, true);
         font.getData().setScale(0.67f);
@@ -42,6 +43,10 @@ public final class R5Hud {
         float fraction = atCap ? 1 : (level.experience() - threshold) / (float) (level.nextThreshold() - threshold);
         String xp = "EXP " + level.experience() + (atCap ? "" : "/" + level.nextThreshold());
         bar(batch, font, xp, fraction, height - 49, XP);
+        if (capacity > 0) {
+            font.setColor(TEXT);
+            font.draw(batch, "Đạn " + ammunition + "/" + capacity + " · X: Nạp", 69, height - 56);
+        }
 
         int panelX = width - 198, panelY = height - 65;
         panel.panel(batch, panelX, panelY, 190, 56, 55, 9);
@@ -66,5 +71,17 @@ public final class R5Hud {
         batch.setColor(Color.WHITE);
         font.setColor(TEXT);
         font.draw(batch, label, 59, y + 9, 118, Align.center, false);
+    }
+
+    public void boss(SpriteBatch batch, BitmapFont font, int width, int height, String name, int hp, int maxHp) {
+        int left = (width - 222) / 2;
+        int bottom = height - 43;
+        meter.panel(batch, left, bottom, 222, 15, 37, 6);
+        batch.setColor(HP);
+        batch.draw(pixel, left + 9, bottom + 4, 204f * hp / maxHp, 7);
+        batch.setColor(Color.WHITE);
+        font.getData().setScale(0.77f);
+        font.setColor(GOLD);
+        font.draw(batch, name, left, bottom + 27, 222, Align.center, false);
     }
 }

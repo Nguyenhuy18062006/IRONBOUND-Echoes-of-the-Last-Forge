@@ -2,6 +2,7 @@ package gearsmith.game.progression;
 
 import java.util.HashSet;
 import java.util.Set;
+import java.util.Arrays;
 
 /** EXP tích lũy và thưởng chỉ nhận một lần trong phiên chiến dịch. */
 public final class LevelProgression {
@@ -23,8 +24,25 @@ public final class LevelProgression {
         if (amount <= 0 || !rewarded.add(sourceId)) return false;
         int cap = levels[levels.length - 1].threshold;
         experience += Math.min(amount, cap - experience);
-        while (levelIndex + 1 < levels.length && experience >= levels[levelIndex + 1].threshold) levelIndex++;
+        updateLevel();
         return true;
+    }
+
+    public void restore(int value, String[] ledger) {
+        reset();
+        experience = Math.max(0, Math.min(value, levels[levels.length - 1].threshold));
+        rewarded.addAll(Arrays.asList(ledger));
+        updateLevel();
+    }
+
+    private void updateLevel() {
+        while (levelIndex + 1 < levels.length && experience >= levels[levelIndex + 1].threshold) levelIndex++;
+    }
+
+    public String[] rewardedSources() {
+        String[] sources = rewarded.toArray(new String[rewarded.size()]);
+        Arrays.sort(sources);
+        return sources;
     }
 
     public Level current() { return levels[levelIndex]; }
