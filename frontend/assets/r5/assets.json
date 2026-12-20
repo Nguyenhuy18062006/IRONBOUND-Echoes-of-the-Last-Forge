@@ -1,0 +1,2299 @@
+{
+  "artVersion": "R5.1.0-handoff",
+  "textures": {
+    "packed/smith_native_0": "textures/smith_native_0.png",
+    "packed/smith_special_source_0": "textures/smith_special_source_0.png",
+    "packed/native_support_v1_source_0": "textures/native_support_v1_source_0.png",
+    "packed/rat_combat_source_0": "textures/rat_combat_source_0.png",
+    "packed/camp_npcs_source_0": "textures/camp_npcs_source_0.png",
+    "packed/combat_source_0": "textures/combat_source_0.png",
+    "packed/camp_props_source_0": "textures/camp_props_source_0.png",
+    "packed/dungeon_container_source_0": "textures/dungeon_container_source_0.png",
+    "packed/lore_source_0": "textures/lore_source_0.png",
+    "packed/biome_foreground_source_0": "textures/biome_foreground_source_0.png",
+    "packed/biome_atmosphere_source_0": "textures/biome_atmosphere_source_0.png",
+    "art/source/ui/main_menu_background_source.png": "textures/main_menu_background_source.png",
+    "art/source/ui/logo_source.png": "textures/logo_source.png",
+    "art/source/ui/screen_border_source.png": "textures/screen_border_source.png",
+    "packed/widgets_source_0": "textures/widgets_source_0.png",
+    "packed/hero_portraits_source_0": "textures/hero_portraits_source_0.png",
+    "packed/symbols_source_0": "textures/symbols_source_0.png"
+  },
+  "groups": {
+    "hero.smith/native": {
+      "nativeFacing": "right",
+      "actions": {
+        "idle": {
+          "loop": true,
+          "frames": [
+            {
+              "texture": "packed/smith_native_0",
+              "rectPx": [
+                2,
+                2,
+                256,
+                192
+              ],
+              "pivotPx": [
+                157,
+                179
+              ],
+              "alphaBounds64Px": [
+                91,
+                13,
+                207,
+                180
+              ]
+            },
+            {
+              "texture": "packed/smith_native_0",
+              "rectPx": [
+                260,
+                2,
+                256,
+                192
+              ],
+              "pivotPx": [
+                153,
+                179
+              ],
+              "alphaBounds64Px": [
+                80,
+                11,
+                200,
+                179
+              ]
+            },
+            {
+              "texture": "packed/smith_native_0",
+              "rectPx": [
+                518,
+                2,
+                256,
+                192
+              ],
+              "pivotPx": [
+                153,
+                179
+              ],
+              "alphaBounds64Px": [
+                81,
+                11,
+                199,
+                180
+              ]
+            },
+            {
+              "texture": "packed/smith_native_0",
+              "rectPx": [
+                776,
+                2,
+                256,
+                192
+              ],
+              "pivotPx": [
+                153,
+                179
+              ],
+              "alphaBounds64Px": [
+                81,
+                11,
+                199,
+                179
+              ]
+            }
+          ]
+        },
+        "run": {
+          "loop": true,
+          "frames": [
+            {
+              "texture": "packed/smith_native_0",
+              "rectPx": [
+                1034,
+                2,
+                256,
+                192
+              ],
+              "pivotPx": [
+                97,
+                179
+              ],
+              "alphaBounds64Px": [
+                79,
+                10,
+                219,
+                180
+              ]
+            },
+            {
+              "texture": "packed/smith_native_0",
+              "rectPx": [
+                2,
+                196,
+                256,
+                192
+              ],
+              "pivotPx": [
+                99,
+                179
+              ],
+              "alphaBounds64Px": [
+                89,
+                9,
+                215,
+                168
+              ]
+            },
+            {
+              "texture": "packed/smith_native_0",
+              "rectPx": [
+                260,
+                196,
+                256,
+                192
+              ],
+              "pivotPx": [
+                113,
+                179
+              ],
+              "alphaBounds64Px": [
+                96,
+                12,
+                215,
+                180
+              ]
+            },
+            {
+              "texture": "packed/smith_native_0",
+              "rectPx": [
+                518,
+                196,
+                256,
+                192
+              ],
+              "pivotPx": [
+                132,
+                179
+              ],
+              "alphaBounds64Px": [
+                114,
+                14,
+                216,
+                181
+              ]
+            }
+          ]
+        },
+        "primary_attack": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/smith_native_0",
+              "rectPx": [
+                776,
+                196,
+                256,
+                192
+              ],
+              "pivotPx": [
+                170,
+                179
+              ],
+              "alphaBounds64Px": [
+                68,
+                16,
+                200,
+                177
+              ]
+            },
+            {
+              "texture": "packed/smith_native_0",
+              "rectPx": [
+                1034,
+                196,
+                256,
+                192
+              ],
+              "pivotPx": [
+                178,
+                179
+              ],
+              "alphaBounds64Px": [
+                55,
+                14,
+                208,
+                179
+              ]
+            },
+            {
+              "texture": "packed/smith_native_0",
+              "rectPx": [
+                2,
+                390,
+                256,
+                192
+              ],
+              "pivotPx": [
+                145,
+                179
+              ],
+              "alphaBounds64Px": [
+                45,
+                27,
+                242,
+                179
+              ]
+            },
+            {
+              "texture": "packed/smith_native_0",
+              "rectPx": [
+                260,
+                390,
+                256,
+                192
+              ],
+              "pivotPx": [
+                130,
+                179
+              ],
+              "alphaBounds64Px": [
+                67,
+                23,
+                203,
+                179
+              ]
+            }
+          ]
+        },
+        "secondary": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/smith_native_0",
+              "rectPx": [
+                518,
+                390,
+                256,
+                192
+              ],
+              "pivotPx": [
+                173,
+                179
+              ],
+              "alphaBounds64Px": [
+                73,
+                11,
+                204,
+                183
+              ]
+            },
+            {
+              "texture": "packed/smith_native_0",
+              "rectPx": [
+                776,
+                390,
+                256,
+                192
+              ],
+              "pivotPx": [
+                169,
+                179
+              ],
+              "alphaBounds64Px": [
+                61,
+                0,
+                201,
+                180
+              ]
+            },
+            {
+              "texture": "packed/smith_native_0",
+              "rectPx": [
+                1034,
+                390,
+                256,
+                192
+              ],
+              "pivotPx": [
+                140,
+                179
+              ],
+              "alphaBounds64Px": [
+                45,
+                53,
+                236,
+                182
+              ]
+            },
+            {
+              "texture": "packed/smith_native_0",
+              "rectPx": [
+                2,
+                584,
+                256,
+                192
+              ],
+              "pivotPx": [
+                160,
+                179
+              ],
+              "alphaBounds64Px": [
+                53,
+                66,
+                218,
+                188
+              ]
+            }
+          ]
+        },
+        "dodge": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/smith_native_0",
+              "rectPx": [
+                260,
+                584,
+                256,
+                192
+              ],
+              "pivotPx": [
+                152,
+                179
+              ],
+              "alphaBounds64Px": [
+                69,
+                27,
+                188,
+                177
+              ]
+            },
+            {
+              "texture": "packed/smith_native_0",
+              "rectPx": [
+                518,
+                584,
+                256,
+                192
+              ],
+              "pivotPx": [
+                76,
+                179
+              ],
+              "alphaBounds64Px": [
+                66,
+                56,
+                211,
+                177
+              ]
+            },
+            {
+              "texture": "packed/smith_native_0",
+              "rectPx": [
+                776,
+                584,
+                256,
+                192
+              ],
+              "pivotPx": [
+                116,
+                179
+              ],
+              "alphaBounds64Px": [
+                66,
+                64,
+                207,
+                168
+              ]
+            },
+            {
+              "texture": "packed/smith_native_0",
+              "rectPx": [
+                1034,
+                584,
+                256,
+                192
+              ],
+              "pivotPx": [
+                161,
+                179
+              ],
+              "alphaBounds64Px": [
+                82,
+                37,
+                193,
+                173
+              ]
+            }
+          ]
+        },
+        "hurt": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/smith_native_0",
+              "rectPx": [
+                2,
+                778,
+                256,
+                192
+              ],
+              "pivotPx": [
+                152,
+                179
+              ],
+              "alphaBounds64Px": [
+                69,
+                10,
+                185,
+                177
+              ]
+            },
+            {
+              "texture": "packed/smith_native_0",
+              "rectPx": [
+                260,
+                778,
+                256,
+                192
+              ],
+              "pivotPx": [
+                107,
+                179
+              ],
+              "alphaBounds64Px": [
+                86,
+                24,
+                182,
+                177
+              ]
+            },
+            {
+              "texture": "packed/smith_native_0",
+              "rectPx": [
+                518,
+                778,
+                256,
+                192
+              ],
+              "pivotPx": [
+                148,
+                179
+              ],
+              "alphaBounds64Px": [
+                73,
+                31,
+                179,
+                177
+              ]
+            },
+            {
+              "texture": "packed/smith_native_0",
+              "rectPx": [
+                776,
+                778,
+                256,
+                192
+              ],
+              "pivotPx": [
+                151,
+                179
+              ],
+              "alphaBounds64Px": [
+                74,
+                8,
+                187,
+                178
+              ]
+            }
+          ]
+        },
+        "defeat": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/smith_native_0",
+              "rectPx": [
+                1034,
+                778,
+                256,
+                192
+              ],
+              "pivotPx": [
+                165,
+                179
+              ],
+              "alphaBounds64Px": [
+                65,
+                13,
+                193,
+                173
+              ]
+            },
+            {
+              "texture": "packed/smith_native_0",
+              "rectPx": [
+                2,
+                972,
+                256,
+                192
+              ],
+              "pivotPx": [
+                154,
+                179
+              ],
+              "alphaBounds64Px": [
+                52,
+                58,
+                218,
+                177
+              ]
+            },
+            {
+              "texture": "packed/smith_native_0",
+              "rectPx": [
+                260,
+                972,
+                256,
+                192
+              ],
+              "pivotPx": [
+                121,
+                179
+              ],
+              "alphaBounds64Px": [
+                22,
+                99,
+                219,
+                176
+              ]
+            },
+            {
+              "texture": "packed/smith_native_0",
+              "rectPx": [
+                518,
+                972,
+                256,
+                192
+              ],
+              "pivotPx": [
+                120,
+                179
+              ],
+              "alphaBounds64Px": [
+                17,
+                125,
+                230,
+                175
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "hero.smith/special_native": {
+      "nativeFacing": "right",
+      "actions": {
+        "guard_sequence": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/smith_special_source_0",
+              "rectPx": [
+                331,
+                318,
+                314,
+                313
+              ],
+              "pivotPx": [
+                201,
+                282
+              ],
+              "alphaBounds64Px": [
+                66,
+                46,
+                265,
+                283
+              ]
+            },
+            {
+              "texture": "packed/smith_special_source_0",
+              "rectPx": [
+                647,
+                318,
+                313,
+                313
+              ],
+              "pivotPx": [
+                200,
+                282
+              ],
+              "alphaBounds64Px": [
+                59,
+                36,
+                248,
+                283
+              ]
+            },
+            {
+              "texture": "packed/smith_special_source_0",
+              "rectPx": [
+                2,
+                318,
+                327,
+                313
+              ],
+              "pivotPx": [
+                200,
+                282
+              ],
+              "alphaBounds64Px": [
+                48,
+                23,
+                250,
+                282
+              ]
+            },
+            {
+              "texture": "packed/smith_special_source_0",
+              "rectPx": [
+                962,
+                318,
+                300,
+                313
+              ],
+              "pivotPx": [
+                184,
+                282
+              ],
+              "alphaBounds64Px": [
+                46,
+                47,
+                234,
+                282
+              ]
+            }
+          ]
+        },
+        "parry_counter": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/smith_special_source_0",
+              "rectPx": [
+                331,
+                2,
+                314,
+                314
+              ],
+              "pivotPx": [
+                202,
+                283
+              ],
+              "alphaBounds64Px": [
+                65,
+                48,
+                250,
+                283
+              ]
+            },
+            {
+              "texture": "packed/smith_special_source_0",
+              "rectPx": [
+                647,
+                2,
+                313,
+                314
+              ],
+              "pivotPx": [
+                199,
+                283
+              ],
+              "alphaBounds64Px": [
+                56,
+                48,
+                267,
+                283
+              ]
+            },
+            {
+              "texture": "packed/smith_special_source_0",
+              "rectPx": [
+                2,
+                2,
+                327,
+                314
+              ],
+              "pivotPx": [
+                201,
+                283
+              ],
+              "alphaBounds64Px": [
+                47,
+                49,
+                295,
+                283
+              ]
+            },
+            {
+              "texture": "packed/smith_special_source_0",
+              "rectPx": [
+                962,
+                2,
+                300,
+                314
+              ],
+              "pivotPx": [
+                187,
+                283
+              ],
+              "alphaBounds64Px": [
+                48,
+                48,
+                235,
+                283
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "hero.smith/support_native": {
+      "nativeFacing": "right",
+      "actions": {
+        "heavy_charge_sequence": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/native_support_v1_source_0",
+              "rectPx": [
+                332,
+                2,
+                297,
+                318
+              ],
+              "pivotPx": [
+                178,
+                303
+              ],
+              "alphaBounds64Px": [
+                75,
+                30,
+                249,
+                304
+              ]
+            },
+            {
+              "texture": "packed/native_support_v1_source_0",
+              "rectPx": [
+                631,
+                2,
+                293,
+                318
+              ],
+              "pivotPx": [
+                184,
+                301
+              ],
+              "alphaBounds64Px": [
+                50,
+                41,
+                235,
+                302
+              ]
+            },
+            {
+              "texture": "packed/native_support_v1_source_0",
+              "rectPx": [
+                926,
+                2,
+                281,
+                318
+              ],
+              "pivotPx": [
+                177,
+                302
+              ],
+              "alphaBounds64Px": [
+                59,
+                4,
+                228,
+                302
+              ]
+            },
+            {
+              "texture": "packed/native_support_v1_source_0",
+              "rectPx": [
+                2,
+                2,
+                328,
+                318
+              ],
+              "pivotPx": [
+                173,
+                296
+              ],
+              "alphaBounds64Px": [
+                42,
+                78,
+                287,
+                297
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "enemy.rat": {
+      "nativeFacing": "left",
+      "actions": {
+        "move": {
+          "loop": true,
+          "frames": [
+            {
+              "texture": "packed/rat_combat_source_0",
+              "rectPx": [
+                2,
+                2,
+                384,
+                256
+              ],
+              "pivotPx": [
+                177,
+                221
+              ],
+              "alphaBounds64Px": [
+                55,
+                87,
+                330,
+                222
+              ]
+            },
+            {
+              "texture": "packed/rat_combat_source_0",
+              "rectPx": [
+                388,
+                2,
+                384,
+                256
+              ],
+              "pivotPx": [
+                116,
+                221
+              ],
+              "alphaBounds64Px": [
+                34,
+                79,
+                341,
+                221
+              ]
+            },
+            {
+              "texture": "packed/rat_combat_source_0",
+              "rectPx": [
+                774,
+                2,
+                384,
+                256
+              ],
+              "pivotPx": [
+                296,
+                194
+              ],
+              "alphaBounds64Px": [
+                29,
+                66,
+                325,
+                195
+              ]
+            },
+            {
+              "texture": "packed/rat_combat_source_0",
+              "rectPx": [
+                2,
+                260,
+                384,
+                256
+              ],
+              "pivotPx": [
+                107,
+                221
+              ],
+              "alphaBounds64Px": [
+                32,
+                79,
+                300,
+                221
+              ]
+            }
+          ]
+        },
+        "attack": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/rat_combat_source_0",
+              "rectPx": [
+                388,
+                260,
+                384,
+                256
+              ],
+              "pivotPx": [
+                216,
+                207
+              ],
+              "alphaBounds64Px": [
+                65,
+                85,
+                339,
+                207
+              ]
+            },
+            {
+              "texture": "packed/rat_combat_source_0",
+              "rectPx": [
+                774,
+                260,
+                384,
+                256
+              ],
+              "pivotPx": [
+                86,
+                207
+              ],
+              "alphaBounds64Px": [
+                34,
+                59,
+                336,
+                207
+              ]
+            },
+            {
+              "texture": "packed/rat_combat_source_0",
+              "rectPx": [
+                2,
+                518,
+                384,
+                256
+              ],
+              "pivotPx": [
+                140,
+                207
+              ],
+              "alphaBounds64Px": [
+                32,
+                75,
+                345,
+                207
+              ]
+            },
+            {
+              "texture": "packed/rat_combat_source_0",
+              "rectPx": [
+                388,
+                518,
+                384,
+                256
+              ],
+              "pivotPx": [
+                150,
+                207
+              ],
+              "alphaBounds64Px": [
+                29,
+                77,
+                323,
+                208
+              ]
+            }
+          ]
+        },
+        "hurt": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/rat_combat_source_0",
+              "rectPx": [
+                774,
+                518,
+                384,
+                256
+              ],
+              "pivotPx": [
+                224,
+                207
+              ],
+              "alphaBounds64Px": [
+                78,
+                41,
+                332,
+                208
+              ]
+            },
+            {
+              "texture": "packed/rat_combat_source_0",
+              "rectPx": [
+                2,
+                776,
+                384,
+                256
+              ],
+              "pivotPx": [
+                216,
+                207
+              ],
+              "alphaBounds64Px": [
+                66,
+                46,
+                314,
+                208
+              ]
+            }
+          ]
+        },
+        "defeat": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/rat_combat_source_0",
+              "rectPx": [
+                388,
+                776,
+                384,
+                256
+              ],
+              "pivotPx": [
+                173,
+                212
+              ],
+              "alphaBounds64Px": [
+                61,
+                92,
+                325,
+                212
+              ]
+            },
+            {
+              "texture": "packed/rat_combat_source_0",
+              "rectPx": [
+                774,
+                776,
+                384,
+                256
+              ],
+              "pivotPx": [
+                144,
+                211
+              ],
+              "alphaBounds64Px": [
+                25,
+                113,
+                316,
+                211
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "npc.camp": {
+      "nativeFacing": "right",
+      "actions": {
+        "npc.blacksmith": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/camp_npcs_source_0",
+              "rectPx": [
+                2,
+                2,
+                314,
+                314
+              ],
+              "pivotPx": [
+                175,
+                304
+              ],
+              "alphaBounds64Px": [
+                79,
+                18,
+                236,
+                305
+              ]
+            },
+            {
+              "texture": "packed/camp_npcs_source_0",
+              "rectPx": [
+                2,
+                318,
+                313,
+                314
+              ],
+              "pivotPx": [
+                174,
+                304
+              ],
+              "alphaBounds64Px": [
+                87,
+                19,
+                240,
+                305
+              ]
+            },
+            {
+              "texture": "packed/camp_npcs_source_0",
+              "rectPx": [
+                317,
+                318,
+                313,
+                314
+              ],
+              "pivotPx": [
+                175,
+                304
+              ],
+              "alphaBounds64Px": [
+                80,
+                18,
+                262,
+                304
+              ]
+            },
+            {
+              "texture": "packed/camp_npcs_source_0",
+              "rectPx": [
+                318,
+                2,
+                314,
+                314
+              ],
+              "pivotPx": [
+                175,
+                304
+              ],
+              "alphaBounds64Px": [
+                82,
+                19,
+                232,
+                304
+              ]
+            }
+          ]
+        },
+        "npc.merchant": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/camp_npcs_source_0",
+              "rectPx": [
+                2,
+                634,
+                314,
+                313
+              ],
+              "pivotPx": [
+                173,
+                302
+              ],
+              "alphaBounds64Px": [
+                76,
+                16,
+                226,
+                303
+              ]
+            },
+            {
+              "texture": "packed/camp_npcs_source_0",
+              "rectPx": [
+                2,
+                949,
+                313,
+                313
+              ],
+              "pivotPx": [
+                174,
+                302
+              ],
+              "alphaBounds64Px": [
+                75,
+                16,
+                251,
+                303
+              ]
+            },
+            {
+              "texture": "packed/camp_npcs_source_0",
+              "rectPx": [
+                317,
+                949,
+                313,
+                313
+              ],
+              "pivotPx": [
+                174,
+                302
+              ],
+              "alphaBounds64Px": [
+                76,
+                17,
+                275,
+                303
+              ]
+            },
+            {
+              "texture": "packed/camp_npcs_source_0",
+              "rectPx": [
+                318,
+                634,
+                314,
+                313
+              ],
+              "pivotPx": [
+                175,
+                302
+              ],
+              "alphaBounds64Px": [
+                77,
+                16,
+                228,
+                303
+              ]
+            }
+          ]
+        },
+        "npc.archivist": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/camp_npcs_source_0",
+              "rectPx": [
+                634,
+                634,
+                314,
+                313
+              ],
+              "pivotPx": [
+                178,
+                303
+              ],
+              "alphaBounds64Px": [
+                91,
+                14,
+                221,
+                304
+              ]
+            },
+            {
+              "texture": "packed/camp_npcs_source_0",
+              "rectPx": [
+                632,
+                949,
+                313,
+                313
+              ],
+              "pivotPx": [
+                177,
+                303
+              ],
+              "alphaBounds64Px": [
+                92,
+                16,
+                229,
+                304
+              ]
+            },
+            {
+              "texture": "packed/camp_npcs_source_0",
+              "rectPx": [
+                947,
+                949,
+                313,
+                313
+              ],
+              "pivotPx": [
+                179,
+                303
+              ],
+              "alphaBounds64Px": [
+                92,
+                14,
+                268,
+                304
+              ]
+            },
+            {
+              "texture": "packed/camp_npcs_source_0",
+              "rectPx": [
+                950,
+                634,
+                314,
+                313
+              ],
+              "pivotPx": [
+                178,
+                303
+              ],
+              "alphaBounds64Px": [
+                94,
+                15,
+                223,
+                304
+              ]
+            }
+          ]
+        },
+        "npc.guard": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/camp_npcs_source_0",
+              "rectPx": [
+                634,
+                2,
+                314,
+                314
+              ],
+              "pivotPx": [
+                168,
+                303
+              ],
+              "alphaBounds64Px": [
+                83,
+                4,
+                229,
+                303
+              ]
+            },
+            {
+              "texture": "packed/camp_npcs_source_0",
+              "rectPx": [
+                632,
+                318,
+                313,
+                314
+              ],
+              "pivotPx": [
+                168,
+                303
+              ],
+              "alphaBounds64Px": [
+                83,
+                4,
+                227,
+                303
+              ]
+            },
+            {
+              "texture": "packed/camp_npcs_source_0",
+              "rectPx": [
+                947,
+                318,
+                313,
+                314
+              ],
+              "pivotPx": [
+                167,
+                303
+              ],
+              "alphaBounds64Px": [
+                82,
+                4,
+                272,
+                303
+              ]
+            },
+            {
+              "texture": "packed/camp_npcs_source_0",
+              "rectPx": [
+                950,
+                2,
+                314,
+                314
+              ],
+              "pivotPx": [
+                169,
+                302
+              ],
+              "alphaBounds64Px": [
+                85,
+                4,
+                229,
+                303
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "vfx.combat": {
+      "nativeFacing": "right",
+      "actions": {
+        "hammer_impact": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/combat_source_0",
+              "rectPx": [
+                2,
+                2,
+                362,
+                362
+              ],
+              "pivotPx": [
+                181,
+                181
+              ],
+              "alphaBounds64Px": [
+                163,
+                183,
+                219,
+                231
+              ]
+            },
+            {
+              "texture": "packed/combat_source_0",
+              "rectPx": [
+                366,
+                2,
+                362,
+                362
+              ],
+              "pivotPx": [
+                181,
+                181
+              ],
+              "alphaBounds64Px": [
+                124,
+                144,
+                231,
+                264
+              ]
+            },
+            {
+              "texture": "packed/combat_source_0",
+              "rectPx": [
+                730,
+                2,
+                362,
+                362
+              ],
+              "pivotPx": [
+                181,
+                181
+              ],
+              "alphaBounds64Px": [
+                72,
+                119,
+                256,
+                294
+              ]
+            },
+            {
+              "texture": "packed/combat_source_0",
+              "rectPx": [
+                1094,
+                2,
+                362,
+                362
+              ],
+              "pivotPx": [
+                181,
+                181
+              ],
+              "alphaBounds64Px": [
+                92,
+                152,
+                220,
+                276
+              ]
+            }
+          ]
+        },
+        "dodge_dust": {
+          "loop": false,
+          "frames": [
+            {
+              "texture": "packed/combat_source_0",
+              "rectPx": [
+                2,
+                366,
+                362,
+                362
+              ],
+              "pivotPx": [
+                181,
+                181
+              ],
+              "alphaBounds64Px": [
+                167,
+                158,
+                218,
+                203
+              ]
+            },
+            {
+              "texture": "packed/combat_source_0",
+              "rectPx": [
+                366,
+                366,
+                362,
+                362
+              ],
+              "pivotPx": [
+                181,
+                181
+              ],
+              "alphaBounds64Px": [
+                106,
+                125,
+                241,
+                234
+              ]
+            },
+            {
+              "texture": "packed/combat_source_0",
+              "rectPx": [
+                730,
+                366,
+                362,
+                362
+              ],
+              "pivotPx": [
+                181,
+                181
+              ],
+              "alphaBounds64Px": [
+                62,
+                90,
+                269,
+                254
+              ]
+            },
+            {
+              "texture": "packed/combat_source_0",
+              "rectPx": [
+                1094,
+                366,
+                362,
+                362
+              ],
+              "pivotPx": [
+                181,
+                181
+              ],
+              "alphaBounds64Px": [
+                93,
+                101,
+                216,
+                233
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "prop.quest_board": {
+      "cells": {
+        "cell_0": {
+          "texture": "packed/camp_props_source_0",
+          "rectPx": [
+            448,
+            2,
+            443,
+            444
+          ],
+          "pivotPx": [
+            176,
+            414
+          ],
+          "alphaBounds64Px": [
+            64,
+            66,
+            436,
+            415
+          ]
+        }
+      }
+    },
+    "prop.cabinet": {
+      "cells": {
+        "cell_0": {
+          "texture": "packed/camp_props_source_0",
+          "rectPx": [
+            2,
+            2,
+            444,
+            444
+          ],
+          "pivotPx": [
+            202,
+            415
+          ],
+          "alphaBounds64Px": [
+            88,
+            58,
+            383,
+            416
+          ]
+        }
+      }
+    },
+    "prop.gate": {
+      "cells": {
+        "closed": {
+          "texture": "packed/camp_props_source_0",
+          "rectPx": [
+            893,
+            2,
+            445,
+            443
+          ],
+          "pivotPx": [
+            211,
+            375
+          ],
+          "alphaBounds64Px": [
+            3,
+            31,
+            428,
+            376
+          ]
+        }
+      }
+    },
+    "prop.campfire": {
+      "cells": {
+        "lit": {
+          "texture": "packed/camp_props_source_0",
+          "rectPx": [
+            2,
+            448,
+            418,
+            443
+          ],
+          "pivotPx": [
+            185,
+            373
+          ],
+          "alphaBounds64Px": [
+            47,
+            143,
+            348,
+            374
+          ]
+        }
+      }
+    },
+    "dungeon.container": {
+      "cells": {
+        "crate_closed": {
+          "texture": "packed/dungeon_container_source_0",
+          "rectPx": [
+            2,
+            2,
+            444,
+            444
+          ],
+          "pivotPx": [
+            242,
+            397
+          ],
+          "alphaBounds64Px": [
+            57,
+            65,
+            386,
+            397
+          ]
+        },
+        "barrel_closed": {
+          "texture": "packed/dungeon_container_source_0",
+          "rectPx": [
+            448,
+            2,
+            444,
+            444
+          ],
+          "pivotPx": [
+            223,
+            404
+          ],
+          "alphaBounds64Px": [
+            89,
+            61,
+            358,
+            405
+          ]
+        }
+      }
+    },
+    "item.lore": {
+      "cells": {
+        "journal": {
+          "texture": "packed/lore_source_0",
+          "rectPx": [
+            2,
+            2,
+            512,
+            512
+          ],
+          "pivotPx": [
+            256,
+            256
+          ],
+          "alphaBounds64Px": [
+            183,
+            174,
+            356,
+            386
+          ]
+        }
+      }
+    },
+    "environment.foreground": {
+      "cells": {
+        "camp": {
+          "texture": "packed/biome_foreground_source_0",
+          "rectPx": [
+            2,
+            2,
+            887,
+            296
+          ],
+          "pivotPx": [
+            433,
+            277
+          ],
+          "alphaBounds64Px": [
+            27,
+            82,
+            837,
+            277
+          ]
+        },
+        "dungeon": {
+          "texture": "packed/biome_foreground_source_0",
+          "rectPx": [
+            2,
+            300,
+            887,
+            296
+          ],
+          "pivotPx": [
+            450,
+            276
+          ],
+          "alphaBounds64Px": [
+            37,
+            28,
+            858,
+            276
+          ]
+        }
+      }
+    },
+    "environment.atmosphere": {
+      "cells": {
+        "camp": {
+          "texture": "packed/biome_atmosphere_source_0",
+          "rectPx": [
+            2,
+            2,
+            724,
+            362
+          ],
+          "pivotPx": [
+            362,
+            181
+          ],
+          "alphaBounds64Px": [
+            354,
+            158,
+            511,
+            313
+          ]
+        },
+        "dungeon": {
+          "texture": "packed/biome_atmosphere_source_0",
+          "rectPx": [
+            728,
+            2,
+            724,
+            362
+          ],
+          "pivotPx": [
+            362,
+            181
+          ],
+          "alphaBounds64Px": [
+            203,
+            181,
+            345,
+            291
+          ]
+        }
+      }
+    },
+    "ui.main_menu.background": {
+      "cells": {
+        "cell_0": {
+          "texture": "art/source/ui/main_menu_background_source.png",
+          "rectPx": [
+            0,
+            0,
+            1672,
+            941
+          ],
+          "pivotPx": [
+            836,
+            470
+          ],
+          "alphaBounds64Px": [
+            0,
+            0,
+            1672,
+            941
+          ]
+        }
+      }
+    },
+    "ui.logo": {
+      "cells": {
+        "cell_0": {
+          "texture": "art/source/ui/logo_source.png",
+          "rectPx": [
+            0,
+            0,
+            1774,
+            887
+          ],
+          "pivotPx": [
+            887,
+            443
+          ],
+          "alphaBounds64Px": [
+            203,
+            38,
+            1594,
+            859
+          ]
+        }
+      }
+    },
+    "ui.screen_border": {
+      "cells": {
+        "cell_0": {
+          "texture": "art/source/ui/screen_border_source.png",
+          "rectPx": [
+            0,
+            0,
+            1672,
+            941
+          ],
+          "pivotPx": [
+            836,
+            470
+          ],
+          "alphaBounds64Px": [
+            11,
+            9,
+            1662,
+            931
+          ]
+        }
+      }
+    },
+    "ui.buttons": {
+      "cells": {
+        "normal": {
+          "texture": "packed/widgets_source_0",
+          "rectPx": [
+            516,
+            345,
+            512,
+            341
+          ],
+          "pivotPx": [
+            256,
+            170
+          ],
+          "alphaBounds64Px": [
+            50,
+            121,
+            486,
+            231
+          ]
+        },
+        "selected": {
+          "texture": "packed/widgets_source_0",
+          "rectPx": [
+            2,
+            688,
+            512,
+            341
+          ],
+          "pivotPx": [
+            256,
+            170
+          ],
+          "alphaBounds64Px": [
+            38,
+            119,
+            474,
+            231
+          ]
+        },
+        "disabled": {
+          "texture": "packed/widgets_source_0",
+          "rectPx": [
+            516,
+            688,
+            512,
+            341
+          ],
+          "pivotPx": [
+            256,
+            170
+          ],
+          "alphaBounds64Px": [
+            31,
+            121,
+            464,
+            231
+          ]
+        }
+      }
+    },
+    "ui.panel": {
+      "cells": {
+        "cell_0": {
+          "texture": "packed/widgets_source_0",
+          "rectPx": [
+            516,
+            2,
+            512,
+            341
+          ],
+          "pivotPx": [
+            256,
+            170
+          ],
+          "alphaBounds64Px": [
+            53,
+            82,
+            459,
+            314
+          ]
+        }
+      }
+    },
+    "ui.meter": {
+      "cells": {
+        "cell_0": {
+          "texture": "packed/widgets_source_0",
+          "rectPx": [
+            2,
+            2,
+            512,
+            341
+          ],
+          "pivotPx": [
+            256,
+            170
+          ],
+          "alphaBounds64Px": [
+            49,
+            162,
+            490,
+            239
+          ]
+        }
+      }
+    },
+    "ui.hero_portraits": {
+      "cells": {
+        "smith_portrait": {
+          "texture": "packed/hero_portraits_source_0",
+          "rectPx": [
+            2,
+            2,
+            450,
+            409
+          ],
+          "pivotPx": [
+            225,
+            204
+          ],
+          "alphaBounds64Px": [
+            31,
+            17,
+            448,
+            387
+          ]
+        }
+      }
+    },
+    "ui.portrait_frame": {
+      "cells": {
+        "cell_0": {
+          "texture": "packed/widgets_source_0",
+          "rectPx": [
+            2,
+            345,
+            512,
+            341
+          ],
+          "pivotPx": [
+            256,
+            170
+          ],
+          "alphaBounds64Px": [
+            124,
+            58,
+            403,
+            339
+          ]
+        }
+      }
+    },
+    "ui.symbols": {
+      "cells": {
+        "quest": {
+          "texture": "packed/symbols_source_0",
+          "rectPx": [
+            2,
+            2,
+            316,
+            281
+          ],
+          "pivotPx": [
+            158,
+            140
+          ],
+          "alphaBounds64Px": [
+            61,
+            2,
+            283,
+            229
+          ]
+        }
+      }
+    }
+  },
+  "backgrounds": {
+    "bg.camp": "backgrounds/camp.png",
+    "bg.dungeon": "backgrounds/dungeon.png"
+  },
+  "scenes": {
+    "camp": {
+      "nameVi": "Trại Tro Tàn",
+      "background": "bg.camp",
+      "walkableRectR4": [
+        16,
+        235,
+        608,
+        109
+      ],
+      "playerSpawnR4": [
+        44,
+        314
+      ],
+      "status": "PRESENTATION_MAPPING_REVIEW_REQUIRED",
+      "layerPlan": {
+        "base": "bg.camp",
+        "foreground": {
+          "assetId": "environment.foreground",
+          "cell": "camp",
+          "placement": "screen-edge/depth-decor only, test in scene; do not invent collision"
+        },
+        "atmosphere": {
+          "assetId": "environment.atmosphere",
+          "cell": "camp",
+          "render": "decorative particle sprites, low density, no telegraph occlusion"
+        },
+        "status": "SOURCE_MAPPING_QA_PENDING"
+      }
+    },
+    "dungeon_entry": {
+      "nameVi": "Hầm ngục — lối vào",
+      "background": "bg.dungeon",
+      "walkableRectR4": [
+        16,
+        212,
+        608,
+        132
+      ],
+      "playerSpawnR4": [
+        36,
+        302
+      ],
+      "status": "PRESENTATION_MAPPING_REVIEW_REQUIRED",
+      "layerPlan": {
+        "base": "bg.dungeon",
+        "foreground": {
+          "assetId": "environment.foreground",
+          "cell": "dungeon",
+          "placement": "screen-edge/depth-decor only, test in scene; do not invent collision"
+        },
+        "atmosphere": {
+          "assetId": "environment.atmosphere",
+          "cell": "dungeon",
+          "render": "decorative particle sprites, low density, no telegraph occlusion"
+        },
+        "status": "SOURCE_MAPPING_QA_PENDING"
+      }
+    }
+  },
+  "npcBindings": {
+    "npc.blacksmith": {
+      "group": "npc.camp",
+      "action": "npc.blacksmith",
+      "review": true
+    },
+    "npc.merchant": {
+      "group": "npc.camp",
+      "action": "npc.merchant",
+      "review": true
+    },
+    "npc.archivist": {
+      "group": "npc.camp",
+      "action": "npc.archivist",
+      "review": true
+    },
+    "npc.guard": {
+      "group": "npc.camp",
+      "action": "npc.guard",
+      "review": true
+    }
+  },
+  "menu": {
+    "background": "ui.main_menu.background",
+    "logo": "ui.logo",
+    "logoBox": [
+      0.06,
+      0.045,
+      0.35,
+      0.37
+    ],
+    "buttonBoxes": [
+      [
+        0.135,
+        0.435,
+        0.19,
+        0.065
+      ],
+      [
+        0.135,
+        0.515,
+        0.19,
+        0.065
+      ],
+      [
+        0.135,
+        0.595,
+        0.19,
+        0.065
+      ],
+      [
+        0.135,
+        0.675,
+        0.19,
+        0.065
+      ]
+    ],
+    "buttonSkin": "ui.buttons",
+    "buttonLabelsSource": "localization; New Game, Continue, Settings, Exit; disabled Continue if no save"
+  },
+  "windowIcons": [
+    "icons/ironbound_16.png",
+    "icons/ironbound_24.png",
+    "icons/ironbound_32.png",
+    "icons/ironbound_48.png",
+    "icons/ironbound_64.png",
+    "icons/ironbound_128.png",
+    "icons/ironbound_256.png"
+  ],
+  "audio": {
+    "tracks": {
+      "amb_camp": {
+        "path": "audio/ambience/amb_camp.ogg",
+        "bus": "ambience"
+      },
+      "amb_chapter_i": {
+        "path": "r5/audio/ambience/amb_chapter_i.ogg",
+        "bus": "ambience"
+      },
+      "defeat": {
+        "path": "audio/sfx/defeat.wav",
+        "bus": "sfx"
+      },
+      "dodge": {
+        "path": "audio/sfx/dodge.wav",
+        "bus": "sfx"
+      },
+      "guard": {
+        "path": "audio/sfx/guard.wav",
+        "bus": "sfx"
+      },
+      "hammer_impact": {
+        "path": "audio/sfx/hammer_impact.wav",
+        "bus": "sfx"
+      },
+      "hurt": {
+        "path": "audio/sfx/hurt.wav",
+        "bus": "sfx"
+      },
+      "music_camp": {
+        "path": "audio/music/music_camp.ogg",
+        "bus": "music"
+      },
+      "music_chapter_i": {
+        "path": "r5/audio/music/music_chapter_i.ogg",
+        "bus": "music"
+      },
+      "parry": {
+        "path": "audio/sfx/parry.wav",
+        "bus": "sfx"
+      },
+      "ui_click": {
+        "path": "r5/audio/sfx/ui_click.wav",
+        "bus": "ui"
+      },
+      "ui_error": {
+        "path": "r5/audio/sfx/ui_error.wav",
+        "bus": "ui"
+      }
+    },
+    "scenes": {
+      "camp": {
+        "music": "music_camp",
+        "ambience": "amb_camp"
+      },
+      "chapter_I": {
+        "music": "music_chapter_i",
+        "ambience": "amb_chapter_i"
+      }
+    },
+    "events": {
+      "combat.hit.hammer": "hammer_impact",
+      "combat.dodge": "dodge",
+      "combat.guard": "guard",
+      "combat.parry": "parry",
+      "combat.hurt": "hurt",
+      "death.commit": "defeat",
+      "ui.select": "ui_click",
+      "ui.error": "ui_error",
+      "rat.lunge": "dodge"
+    },
+    "buses": {
+      "master": -3,
+      "music": -16,
+      "ambience": -20,
+      "sfx": -8,
+      "telegraph": -4,
+      "ui": -12
+    },
+    "crossfadeSeconds": 1.0
+  }
+}

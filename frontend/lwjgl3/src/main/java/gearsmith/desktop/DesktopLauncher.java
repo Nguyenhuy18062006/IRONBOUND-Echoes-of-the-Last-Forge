@@ -1,7 +1,11 @@
 package gearsmith.desktop;
 
+import com.badlogic.gdx.Files;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
+import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Files;
+import com.badlogic.gdx.utils.JsonReader;
+import com.badlogic.gdx.utils.JsonValue;
 import gearsmith.game.GearsmithGame;
 import java.util.Arrays;
 
@@ -10,6 +14,10 @@ public final class DesktopLauncher {
         boolean developer = Arrays.asList(args).contains("--developer");
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
         config.setTitle("IRONBOUND: Echoes of the Last Forge" + (developer ? " [Developer Mode]" : ""));
+        JsonValue manifest = new JsonReader().parse(new Lwjgl3Files().classpath("r5/assets.json"));
+        String[] icons = manifest.require("windowIcons").asStringArray();
+        for (int i = 0; i < icons.length; i++) icons[i] = "r5/" + icons[i];
+        config.setWindowIcon(Files.FileType.Classpath, icons);
         config.setWindowedMode(960, 540);
         config.useVsync(true);
         config.setForegroundFPS(60);

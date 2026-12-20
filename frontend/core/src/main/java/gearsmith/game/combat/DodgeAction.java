@@ -66,6 +66,10 @@ public final class DodgeAction {
         return stamina / maxStamina;
     }
 
+    public float stamina() { return stamina; }
+
+    public float maxStamina() { return maxStamina; }
+
     public boolean invulnerable() {
         return active() && elapsed() >= immunityStart && elapsed() < immunityEnd;
     }

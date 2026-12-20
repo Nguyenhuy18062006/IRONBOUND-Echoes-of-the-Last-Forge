@@ -31,3 +31,10 @@
 - [ ] Chuẩn bị tài nguyên thật theo đặc tả trong [ASSETS_GUIDE.md](ASSETS_GUIDE.md).
 
 Công nghệ backend và deployment theo [ROADMAP.md](ROADMAP.md).
+
+## Tích hợp R5.1.0
+
+- [x] Kiểm tra bốn PART, áp dụng DOCS_UPDATE_01 và chạy verifier UTF-8 cho 284 checksum.
+- [x] Nối tài nguyên R5 cho menu, Trại Tro Tàn và lối vào Hầm ngục. Ghi nhận ảnh chụp và đối chiếu ba concept được duyệt.
+- [ ] Kiểm thử đầy đủ thiết lập, cinematic, chọn lớp và tutorial theo [tiến độ R5](../PROGRESS_R5.md).
+- [ ] Hoàn thiện chuỗi nhiệm vụ, combat, RPG và đóng gói Windows theo [tiến độ R5](../PROGRESS_R5.md).

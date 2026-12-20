@@ -11,9 +11,12 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
 import com.badlogic.gdx.utils.viewport.FitViewport;
+import gearsmith.game.assets.R5Assets;
+import gearsmith.game.audio.R5Audio;
 import gearsmith.game.combat.DodgeAction;
 import gearsmith.game.combat.DungeonEncounter;
 import gearsmith.game.progression.LevelProgression;
+import gearsmith.game.ui.R5Hud;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -37,19 +40,25 @@ public final class ExplorationView {
     private final int width, height;
     private final String questTitle;
     private final DungeonEncounter.Rat[] visibleRats;
+    private final R5SceneArt sceneArt;
+    private final R5Hud hud;
+    private final R5Audio sceneAudio;
     private float accumulator, animationTime, sceneTime, defeatTime;
     private String lastAnimation = "";
     private boolean pendingDodge, pendingAttack, pendingCharge;
     private boolean audioEnabled = true;
 
-    public ExplorationView(Texture pixel) {
+    public ExplorationView(Texture pixel, R5Assets assets, R5Audio sceneAudio) {
         this.pixel = pixel;
+        this.sceneAudio = sceneAudio;
         JsonValue data = new JsonReader().parse(Gdx.files.internal("exploration/scenes.json"));
         JsonValue render = data.get("render");
         width = render.getInt("logicalWidth");
         height = render.getInt("logicalHeight");
         viewport = new FitViewport(width, height);
-        for (JsonValue asset : data.get("assets")) art.put(asset.name, new Art(asset));
+        for (JsonValue asset : data.get("assets")) art.put(asset.name, new Art(asset, assets == null));
+        sceneArt = assets == null ? null : new R5SceneArt(assets, height);
+        hud = assets == null ? null : new R5Hud(assets, pixel);
 
         Map<String, Exploration.Room> rooms = new HashMap<>();
         JsonValue scenes = data.get("scenes");
@@ -57,6 +66,7 @@ public final class ExplorationView {
         for (JsonValue scene : scenes) {
             Exploration.Room room = readRoom(scene);
             rooms.put(room.id, room);
+            if (sceneArt != null) sceneArt.preload(room);
             if ("dungeon_entry".equals(room.id)) spawns = scene.get("enemySpawns");
         }
         JsonValue mission = data.get("mission");
@@ -73,6 +83,10 @@ public final class ExplorationView {
         visibleRats = new DungeonEncounter.Rat[rats.length];
         System.arraycopy(rats, 0, visibleRats, 0, rats.length);
         font = new BitmapFont(Gdx.files.internal("exploration/vietnamese.fnt"));
+        if (sceneAudio != null) {
+            music = ambience = null;
+            return;
+        }
         JsonValue audio = data.get("audio");
         JsonValue buses = data.get("busDefaultsDb");
         music = loadLoop(audio.getString("music"), buses.getFloat("master") + buses.getFloat("music"));
@@ -216,7 +230,12 @@ public final class ExplorationView {
     }
 
     public void stop() {
-        setCampAudio(false);
+        if (sceneAudio == null) setCampAudio(false);
+        else sceneAudio.scene("camp", false);
+    }
+
+    public void resume() {
+        setCampAudio("camp".equals(exploration.room.id));
     }
 
     public void setAudioEnabled(boolean enabled) {
@@ -224,6 +243,10 @@ public final class ExplorationView {
     }
 
     private void setCampAudio(boolean camp) {
+        if (sceneAudio != null) {
+            sceneAudio.scene(camp ? "camp" : "chapter_I", true);
+            return;
+        }
         boolean play = camp && audioEnabled;
         if (music != null) {
             if (play) music.play();
@@ -274,7 +297,11 @@ public final class ExplorationView {
         viewport.apply();
         batch.setProjectionMatrix(viewport.getCamera().combined);
         batch.begin();
-        batch.draw(art.get(exploration.room.background).texture, 0, 0);
+        if (sceneArt == null) batch.draw(art.get(exploration.room.background).texture, 0, 0);
+        else {
+            sceneArt.background(batch, exploration.room, width);
+            sceneArt.atmosphere(batch, exploration.room.id, width, sceneTime);
+        }
         if (exploration.inDungeon()) drawLanes(batch);
         int ratIndex = 0;
         int ratCount = exploration.inDungeon() ? visibleRats.length : 0;
@@ -295,8 +322,11 @@ public final class ExplorationView {
             }
             String cell = "enter_dungeon".equals(prop.interaction) && !exploration.questStarted()
                 ? "closed" : prop.cell;
-            Art sprite = art.get(prop.asset);
-            sprite.draw(batch, height, prop.x, prop.y, cell == null ? null : sprite.cells.get(cell), false);
+            if (sceneArt != null) sceneArt.prop(batch, prop, cell);
+            else {
+                Art sprite = art.get(prop.asset);
+                sprite.draw(batch, height, prop.x, prop.y, cell == null ? null : sprite.cells.get(cell), false);
+            }
         }
         while (ratIndex < ratCount) {
             DungeonEncounter.Rat rat = visibleRats[ratIndex++];
@@ -307,6 +337,7 @@ public final class ExplorationView {
             drawRat(batch, rat);
         }
         if (!playerDrawn) drawPlayer(batch, animation);
+        if (sceneArt != null) sceneArt.foreground(batch, exploration.room.id);
         drawHud(batch);
         batch.end();
     }
@@ -336,12 +367,20 @@ public final class ExplorationView {
             animation = "hurt";
             time = encounter.hurtElapsed();
         }
+        if (sceneArt != null) sceneArt.shadow(batch, exploration.x, exploration.y, 39, 12);
         if (exploration.dodge.active()) {
             drawClip(batch, art.get("vfx.combat"), "dodge_dust", exploration.dodge.elapsed(),
                 exploration.x - exploration.facing * 7, exploration.y, exploration.facing < 0);
         }
         if (encounter.hurt()) batch.setColor(1, 0.64f, 0.56f, 1);
-        drawClip(batch, sprite, animation, time, exploration.x, exploration.y, exploration.facing < 0);
+        if (sceneArt == null) {
+            drawClip(batch, sprite, animation, time, exploration.x, exploration.y, exploration.facing < 0);
+        } else {
+            JsonValue clip = sprite.animations.get(animation);
+            float progress = time / duration(clip);
+            sceneArt.smith(batch, animation, exploration.x, exploration.y, exploration.facing, progress,
+                (int) (time * clip.getInt("fps")));
+        }
         batch.setColor(Color.WHITE);
     }
 
@@ -349,6 +388,10 @@ public final class ExplorationView {
         JsonValue clip = sprite.animations.get(animation);
         JsonValue frames = clip.get("frames");
         int elapsedFrames = (int) (time * clip.getInt("fps"));
+        if (sceneArt != null) {
+            sceneArt.effect(batch, animation, x, y, flip ? -1 : 1, time / duration(clip), elapsedFrames);
+            return;
+        }
         int index = clip.getBoolean("loop") ? elapsedFrames % frames.size : Math.min(elapsedFrames, frames.size - 1);
         sprite.draw(batch, height, x, y, frames.get(index), flip);
     }
@@ -383,7 +426,13 @@ public final class ExplorationView {
             elapsed = rat.stagger > 0 ? 0.2f : 0.3f - rat.hurt;
         }
         if (rat.hp > 0 && rat.hurt > 0) batch.setColor(1, 0.68f, 0.60f, 1);
-        drawClip(batch, sprite, animation, elapsed, rat.x, rat.y, rat.facing > 0);
+        if (sceneArt == null) drawClip(batch, sprite, animation, elapsed, rat.x, rat.y, rat.facing > 0);
+        else {
+            sceneArt.shadow(batch, rat.x, rat.y, 27, 8);
+            JsonValue clip = sprite.animations.get(animation);
+            sceneArt.rat(batch, animation, rat.x, rat.y, rat.facing, elapsed / duration(clip),
+                (int) (elapsed * clip.getInt("fps")));
+        }
         batch.setColor(Color.WHITE);
         if (rat.hurt > 0 && rat.defeat < 0.3f) {
             drawClip(batch, art.get("vfx.combat"), "hammer_impact",
@@ -392,12 +441,35 @@ public final class ExplorationView {
     }
 
     private void play(String event) {
+        if (sceneAudio != null) {
+            sceneAudio.play(event);
+            return;
+        }
         Sound effect = effects.get(event);
         if (audioEnabled && effect != null) effect.play(volumes.get(event));
     }
 
     private void drawHud(SpriteBatch batch) {
         boolean camp = "camp".equals(exploration.room.id);
+        DungeonEncounter encounter = exploration.combat;
+        Exploration.Exit exit = exploration.nearbyExit();
+        String hint = "";
+        if (exploration.nearbyBlacksmith() != null) {
+            hint = exploration.questStarted() ? ""
+                : "E — Nói chuyện với thợ trưởng và nhận nhiệm vụ";
+        } else if (exit != null) {
+            hint = exploration.isOpen(exit) ? (camp ? "E — Vào hầm ngục" : "E — Về Trại Tro Tàn")
+                : (camp ? "Hãy nhận nhiệm vụ từ thợ trưởng." : "Đường vào hành lang đang khóa.");
+        }
+        if (encounter.health() == 0) hint = "Smith đã gục. Nhấn Esc để quay về menu.";
+        else if (!camp && encounter.counterReady()) hint = "Đỡ đúng nhịp. Nhấn F để phản đòn.";
+        if (hud != null) {
+            String objective = camp ? exploration.questStarted() ? "Tìm Mảnh Tàn Lửa trong hầm ngục." : exploration.room.objective
+                : encounter.cleared() ? "Đã dọn đàn chuột ở lối vào." : "Dọn đàn chuột ở lối vào Hầm ngục.";
+            hud.draw(batch, font, width, height, encounter.health(), encounter.maxHealth(), exploration.dodge.stamina(),
+                exploration.dodge.maxStamina(), exploration.progression, camp ? questTitle : exploration.room.name, objective, hint);
+            return;
+        }
         panel(batch, 10, height - 63, width - 20, 53);
         font.setColor(COPPER);
         font.draw(batch, exploration.room.name, 20, height - 17);
@@ -412,30 +484,19 @@ public final class ExplorationView {
         batch.draw(pixel, width - 145, height - 28, 122 * exploration.dodge.staminaFraction(), 5);
         batch.setColor(Color.WHITE);
         font.setColor(CREAM);
-        DungeonEncounter encounter = exploration.combat;
         String objective = camp
             ? exploration.questStarted() ? questTitle + " — Đã nhận nhiệm vụ Mảnh Tàn Lửa." : exploration.room.objective
             : encounter.cleared() ? "Đã dọn hết chuột. Hành lang tiếp theo đang được xây dựng."
             : "Dọn đàn chuột ở lối vào Hầm ngục.";
         font.draw(batch, objective, 20, height - 39);
 
-        String hint = "WASD / Phím hướng: Di chuyển    Space: Né    Esc: Trở về menu";
         if (!camp) {
             font.setColor(HEALTH);
             font.draw(batch, "HP " + encounter.health() + "/" + encounter.maxHealth(), width - 112, height - 39);
             font.setColor(CREAM);
-            hint = "F: Đánh    Giữ R: Tích lực    Shift: Đỡ    Space: Né    Esc: Menu";
         }
-        Exploration.Exit exit = exploration.nearbyExit();
-        if (exploration.nearbyBlacksmith() != null) {
-            hint = exploration.questStarted() ? "Nhiệm vụ đã nhận. Tìm Mảnh Tàn Lửa trong hầm ngục."
-                : "E — Nói chuyện với thợ trưởng và nhận nhiệm vụ";
-        } else if (exit != null) {
-            hint = exploration.isOpen(exit) ? (camp ? "E — Vào hầm ngục" : "E — Về Trại Tro Tàn")
-                : (camp ? "Hãy nhận nhiệm vụ từ thợ trưởng." : "Đường vào hành lang đang khóa.");
-        }
-        if (encounter.health() == 0) hint = "Smith đã gục. Nhấn Esc để quay về menu.";
-        else if (!camp && encounter.counterReady()) hint = "Đỡ đúng nhịp. Nhấn F để phản đòn.";
+        if (hint.isEmpty()) hint = camp ? "WASD / Phím hướng: Di chuyển    Space: Né    Esc: Trở về menu"
+            : "F: Đánh    Giữ R: Tích lực    Shift: Đỡ    Space: Né    Esc: Menu";
         panel(batch, 10, 9, width - 20, 30);
         font.draw(batch, hint, 20, 32);
     }
@@ -450,7 +511,8 @@ public final class ExplorationView {
 
     public void dispose() {
         font.dispose();
-        for (Art sprite : art.values()) sprite.texture.dispose();
+        if (sceneArt != null) sceneArt.dispose();
+        for (Art sprite : art.values()) if (sprite.texture != null) sprite.texture.dispose();
         for (Sound effect : effects.values()) effect.dispose();
         if (music != null) music.dispose();
         if (ambience != null) ambience.dispose();
@@ -461,12 +523,12 @@ public final class ExplorationView {
         final int width, height, anchorX, anchorY;
         final JsonValue cells, animations;
 
-        Art(JsonValue asset) {
-            texture = new Texture(Gdx.files.internal(asset.getString("path")));
-            texture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+        Art(JsonValue asset, boolean loadTexture) {
+            texture = loadTexture ? new Texture(Gdx.files.internal(asset.getString("path"))) : null;
+            if (texture != null) texture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
             JsonValue grid = asset.get("grid");
-            width = grid == null ? texture.getWidth() : grid.getInt("cellWidth");
-            height = grid == null ? texture.getHeight() : grid.getInt("cellHeight");
+            width = grid == null ? asset.getInt("width") : grid.getInt("cellWidth");
+            height = grid == null ? asset.getInt("height") : grid.getInt("cellHeight");
             JsonValue anchor = asset.get("anchorPx");
             anchorX = anchor == null ? width / 2 : anchor.getInt(0);
             anchorY = anchor == null ? height : anchor.getInt(1);
