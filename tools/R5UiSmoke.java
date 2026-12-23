@@ -44,6 +44,7 @@ public final class R5UiSmoke extends ApplicationAdapter {
     private String preEnding;
     private int otherEnding;
     private float dodgeStartX, dodgeStartY, dodgeStartStamina;
+    private float walkPixelsPerSecond;
     private boolean dodgeCaptured;
     private boolean dodgeCooldownCaptured;
 
@@ -563,6 +564,10 @@ public final class R5UiSmoke extends ApplicationAdapter {
             case 200:
                 scene().x = 202;
                 scene().y = 300;
+                for (int i = 0; i < 12; i++) scene().step(1f / 120, 1, 0, false);
+                walkPixelsPerSecond = (scene().x - 202) * 10;
+                require(walkPixelsPerSecond > 100, "walk speed sampled on open floor");
+                scene().x = 202;
                 held = Input.Keys.D;
                 break;
             case 201:
@@ -577,7 +582,13 @@ public final class R5UiSmoke extends ApplicationAdapter {
                 break;
             case 202:
                 if (scene().dodge.active()) {
-                    if (!dodgeCaptured && scene().dodge.elapsed() >= 0.16f) {
+                    if (!dodgeCaptured && scene().dodge.elapsed() >= 0.10f) {
+                        float burst = scene().x - dodgeStartX;
+                        float dodgeBurstRatio = burst / (walkPixelsPerSecond * scene().dodge.elapsed());
+                        require(dodgeBefore ? dodgeBurstRatio < 3 : dodgeBurstRatio >= 5 && burst >= 74,
+                            "initial dash speed relative to walking: " + dodgeBurstRatio);
+                        System.out.printf("Space at %.0f ms: %.1f px vs %.1f px walking (%.1fx)%n", scene().dodge.elapsed() * 1000,
+                            burst, walkPixelsPerSecond * scene().dodge.elapsed(), dodgeBurstRatio);
                         capture("during-space");
                         dodgeCaptured = true;
                     }
@@ -586,7 +597,7 @@ public final class R5UiSmoke extends ApplicationAdapter {
                 }
                 if (scene().x == dodgeStartX) { phase--; break; }
                 float distance = scene().x - dodgeStartX;
-                float expected = dodgeBefore ? 172f / 3 : 92;
+                float expected = dodgeBefore ? 92 : 128;
                 require(Math.abs(distance - expected) < 0.2f && scene().y == dodgeStartY,
                     "Space travels expected distance: " + distance);
                 require(Math.abs(scene().dodge.stamina() - (dodgeStartStamina - 20)) < 0.01f,
@@ -594,7 +605,7 @@ public final class R5UiSmoke extends ApplicationAdapter {
                 require(dodgeCaptured, "actual mid-dodge frame captured");
                 capture("after-space");
                 if (dodgeBefore) {
-                    System.out.println("PASS: original dodge travelled " + distance + " px");
+                    System.out.println("PASS: previous dodge travelled " + distance + " px");
                     Gdx.app.exit();
                 } else {
                     key = Input.Keys.SPACE;
@@ -619,20 +630,44 @@ public final class R5UiSmoke extends ApplicationAdapter {
                 break;
             case 205:
                 if (scene().dodge.active() || scene().x == dodgeStartX) { phase--; break; }
-                require(Math.abs(scene().x - dodgeStartX - 92) < 0.2f && scene().y == dodgeStartY,
+                require(Math.abs(scene().x - dodgeStartX - 128) < 0.2f && scene().y == dodgeStartY,
                     "Space after walking up defaults to facing, not the prior depth direction");
                 break;
             case 206:
                 if (scene().dodge.stamina() < 98) { phase--; break; }
-                scene().x = 622;
+                scene().x = 510;
+                scene().y = 300;
+                held = Input.Keys.A;
                 key = Input.Keys.SPACE;
                 break;
             case 207:
+                held = -1;
+                if (scene().dodge.active() || scene().x == 510) { phase--; break; }
+                require(Math.abs(scene().x - 382) < 0.2f, "held direction makes Space glide left");
+                break;
+            case 208:
+                if (scene().dodge.stamina() < 98) { phase--; break; }
+                scene().x = 305;
+                scene().y = 310;
+                held = Input.Keys.D;
+                key = Input.Keys.SPACE;
+                break;
+            case 209:
+                held = -1;
+                if (scene().dodge.active() || scene().x == 305) { phase--; break; }
+                require(scene().x < 309, "fast dash cannot tunnel through the campfire footbox");
+                break;
+            case 210:
+                if (scene().dodge.stamina() < 98) { phase--; break; }
+                scene().x = 622;
+                key = Input.Keys.SPACE;
+                break;
+            case 211:
                 if (scene().dodge.active() || scene().x == 622) { phase--; break; }
                 require(scene().x <= 624 && field(view(), "dodgeNotice").toString().startsWith("Vướng vật cản"),
                     "wall stops the dash and reports the obstruction");
                 capture("dodge-wall");
-                System.out.println("PASS: 92 px dodge, visual frames, stamina, cooldown, neutral facing and wall feedback");
+                System.out.println("PASS: 128 px dodge, initial speed, visuals, stamina, cooldown, direction and collisions");
                 Gdx.app.exit();
                 break;
         }

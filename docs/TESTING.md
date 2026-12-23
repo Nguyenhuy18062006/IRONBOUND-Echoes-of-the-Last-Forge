@@ -41,3 +41,12 @@ Smoke test desktop xác minh di chuyển, né, đòn F trúng chuột qua input 
 Ca kiểm thử né của Smith xác nhận chi phí 20 thể lực, độ trễ hồi 450 ms, hồi 20/giây tới giới hạn và từ chối né khi thiếu thể lực hoặc còn cooldown. Ca combat đối chiếu đòn một lần tại mốc tiếp xúc, giới hạn ba mục tiêu, vật cản, hủy tích lực sớm, tích lực tối đa, đỡ trước mặt/sau lưng, vỡ thế đỡ khi thiếu thể lực, parry và phản đòn. Chuột đánh trượt trong cửa sổ miễn nhiễm 40–200 ms theo đồng hồ mô phỏng và gây sát thương trở lại sau đó.
 
 JDK 26.0.1 phát cảnh báo API native của Gradle, phản xạ của GWT và JNI/deprecation của LWJGL3. GWT cũng từ chối `clone()` trên mảng đối tượng ở đường vẽ, đã thay bằng `System.arraycopy` và kiểm tra lại bằng build web. Các phiên bản công nghệ vẫn giữ nguyên.
+
+## Lướt né R5
+
+Sau khi build, biên dịch `tools/R5UiSmoke.java` vào thư mục lớp kiểm thử, dùng thư viện từ bản Desktop hoặc thư mục `app` của app-image. Truyền các tham số sau cho `R5UiSmoke`.
+
+| Tham số | Xác minh |
+| --- | --- |
+| `960 build/r5-check/dash-speed-lwjgl 0 --dodge` | So Space với tốc độ đi ở đầu động tác, đo 128 px khi đường trống, chụp VFX, kiểm tra 20 thể lực, khóa nhấn dồn, đổi hướng, va chạm lửa trại và biên sàn. |
+| `960 build/r5-check/dash-speed-training 0 --tutorial` | Lướt ra khỏi vòng cảnh báo rồi trở lại đỡ gần bia. Dùng lần lượt chỉ số `0` đến `3` và thư mục ảnh riêng để kiểm tra đủ bốn lớp. |

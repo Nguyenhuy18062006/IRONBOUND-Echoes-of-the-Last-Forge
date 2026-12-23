@@ -21,7 +21,9 @@ final class OpeningTutorial {
 
     void prepare(Exploration scene) {
         if (scene.inDungeon()) return;
-        boolean atRange = practiceLesson() && Math.abs(scene.x - TARGET_X) <= 90 && Math.abs(scene.y - TARGET_Y) <= 48;
+        boolean nearTarget = Math.abs(scene.x - TARGET_X) <= 90 && Math.abs(scene.y - TARGET_Y) <= 48;
+        boolean resolvingDodge = lesson == Lesson.DODGE && warning > 0;
+        boolean atRange = practiceLesson() && (nearTarget || resolvingDodge);
         if (atRange && !scene.combat.practicing()) {
             dummy.reset();
             scene.combat.activateEnemies(targets);

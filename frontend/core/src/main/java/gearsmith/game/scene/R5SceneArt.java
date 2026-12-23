@@ -227,18 +227,22 @@ final class R5SceneArt {
         int frames = clip.require("frames").size;
         R5Assets.Frame dust = assets.frame(clip, Math.min(frames - 1, (int) (frames * progress)));
         float fade = 1 - progress;
-        batch.setColor(1, 0.86f, 0.65f, 0.90f * fade);
-        dust.drawAt(batch, x0 + dx * 0.18f, height - y0 - dy * 0.18f, dust.scaleForHeight(25), dx < 0);
+        batch.setColor(1, 0.86f, 0.65f, fade);
+        dust.drawAt(batch, x0, height - y0, dust.scaleForHeight(32), dx < 0);
         if (dx * dx + dy * dy > 18 * 18) {
-            batch.setColor(0.77f, 0.88f, 1, 0.40f * fade);
-            hero(batch, school, "dodge", x0 + dx * 0.16f, y0 + dy * 0.16f, state.dodgeFacing(), 0.45f, 0);
+            batch.setColor(0.65f, 0.81f, 1, 0.31f * fade);
+            hero(batch, school, "dodge", x0 + dx * 0.22f, y0 + dy * 0.22f, state.dodgeFacing(), 0.15f, 0);
+            batch.setColor(0.88f, 0.93f, 1, 0.53f * fade);
+            hero(batch, school, "dodge", x0 + dx * 0.53f, y0 + dy * 0.53f, state.dodgeFacing(), 0.38f, 0);
             float length = (float) Math.sqrt(dx * dx + dy * dy);
             float angle = (float) Math.toDegrees(Math.atan2(-dy, dx));
-            batch.setColor(0.94f, 0.79f, 0.57f, 0.82f * fade);
-            batch.draw(pixel, x0, height - y0 + 16, 0, 0, length * 0.66f, 2,
+            batch.setColor(1, 0.80f, 0.53f, 0.87f * fade);
+            batch.draw(pixel, x0, height - y0 + 11, 0, 0, length * 0.78f, 3,
                 1, 1, angle, 0, 0, 1, 1, false, false);
-            batch.setColor(0.80f, 0.87f, 0.97f, 0.63f * fade);
-            batch.draw(pixel, x0 + dx * 0.09f, height - y0 - dy * 0.09f + 27, 0, 0, length * 0.42f, 1,
+            batch.setColor(0.83f, 0.91f, 1, 0.80f * fade);
+            batch.draw(pixel, x0 + dx * 0.09f, height - y0 - dy * 0.09f + 24, 0, 0, length * 0.56f, 2,
+                1, 1, angle, 0, 0, 1, 1, false, false);
+            batch.draw(pixel, x0 + dx * 0.23f, height - y0 - dy * 0.23f + 33, 0, 0, length * 0.29f, 1,
                 1, 1, angle, 0, 0, 1, 1, false, false);
         }
         batch.setColor(Color.WHITE);

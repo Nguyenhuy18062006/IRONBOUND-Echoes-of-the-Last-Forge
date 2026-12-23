@@ -15,7 +15,7 @@ import java.util.Set;
 /** Trạng thái khám phá với tọa độ chân theo quy ước gốc trên trái của manifest. */
 public final class Exploration {
     private static final float SPEED = 110f;
-    private static final float DODGE_DISTANCE = 92f;
+    private static final float DODGE_DISTANCE = 128f;
     private float dodgeX, dodgeY, dodgeOriginX, dodgeOriginY, dodgeEndX, dodgeEndY;
     private int dodgeFacing;
     private DodgeAction.Result dodgeResult = DodgeAction.Result.NONE;
@@ -193,10 +193,12 @@ public final class Exploration {
             combat.handleInput(dt, aimX, aimY, attackPressed, chargePressed, chargeHeld, guardHeld, dodge);
         }
         float oldX = x, oldY = y;
+        float dodgeBefore = dodge.elapsed();
         float time = dodge.advance(dt);
         if (time > 0) {
-            float distance = DODGE_DISTANCE * time / dodge.duration();
-            move(dodgeX * distance, dodgeY * distance);
+            float duration = dodge.duration();
+            float distance = dodgeTravel(dodge.elapsed() / duration) - dodgeTravel(dodgeBefore / duration);
+            moveInSteps(dodgeX, dodgeY, distance);
             dodgeEndX = x;
             dodgeEndY = y;
         } else if (length > 0 && !combat.actionLocked() && !combat.guarding()) {
@@ -217,6 +219,12 @@ public final class Exploration {
             }
             if (inDungeon && combat.hammerHit() && !replay) rewardDefeatedEnemies();
         }
+    }
+
+    private static float dodgeTravel(float progress) {
+        // Phần đầu bứt tốc. Phần cuối giảm về gần tốc độ đi để nối lại điều khiển tự nhiên.
+        float tail = 1 - progress;
+        return DODGE_DISTANCE * (0.20f * progress + 0.80f * (1 - tail * tail * tail));
     }
 
     DodgeAction.Result dodgeResult() { return dodgeResult; }
@@ -240,10 +248,7 @@ public final class Exploration {
             switch (skill.action) {
                 case GUARD: combat.skillGuard(skill.defense, skill.duration); break;
                 case SLIDE:
-                    for (float remaining = skill.distance; remaining > 0; remaining -= 3) {
-                        float step = Math.min(3, remaining);
-                        move(aimX * step, aimY * step);
-                    }
+                    moveInSteps(aimX, aimY, skill.distance);
                     combat.skillShot(skill, x, y, aimX, aimY);
                     break;
                 case PIERCE: combat.skillShot(skill, x, y, aimX, aimY); break;
@@ -420,6 +425,14 @@ public final class Exploration {
 
     private boolean canOccupy(float footX, float footY) {
         return room.walkable.contains(footX, footY) && !blocked(footX, footY);
+    }
+
+    private void moveInSteps(float directionX, float directionY, float distance) {
+        // Dò footbox dọc đường, kể cả khi bước mô phỏng đầu của cú lướt đi xa.
+        for (float remaining = distance; remaining > 0; remaining -= 3) {
+            float step = Math.min(3, remaining);
+            move(directionX * step, directionY * step);
+        }
     }
 
     private void move(float dx, float dy) {
