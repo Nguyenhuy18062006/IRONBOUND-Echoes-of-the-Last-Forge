@@ -7,6 +7,8 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.Align;
 import gearsmith.game.assets.R5Assets;
 import gearsmith.game.progression.LevelProgression;
+import gearsmith.game.scene.Exploration;
+import gearsmith.game.combat.ClassSkill;
 
 public final class R5Hud {
     private static final Color HP = Color.valueOf("bc4742");
@@ -16,9 +18,11 @@ public final class R5Hud {
     private static final Color TEXT = Color.valueOf("fff2da");
     private final R5Assets.Frame panel, portrait, portraitFrame, meter, quest;
     private final Texture pixel;
+    private final R5Assets assets;
 
     public R5Hud(R5Assets assets, Texture pixel, String heroId) {
         this.pixel = pixel;
+        this.assets = assets;
         panel = assets.cell("ui.panel", "cell_0");
         portrait = assets.cell("ui.hero_portraits", heroId.substring(heroId.indexOf('.') + 1) + "_portrait");
         portraitFrame = assets.cell("ui.portrait_frame", "cell_0");
@@ -45,7 +49,7 @@ public final class R5Hud {
         bar(batch, font, xp, fraction, height - 49, XP);
         if (capacity > 0) {
             font.setColor(TEXT);
-            font.draw(batch, "Đạn " + ammunition + "/" + capacity + " · X: Nạp", 69, height - 56);
+            font.draw(batch, "Đạn " + ammunition + "/" + capacity + " · X: Nạp", 69, height - 72);
         }
 
         int panelX = width - 198, panelY = height - 65;
@@ -61,6 +65,34 @@ public final class R5Hud {
         if (!hint.isEmpty()) {
             panel.panel(batch, (width - 368) / 2f, 8, 368, 27, 55, 6);
             font.draw(batch, hint, (width - 354) / 2f, 26, 354, Align.center, false);
+        }
+    }
+
+    public void skills(SpriteBatch batch, BitmapFont font, int width, int height, Exploration state, String rune, float runeCooldown) {
+        font.getData().setScale(0.60f);
+        bar(batch, font, "Ember " + (int) state.ember() + "/" + (int) state.emberMax(),
+            state.ember() / Math.max(1, state.emberMax()), height - 64, Color.TEAL);
+        ClassSkill[] skills = state.skills();
+        for (int i = 0; i < skills.length; i++) {
+            float x = width / 2f - 44 + 44 * i;
+            ClassSkill skill = skills[i];
+            boolean unlocked = state.progression.current().number >= skill.unlockLevel;
+            assets.cell("ui.slots", "normal").fit(batch, x, 39, 41, 35, true);
+            if (!unlocked) batch.setColor(0.44f, 0.44f, 0.44f, 1);
+            assets.cell("ui.class_skills", skill.id).fit(batch, x + 8, 44, 25, 23, true);
+            batch.setColor(Color.WHITE);
+            font.setColor(GOLD);
+            float cooldown = state.skillCooldown(i);
+            String label = !unlocked ? "Lv " + skill.unlockLevel : cooldown > 0 ? (int) Math.ceil(cooldown) + "s" : Integer.toString(i + 1);
+            font.draw(batch, label, x, 46, 41, Align.center, false);
+        }
+        if (rune != null) {
+            float x = width / 2f + 44;
+            com.badlogic.gdx.utils.JsonValue icon = assets.manifest().require("campaign").require("itemIcons").require(rune);
+            assets.cell("ui.slots", "normal").fit(batch, x, 39, 41, 35, true);
+            assets.cell(icon.getString("assetId"), icon.getString("cell")).fit(batch, x + 8, 44, 25, 23, true);
+            font.setColor(GOLD);
+            font.draw(batch, runeCooldown > 0 ? (int) Math.ceil(runeCooldown) + "s" : "3", x, 46, 41, Align.center, false);
         }
     }
 

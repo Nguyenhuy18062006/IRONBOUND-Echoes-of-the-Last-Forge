@@ -8,10 +8,18 @@ public final class EnemyAttack {
     public final int damage;
     public final float windup, recovery, range, width, spread, innerRadius;
     public final boolean targetCentered, blockable;
+    public final float slowFraction, slowSeconds, repeatWindup;
+    public final boolean thermal;
     private final float coneCos;
 
     public EnemyAttack(String id, Shape shape, int damage, float windup, float recovery, float range, float width,
                        float spread, float innerRadius, boolean targetCentered, boolean blockable) {
+        this(id, shape, damage, windup, recovery, range, width, spread, innerRadius, targetCentered, blockable, 0, 0, 0, false);
+    }
+
+    public EnemyAttack(String id, Shape shape, int damage, float windup, float recovery, float range, float width,
+                       float spread, float innerRadius, boolean targetCentered, boolean blockable,
+                       float slowFraction, float slowSeconds, float repeatWindup, boolean thermal) {
         this.id = id;
         this.shape = shape;
         this.damage = damage;
@@ -23,6 +31,10 @@ public final class EnemyAttack {
         this.innerRadius = innerRadius;
         this.targetCentered = targetCentered;
         this.blockable = blockable;
+        this.slowFraction = slowFraction;
+        this.slowSeconds = slowSeconds;
+        this.repeatWindup = repeatWindup;
+        this.thermal = thermal;
         coneCos = (float) Math.cos(Math.toRadians(spread / 2));
     }
 

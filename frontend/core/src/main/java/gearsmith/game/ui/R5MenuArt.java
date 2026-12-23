@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Rectangle;
+import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.JsonValue;
 import gearsmith.game.assets.R5Assets;
 
@@ -63,12 +64,19 @@ public final class R5MenuArt {
         font.getData().setScale(1.4f);
         font.setColor(IVORY);
         text.setText(font, title);
+        if (text.width > 312) {
+            font.getData().setScale(1.4f * 312 / text.width);
+            text.setText(font, title);
+        }
         font.draw(batch, text, 718 - text.width / 2, 438);
         if (!notice.isEmpty()) {
             font.getData().setScale(0.87f);
-            text.setText(font, notice);
-            font.draw(batch, text, 718 - text.width / 2, 107);
+            font.draw(batch, notice, 565, 146, 306, Align.center, true);
         }
+    }
+
+    public void panel(SpriteBatch batch, float x, float y, float width, float height) {
+        panel.panel(batch, x, y, width, height, 55, 12);
     }
 
     public void button(SpriteBatch batch, BitmapFont font, int index, String label,
@@ -86,6 +94,10 @@ public final class R5MenuArt {
         font.getData().setScale(1.12f);
         font.setColor(enabled ? IVORY : DISABLED);
         text.setText(font, label);
+        if (text.width > box.width - 22) {
+            font.getData().setScale(1.12f * (box.width - 22) / text.width);
+            text.setText(font, label);
+        }
         font.draw(batch, text, box.x + (box.width - text.width) / 2,
             box.y + (box.height + text.height) / 2 - (pressed ? 1 : 0));
     }

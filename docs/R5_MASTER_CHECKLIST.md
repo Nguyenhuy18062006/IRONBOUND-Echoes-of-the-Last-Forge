@@ -1,0 +1,32 @@
+# Hợp đồng triển khai IRONBOUND R5.1.0
+
+Tài liệu này tóm tắt Master Prompt R5.1.0 để tiếp tục triển khai trên nhánh `r5/campaign`. Xem [tiến độ và kết quả thực tế](../PROGRESS_R5.md). Chỉ đánh dấu một mục hoàn thành khi nó hoạt động qua luồng chơi và đã có kiểm tra tương ứng.
+
+## Nguồn chính thức
+
+Gốc gói đã giải nén là `frontend/art-source/release-r5/IRONBOUND_R5_1_0_HANDOFF`. Bốn PART ZIP, DOCS_UPDATE_01 và PART_INDEX nằm trong ZIP Drive ở gốc repo. Đọc `START_HERE.md`, `HANDOFF_CODEX.md`, `README_R5.md`, `R5_DOCS_UPDATE_01.md` và `R5_CONTRACT_INDEX.json`. Thứ tự ưu tiên nằm trong index. Phần cập nhật R5 ưu tiên cho trình bày, onboarding và phạm vi chơi đơn. Word v2.0 và JSON canonical quyết định nội dung, ID và số liệu. `legacy_reference` phục vụ đối chiếu lịch sử.
+
+| Phạm vi | Tài liệu và dữ liệu tương đối từ gốc gói |
+| --- | --- |
+| Cốt truyện và nhịp tiết lộ | `contracts/IRONBOUND_Cot_Truyen_Game.docx`, bản `IRONBOUND_Cot_Truyen_Game_READABLE.md`, `R5_NARRATIVE_IMPLEMENTATION.md`, `IRONBOUND_Campaign_Cinematic_Plan_R4_Snapshot.md` |
+| Bản đồ, NPC, bẫy, cổng và vật chứng | `contracts/IRONBOUND_MVP_Asset_Manifest.json` và `IRONBOUND_Ch2_Asset_Manifest.json` đến `IRONBOUND_Ch5_Asset_Manifest.json` |
+| Lớp, khung combat, XP, nhiệm vụ, bounty, vật phẩm, rèn, độ bền và tử trận | `contracts/IRONBOUND_Item_Progression_Codex.md`, `IRONBOUND_Item_Progression_Manifest_R4_Snapshot.json` và các quy tắc tương ứng trong manifest Chương I–V |
+| Timeline, phụ đề, điều kiện phát và ending | `contracts/IRONBOUND_Cinematic_Manifest_R4_Snapshot.json`, `IRONBOUND_Ch5_Asset_Manifest.json`, phần `narrativeIntegration` của progression |
+| Đồ họa và mapping runtime | `R5_Art_Manifest.json`, `runtime/R5_RUNTIME_ASSET_MANIFEST.json`, `runtime/R5_MIGRATION_MAP.json`, asset `art/runtime-candidate`, `reference/` và báo cáo `qa/` |
+| Âm thanh | `audio/Audio_Manifest.json` và 45 tệp âm thanh gốc; trạng thái nguồn là prototype, cần nghe kiểm tra mix/loop trong game |
+| Kiểm tra nguồn | `tools/verify_r5.py` trong gói. Chạy với `python -X utf8` trên Windows. Kỳ vọng 285 tệp, 284 checksum |
+
+Ba concept duyệt trong phiên là `Ironbound foundry boss battle and forge UI.png`, `Ironbound Heroes at the Ashen Forge.png` và `Ironbound Forge Title Screen.png`. Dùng để đối chiếu ảnh chụp combat/HUD/inventory/forge, tỉ lệ và chiều sâu nhân vật, rồi bố cục/phối sáng/menu/viền đồng bốn góc. Giữ nền, nút, chữ và sprite thành lớp thực. Chỉ số, phím và tên boss lấy từ nội dung canonical. Giữ nguyên nguồn R5 và biên dịch tài nguyên cần dùng bằng `tools/import_r5.py` của repo vào `frontend/assets/r5`.
+
+## Tiêu chí hoàn thành
+
+- Dùng Java, libGDX, Gradle, LWJGL3 và core dùng chung với GWT. Renderer đọc atlas/rect/pivot/hướng/scale từ dữ liệu. Hitbox, thời điểm trúng và va chạm thuộc mô phỏng. Bản đồ 2.5D theo chiều sâu mặt đất, sắp xếp theo chân, camera/viewport giữ tỉ lệ. Nền composite dùng cùng foreground/atmosphere có khai báo. Xác nhận 960×540, 1280×720, 1920×1080, cửa sổ và fullscreen.
+- Menu thật gồm Chơi mới, Tiếp tục khi save hợp lệ, Cài đặt, Thoát. Lưu nhóm âm lượng riêng, tùy chọn phụ đề, độ phân giải. Có pause/resume, quay lại menu và xác nhận thoát/ghi đè. Dùng logo, khung đồng bốn góc, font Việt và icon Windows được duyệt.
+- Luồng chơi gồm mở đầu → chọn một lớp → thức tỉnh → tutorial an toàn có thể bỏ qua → Trại Tro Tàn → đủ năm chương → boss cuối → ending → credits/hậu truyện. Smith giữ vai trò nhân vật trung tâm trong lời kể. Một lớp hoạt động trong chiến đấu, không AI đồng đội và không co-op. Không tiết lộ bản chất Smith trước `smith_identity_revealed` hay tự viết lời thoại quan trọng ngoài canon. Tutorial theo phím thực, có thao tác chiến đấu, loot, túi đồ, rèn, checkpoint và không cho farm thưởng.
+- Bốn lớp chọn được, sáu họ vũ khí có hành vi riêng, tám kỹ năng mở ở Lv.3/Lv.7 và Rune theo cơ chế năng lượng. Mô phỏng rõ windup/active/recovery, tầm, hitbox, stamina, đạn/nạp, cooldown, charge, guard/parry, dodge/i-frame, đòn bay và VFX/audio theo sự kiện. Kiểm tra 128 frame phòng thủ cung/phép theo đúng cờ semantic trước khi coi là đạt.
+- Đủ chín loại địch/boss, cảnh báo trước đòn, điều kiện phase và cơ chế chống khóa boss bằng một đòn. Có 14 nền, 19 scene canonical, tương tác và cổng, bẫy, rương, checkpoint. Giữ ID, vùng đi lại, spawn, cờ và điều kiện cấp truyện nguyên bản.
+- Đủ 19 nhiệm vụ cảnh và ba nhiệm vụ cá nhân tùy chọn; có nhận/trả, mục tiêu chính/phụ, nhật ký, thưởng và lưu. Trại có NPC, thương nhân, lò rèn, kho, bảng nhiệm vụ. Thực hiện XP Lv.1–20, cổng cấp và cờ truyện, năm bounty có thưởng giảm khi vượt cấp, loot hiếm theo bảng và thưởng first-clear độc nhất. Replay không nhân ấn, rune hay vật chứng.
+- Đủ 77 vật phẩm và 31 công thức theo ID, icon, rarity, chỉ số, slot, nhóm vũ khí và điều kiện. Túi đồ có xem/lọc/trang bị/tháo/so sánh/dùng; trang bị chung và hiệu ứng ẩn đúng lớp, school và điều kiện. Độ bền giảm đúng sự kiện và giữ quy tắc 20%/5%/0%. Rune hoặc gear có ấn xử lý theo chính sách riêng. Thực hiện sửa, tiến hóa, cường hóa, khảm Rune, bảo hộ và affix/reroll theo dữ liệu. Xác suất hiển thị trước xác nhận; thành công, thất bại, phá hủy, pity và RNG lưu nguyên tử cùng chi phí và hạng. Hồi sinh không trả lại vật đã tiêu hoặc làm mất sổ thưởng.
+- Đủ bảy sequence và 11 still, phụ đề, chuyển cảnh, pan/zoom, bỏ qua giữ cờ, âm thanh theo manifest. Ba kết thúc Dập tắt, Khôi phục và Tái sinh do người chơi chọn, mỗi save một kết thúc. Tái sinh đòi đầy đủ cờ lore canonical. Có epilogue/credits và vào lại Trại với đúng save sau khi kết thúc.
+- Save có phiên bản, kiểm tra tính hợp lệ, xử lý lỗi, giữ lớp, cấp/EXP, pool, checkpoint, inventory, thiết bị/độ bền, rune/cooldown, nhiệm vụ/cinematic/boss/ending. Checkpoint và tử trận đúng dữ liệu, xử lý một lần mỗi mạng. Developer Mode tách khỏi bản người chơi. Bản phân phối Windows có launcher, icon, hướng dẫn và điều khiển. Chỉ gọi là EXE khi đã tạo và kiểm tra được tệp EXE.
+- Xác minh build `:html:standalone` và `:lwjgl3:installDist`, kiểm tra render và chơi trên hai nền tảng; kiểm tra lần lượt chuyển cảnh, quest, va chạm, combat, kỹ năng, boss phase, XP, loot, trang bị, hiệu ứng ẩn, rèn/repair/0%/bảo hộ, tử trận, save/load và ending. Dùng fixture và seed xác định cho các nhánh thử. Báo rõ khác biệt giữa kiểm thử kỹ thuật, lượt chơi thực, cân bằng, nhận xét hình ảnh và nghe mix. Giữ `PROGRESS_R5.md`, mốc commit kiểm chứng và rollback R4. Xác thực, MySQL, multiplayer và deployment thuộc giai đoạn riêng.

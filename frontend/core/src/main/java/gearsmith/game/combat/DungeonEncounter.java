@@ -8,13 +8,15 @@ public final class DungeonEncounter {
     private static final float HURT_IMMUNITY = 0.30f;
     private static final float RAT_SPACING = 15f;
 
-    private final Hammer hammer;
-    private final Heavy heavy;
+    private final Hammer nativePrimary;
+    private final Heavy nativeHeavy;
+    private Hammer hammer;
+    private Heavy heavy;
     private final Guard guard;
     private final Parry parry;
     private final Lunge lunge;
     private Rat[] rats;
-    private final int baseMaxHealth, baseDefense;
+    private int baseMaxHealth, baseDefense, baseAttack;
     private int health, maxHealth, defense, attack;
     private float hurtRemaining, hammerRemaining, hammerCooldown, hammerX, hammerY;
     private float chargeTime, swingDuration, swingContact, swingMultiplier, guardElapsed, guardHitRemaining;
@@ -22,21 +24,34 @@ public final class DungeonEncounter {
     private boolean charging, heavySwing, counterSwing, guarding, guardBroken;
     private boolean hammerHit, ratContact, parryHit;
     private ProjectileWeapon projectileWeapon;
+    private ProjectileWeapon nativeProjectile;
+    private int nativeAmmo;
+    private float secondaryRange, secondarySplash, secondaryCooldown, secondaryEmber;
+    private int secondaryTargets;
+    private java.util.function.DoublePredicate spendEmber = amount -> false;
     private final List<Projectile> projectiles = new ArrayList<>();
+    private int bonusGuard;
+    private float bonusGuardTime;
+    private int shield;
+    private float shieldTime;
+    private float thermalResistance;
     private int ammunition;
     private float reloadRemaining;
-    private boolean projectileFired, reloadCommitted;
+    private boolean projectileFired, reloadCommitted, blockCommitted;
     private String enemyImpact, enemyWarning;
+    private float slowFraction, slowRemaining;
+    private boolean attackCommitted, emergency;
 
     public DungeonEncounter(Hammer hammer, Heavy heavy, Guard guard, Parry parry, Lunge lunge,
                             int maxHealth, int defense, float[][] spawns) {
-        this.hammer = hammer;
-        this.heavy = heavy;
+        this.nativePrimary = this.hammer = hammer;
+        this.nativeHeavy = this.heavy = heavy;
         this.guard = guard;
         this.parry = parry;
         this.lunge = lunge;
         this.baseMaxHealth = maxHealth;
         this.baseDefense = defense;
+        this.baseAttack = hammer.attack;
         rats = new Rat[spawns.length];
         for (int i = 0; i < spawns.length; i++) {
             rats[i] = new Rat("enemy.rat", spawns[i][0], spawns[i][1], lunge.health, lunge.defense, lunge.speed,
@@ -48,12 +63,13 @@ public final class DungeonEncounter {
     public void reset() {
         health = maxHealth = baseMaxHealth;
         defense = baseDefense;
-        attack = hammer.attack;
+        attack = baseAttack;
         hurtRemaining = hammerRemaining = hammerCooldown = guardHitRemaining = guardElapsed = chargeTime = 0;
         swingDuration = swingContact = swingMultiplier = 0;
         counterRemaining = 0;
         ammunition = projectileWeapon == null ? 0 : projectileWeapon.capacity;
         reloadRemaining = 0;
+        slowRemaining = slowFraction = 0;
         projectiles.clear();
         charging = heavySwing = counterSwing = guarding = guardBroken = false;
         resetEnemies();
@@ -71,28 +87,83 @@ public final class DungeonEncounter {
     public void restorePools(int hp, int ammo) {
         health = Math.max(0, Math.min(hp, maxHealth));
         ammunition = Math.max(0, Math.min(ammo, magazineCapacity()));
+        nativeAmmo = nativeProjectile == null ? 0 : Math.max(0, Math.min(ammo, nativeProjectile.capacity));
     }
 
     public void applyLevelBonuses(int hpBonus, int attackBonus, int defenseBonus) {
         int cap = baseMaxHealth + hpBonus;
         if (health > 0) health = Math.min(cap, health + Math.max(0, cap - maxHealth));
         maxHealth = cap;
-        attack = hammer.attack + attackBonus;
+        attack = baseAttack + attackBonus;
         defense = baseDefense + defenseBonus;
+    }
+
+    public void applyGear(int hp, int power, int armor, int hpBonus, int attackBonus, int defenseBonus, boolean emergency) {
+        baseMaxHealth = hp;
+        baseAttack = power;
+        baseDefense = armor;
+        maxHealth = baseMaxHealth + hpBonus;
+        attack = baseAttack + attackBonus;
+        defense = baseDefense + defenseBonus;
+        health = Math.min(health, maxHealth);
+        this.emergency = emergency;
     }
 
     public void leaveRoom() {
         guarding = guardBroken = false;
         hurtRemaining = guardHitRemaining = guardElapsed = counterRemaining = 0;
+        hammerRemaining = swingDuration = swingContact = chargeTime = 0;
+        charging = heavySwing = counterSwing = false;
+        bonusGuard = 0;
+        bonusGuardTime = 0;
+        shield = 0;
+        shieldTime = 0;
         for (Rat rat : rats) rat.windup = 0;
         projectiles.clear();
         reloadRemaining = 0;
+        slowRemaining = slowFraction = 0;
     }
 
     public void useProjectileWeapon(ProjectileWeapon weapon) {
         projectileWeapon = weapon;
+        nativeProjectile = weapon;
         ammunition = weapon.capacity;
+        nativeAmmo = ammunition;
     }
+
+    public void configureEmber(java.util.function.DoublePredicate spend) { spendEmber = spend; }
+
+    public void thermalResistance(float percent) { thermalResistance = Math.max(0, Math.min(60, percent)) / 100; }
+
+    public void nativeWeapon() {
+        if (hammer == nativePrimary) return;
+        hammer = nativePrimary;
+        heavy = nativeHeavy;
+        projectileWeapon = nativeProjectile;
+        ammunition = nativeAmmo;
+        secondaryRange = secondarySplash = secondaryCooldown = secondaryEmber = 0;
+        secondaryTargets = 0;
+        projectiles.clear();
+    }
+
+    public void sharedWeapon(Hammer primary, Heavy charge, float range, float splash, float cooldown,
+                             float ember, int targets, float speed) {
+        if (hammer == nativePrimary) nativeAmmo = ammunition;
+        hammer = primary;
+        heavy = charge;
+        projectileWeapon = new ProjectileWeapon(1, 0, 0, speed, 0, nativePrimary.range, 0);
+        ammunition = 0;
+        secondaryRange = range;
+        secondarySplash = splash;
+        secondaryCooldown = cooldown;
+        secondaryEmber = ember;
+        secondaryTargets = targets;
+        projectiles.clear();
+    }
+
+    public int savedAmmo() { return hammer == nativePrimary ? ammunition : nativeAmmo; }
+
+    public boolean practicing() { return rats.length == 1 && rats[0].attacks.length == 0; }
 
     public void tryReload(DodgeAction dodge) {
         if (projectileWeapon != null && projectileWeapon.capacity > ammunition && !dodge.active()
@@ -129,8 +200,9 @@ public final class DungeonEncounter {
                 chargeTime = Math.min(heavy.maxCharge, chargeTime + dt);
             } else {
                 charging = false;
-                if (chargeTime >= heavy.minCharge && canFire() && dodge.spend(heavy.cost)) {
-                    float ratio = (chargeTime - heavy.minCharge) / (heavy.maxCharge - heavy.minCharge);
+                if (chargeTime >= heavy.minCharge && canFire() && dodge.stamina() >= heavy.cost
+                    && (secondaryEmber == 0 || practicing() || spendEmber.test(secondaryEmber)) && dodge.spend(heavy.cost)) {
+                    float ratio = heavy.maxCharge == heavy.minCharge ? 1 : (chargeTime - heavy.minCharge) / (heavy.maxCharge - heavy.minCharge);
                     swing(heavy.duration, heavy.contact, heavy.minDamage + (heavy.maxDamage - heavy.minDamage) * ratio,
                         true);
                 }
@@ -144,7 +216,7 @@ public final class DungeonEncounter {
             hammerY = aimY;
             charging = true;
             chargeTime = dt;
-        } else if (attackPressed && canFire()) {
+        } else if (attackPressed && canFire() && dodge.spend(emergency ? 0 : hammer.staminaCost)) {
             hammerX = aimX;
             hammerY = aimY;
             swing(hammer.duration, hammer.contact, hammer.multiplier, false);
@@ -152,27 +224,125 @@ public final class DungeonEncounter {
     }
 
     private boolean canFire() {
-        return projectileWeapon == null || ammunition >= projectileWeapon.ammoCost;
+        return emergency || projectileWeapon == null || ammunition >= projectileWeapon.ammoCost || practicing();
+    }
+
+    public boolean canUse(ClassSkill skill) {
+        return health > 0 && !actionLocked() && !reloading() && ammunition >= skill.ammunition
+            && (skill.school == null || !emergency)
+            && (skill.action != ClassSkill.Action.RIPOSTE || counterReady());
+    }
+
+    public void spendSkillAmmo(ClassSkill skill) { ammunition -= skill.ammunition; }
+
+    public void skillGuard(int defense, float seconds) {
+        bonusGuard = defense;
+        bonusGuardTime = seconds;
+    }
+
+    public void skillShot(ClassSkill skill, float x, float y, float dx, float dy) {
+        float range = skill.range > 0 ? skill.range : hammer.range;
+        projectiles.add(new Projectile(x, y, dx, dy, range, attack, skill.multiplier, new float[rats.length], skill.penetration));
+    }
+
+    public boolean skillStrike(ClassSkill skill, float x, float y, float aimX, float aimY, Walkable walkable) {
+        int targets = 0;
+        boolean area = skill.action == ClassSkill.Action.AREA || skill.action == ClassSkill.Action.MINE;
+        float range = area ? skill.radius : hammer.range;
+        int limit = skill.action == ClassSkill.Action.MINE ? rats.length : skill.targets;
+        for (Rat enemy : rats) {
+            float dx = enemy.x - x, dy = enemy.y - y;
+            if (enemy.hp <= 0 || length(dx, dy) > range || (!area && dx * aimX + dy * aimY < 0)
+                || !clearLine(x, y, enemy.x, enemy.y, walkable)) continue;
+            hit(enemy, attack, skill.multiplier);
+            if (skill.action == ClassSkill.Action.BREAKER) {
+                enemy.armorLoss = skill.penetration;
+                enemy.armorLossTime = skill.duration;
+            }
+            if (++targets == limit) break;
+        }
+        if (skill.action == ClassSkill.Action.RIPOSTE) counterRemaining = 0;
+        return targets > 0;
     }
 
     private void swing(float duration, float contact, float multiplier, boolean charged) {
         hammerRemaining = swingDuration = duration;
-        hammerCooldown = hammer.cooldown;
+        hammerCooldown = charged && secondaryCooldown > 0 ? secondaryCooldown : hammer.cooldown;
         swingContact = contact;
         swingMultiplier = multiplier;
         heavySwing = charged;
         counterSwing = false;
     }
 
+    public boolean castRune(RuneCast rune, float x, float y, float dx, float dy, Walkable walkable) {
+        if (rune.shieldPercent > 0) {
+            shield = Math.round(maxHealth * rune.shieldPercent / 100f);
+            shieldTime = rune.duration;
+            return true;
+        }
+        if (rune.jumpRadius > 0) return castChain(rune, x, y, walkable);
+        int count = 0;
+        float alignment = (float) Math.cos(Math.toRadians(rune.angle / 2));
+        for (Rat enemy : rats) {
+            float vx = enemy.x - x, vy = enemy.y - y, distance = length(vx, vy);
+            if (enemy.hp <= 0 || distance > rune.range || (rune.angle > 0 && vx * dx + vy * dy < distance * alignment)
+                || !clearLine(x, y, enemy.x, enemy.y, walkable)) continue;
+            hit(enemy, attack, rune.power);
+            if (rune.tickDamage > 0) {
+                enemy.burnDamage = rune.tickDamage;
+                enemy.burnInterval = enemy.burnTick = rune.tickSeconds;
+                enemy.burnTime = rune.duration;
+            }
+            if (rune.slow > 0) {
+                enemy.runeSlow = enemy.boss() ? rune.bossSlow : rune.slow;
+                enemy.runeSlowTime = rune.duration;
+            }
+            if (++count == rune.targets) break;
+        }
+        return count > 0;
+    }
+
+    private boolean castChain(RuneCast rune, float x, float y, Walkable walkable) {
+        boolean[] struck = new boolean[rats.length];
+        int count = 0;
+        float ratio = rune.power;
+        for (int jump = 0; jump < rune.targets; jump++) {
+            int nearest = -1;
+            float limit = jump == 0 ? rune.range : rune.jumpRadius;
+            for (int i = 0; i < rats.length; i++) {
+                Rat enemy = rats[i];
+                float distance = length(enemy.x - x, enemy.y - y);
+                if (!struck[i] && enemy.hp > 0 && distance <= limit && clearLine(x, y, enemy.x, enemy.y, walkable)) {
+                    nearest = i;
+                    limit = distance;
+                }
+            }
+            if (nearest < 0) break;
+            Rat enemy = rats[nearest];
+            struck[nearest] = true;
+            hit(enemy, attack, ratio);
+            ratio *= 1 - rune.falloff;
+            x = enemy.x;
+            y = enemy.y;
+            count++;
+        }
+        return count > 0;
+    }
+
     public void step(float dt, float x, float y, DodgeAction dodge, Walkable walkable) {
         hammerHit = ratContact = parryHit = false;
-        projectileFired = reloadCommitted = false;
+        projectileFired = reloadCommitted = blockCommitted = false;
+        attackCommitted = false;
         enemyImpact = enemyWarning = null;
         if (health == 0) return;
+        slowRemaining = Math.max(0, slowRemaining - dt);
+        bonusGuardTime = Math.max(0, bonusGuardTime - dt);
+        shieldTime = Math.max(0, shieldTime - dt);
         if (reloadRemaining > 0) {
             reloadRemaining = Math.max(0, reloadRemaining - dt);
             if (reloadRemaining == 0) {
                 ammunition = projectileWeapon.capacity;
+                nativeAmmo = ammunition;
                 reloadCommitted = true;
             }
         }
@@ -183,7 +353,8 @@ public final class DungeonEncounter {
         float before = hammerElapsed();
         hammerRemaining = Math.max(0, hammerRemaining - dt);
         if (before < swingContact && hammerElapsed() >= swingContact) {
-            if (projectileWeapon != null && !counterSwing) fire(x, y);
+            attackCommitted = true;
+            if (projectileWeapon != null && !counterSwing && !emergency) fire(x, y);
             else strike(x, y, walkable);
         }
         stepProjectiles(dt, walkable);
@@ -191,11 +362,24 @@ public final class DungeonEncounter {
         boolean attackQueued = false;
         for (Rat rat : rats) attackQueued |= rat.hp > 0 && rat.windup > 0;
         for (Rat rat : rats) {
+            rat.parryImmunity = Math.max(0, rat.parryImmunity - dt);
+            rat.armorLossTime = Math.max(0, rat.armorLossTime - dt);
+            rat.runeSlowTime = Math.max(0, rat.runeSlowTime - dt);
+            if (rat.hp > 0 && rat.burnTime > 0) {
+                rat.burnTick -= Math.min(dt, rat.burnTime);
+                rat.burnTime = Math.max(0, rat.burnTime - dt);
+                if (rat.burnTick <= 0.0001f) {
+                    rat.burnTick += rat.burnInterval;
+                    rat.hp = Math.max(0, rat.hp - rat.burnDamage);
+                    if (rat.hp == 0) { rat.windup = 0; hammerHit = true; }
+                }
+            }
             if (rat.hp == 0) {
                 rat.defeat += dt;
                 continue;
             }
             rat.hurt = Math.max(0, rat.hurt - dt);
+            if (rat.attacks.length == 0) continue;
             if (rat.stagger > 0) {
                 rat.stagger = Math.max(0, rat.stagger - dt);
                 continue;
@@ -211,11 +395,20 @@ public final class DungeonEncounter {
                         && hurtRemaining == 0 && !dodge.invulnerable() && clearLine(rat.x, rat.y, x, y, walkable)) {
                         receiveHit(rat, dx, dy, dodge);
                     }
+                    if (rat.attack.repeatWindup > 0 && !rat.repeating) {
+                        rat.repeating = true;
+                        rat.zoneX = x;
+                        rat.zoneY = y;
+                        rat.windup = rat.attack.repeatWindup;
+                        rat.warningDuration = rat.windup;
+                        enemyWarning = rat.attack.id;
+                    } else rat.repeating = false;
                 }
                 continue;
             }
             rat.recovery = Math.max(0, rat.recovery - dt);
             if (rat.recovery > 0 || health == 0) continue;
+            if (rat.updatePhase(dt)) continue;
             float dx = x - rat.x, dy = y - rat.y;
             float distance = length(dx, dy);
             EnemyAttack next = rat.nextAttack(distance);
@@ -228,28 +421,34 @@ public final class DungeonEncounter {
                 rat.zoneX = next.targetCentered ? x : rat.x;
                 rat.zoneY = next.targetCentered ? y : rat.y;
                 rat.windup = next.windup;
+                rat.warningDuration = rat.windup;
                 rat.attackCursor++;
                 attackQueued = true;
             } else if (distance > rat.attacks[0].triggerDistance() * 0.65f) {
                 if (dx != 0) rat.facing = dx < 0 ? -1 : 1;
-                float step = Math.min(distance, rat.speed * dt);
+                float step = Math.min(distance, rat.speed * (rat.runeSlowTime > 0 ? 1 - rat.runeSlow : 1) * dt);
                 moveRat(rat, dx / distance * step, dy / distance * step, walkable);
             }
         }
     }
 
     private void receiveHit(Rat rat, float dx, float dy, DodgeAction dodge) {
-        int amount = damage(rat.attack.damage, 1, defense);
+        int amount = damage(rat.attack.damage, 1, defense + (bonusGuardTime > 0 ? bonusGuard : 0));
+        if (rat.attack.thermal) amount = Math.max(1, Math.round(amount * (1 - thermalResistance)));
         if (rat.attack.blockable && guarding && (!guard.frontOnly || -dx * hammerX - dy * hammerY >= 0)) {
             if (guardElapsed < parry.window && dodge.spend(parry.cost)) {
-                rat.recovery = 0;
-                rat.stagger = parry.stagger;
+                if (rat.parryImmunity == 0) {
+                    rat.recovery = 0;
+                    rat.stagger = rat.boss() ? Math.min(parry.stagger, 0.35f) : parry.stagger;
+                    if (rat.boss()) rat.parryImmunity = rat.stagger + 2;
+                }
                 counterRemaining = parry.stagger;
                 guardElapsed = parry.window;
                 parryHit = true;
                 return;
             }
             if (dodge.spend(guard.cost)) {
+                blockCommitted = true;
                 guardHitRemaining = guard.hitDuration;
                 amount = Math.max(1, Math.round(amount * (1 - guard.mitigation)));
             } else if (guard.breakWhenEmpty) {
@@ -257,7 +456,16 @@ public final class DungeonEncounter {
                 guarding = false;
             }
         }
+        if (shieldTime > 0 && shield > 0) {
+            int absorbed = Math.min(shield, amount);
+            shield -= absorbed;
+            amount -= absorbed;
+        }
         health = Math.max(0, health - amount);
+        if (rat.attack.slowSeconds > 0) {
+            slowFraction = rat.attack.slowFraction;
+            slowRemaining = rat.attack.slowSeconds;
+        }
         reloadRemaining = 0;
         hurtRemaining = HURT_IMMUNITY;
     }
@@ -267,23 +475,31 @@ public final class DungeonEncounter {
         for (Rat rat : rats) {
             if (rat.hp == 0) continue;
             float dx = rat.x - x, dy = rat.y - y;
-            float range = projectileWeapon == null ? hammer.range : projectileWeapon.counterRange;
+            float range = emergency ? 22 : projectileWeapon == null ? hammer.range : projectileWeapon.counterRange;
             if (dx * hammerX + dy * hammerY < 0 || length(dx, dy) > range
                 || !clearLine(x, y, rat.x, rat.y, walkable)) continue;
             float critical = Math.random() < hammer.critChance ? hammer.critMultiplier : 1;
-            hit(rat, swingMultiplier * critical);
-            if (++targets == hammer.maxTargets) break;
+            if (emergency) hit(rat, 8, 1);
+            else hit(rat, attack, swingMultiplier * critical);
+            if (++targets == (emergency ? 1 : hammer.maxTargets)) break;
         }
     }
 
     private void fire(float x, float y) {
         ProjectileWeapon weapon = projectileWeapon;
-        ammunition -= weapon.ammoCost;
+        if (!practicing()) {
+            ammunition -= weapon.ammoCost;
+            if (hammer == nativePrimary) nativeAmmo = ammunition;
+        }
         projectileFired = true;
         float[] criticalByTarget = new float[rats.length];
-        float multiplier = heavySwing ? swingMultiplier * hammer.multiplier : swingMultiplier;
+        float multiplier = heavySwing && secondaryRange == 0 ? swingMultiplier * hammer.multiplier : swingMultiplier;
+        boolean sharedCharge = heavySwing && secondaryRange > 0;
+        float range = sharedCharge ? secondaryRange : hammer.range;
+        float splash = sharedCharge ? secondarySplash : weapon.splash;
+        int targets = sharedCharge ? secondaryTargets : hammer.maxTargets;
         for (int shot = 0; shot < weapon.count; shot++) {
-            projectiles.add(new Projectile(x, y, hammerX, hammerY, hammer.range, multiplier, criticalByTarget));
+            projectiles.add(new Projectile(x, y, hammerX, hammerY, range, attack, multiplier, criticalByTarget, 0, splash, targets));
         }
     }
 
@@ -313,7 +529,7 @@ public final class DungeonEncounter {
             p.y += p.dy * contact;
             p.remaining -= distance;
             if (first != -1 || p.remaining <= 0) {
-                if (projectileWeapon.splash > 0) splash(p, walkable);
+                if (p.splash > 0) splash(p, walkable);
                 else if (first != -1) projectileHit(p, first);
                 projectiles.remove(index);
             }
@@ -324,10 +540,10 @@ public final class DungeonEncounter {
         int targets = 0;
         for (int i = 0; i < rats.length; i++) {
             Rat rat = rats[i];
-            if (rat.hp > 0 && length(p.x - rat.x, p.y - rat.y) <= projectileWeapon.splash
+            if (rat.hp > 0 && length(p.x - rat.x, p.y - rat.y) <= p.splash
                 && clearLine(p.x, p.y, rat.x, rat.y, walkable)) {
                 projectileHit(p, i);
-                if (++targets == hammer.maxTargets) return;
+                if (++targets == p.targets) return;
             }
         }
     }
@@ -336,11 +552,16 @@ public final class DungeonEncounter {
         if (projectile.criticals[target] == 0) {
             projectile.criticals[target] = Math.random() < hammer.critChance ? hammer.critMultiplier : 1;
         }
-        hit(rats[target], projectile.multiplier * projectile.criticals[target]);
+        hit(rats[target], projectile.power, projectile.multiplier * projectile.criticals[target], projectile.penetration);
     }
 
-    private void hit(Rat rat, float multiplier) {
-        rat.hp = Math.max(0, rat.hp - damage(attack, multiplier, rat.defense));
+    private void hit(Rat rat, int power, float multiplier) {
+        hit(rat, power, multiplier, 0);
+    }
+
+    private void hit(Rat rat, int power, float multiplier, float penetration) {
+        float armor = rat.defense * (1 - (rat.armorLossTime > 0 ? rat.armorLoss : 0)) * (1 - penetration);
+        rat.hp = Math.max(0, rat.hp - damage(power, multiplier, Math.round(armor)));
         hammerHit = true;
         rat.hurt = HURT_IMMUNITY;
         if (rat.hp == 0) rat.windup = 0;
@@ -392,7 +613,9 @@ public final class DungeonEncounter {
     public boolean swinging() { return hammerRemaining > 0; }
     public boolean actionLocked() { return swinging() || charging; }
     public boolean projectileFired() { return projectileFired; }
+    public boolean attackCommitted() { return attackCommitted; }
     public boolean reloadCommitted() { return reloadCommitted; }
+    public boolean blockCommitted() { return blockCommitted; }
     public boolean reloading() { return reloadRemaining > 0; }
     public float reloadProgress() { return 1 - reloadRemaining / projectileWeapon.reloadSeconds; }
     public int ammunition() { return ammunition; }
@@ -412,11 +635,17 @@ public final class DungeonEncounter {
     public boolean ratContact() { return ratContact; }
     public String enemyImpact() { return enemyImpact; }
     public String enemyWarning() { return enemyWarning; }
+    public float movementFactor() { return slowRemaining > 0 ? 1 - slowFraction : 1; }
     public boolean parryHit() { return parryHit; }
     public int health() { return health; }
     public int maxHealth() { return maxHealth; }
     public float hurtElapsed() { return HURT_IMMUNITY - hurtRemaining; }
     public boolean hurt() { return hurtRemaining > 0; }
+    public boolean heal(int amount) {
+        if (amount <= 0 || health == 0 || health == maxHealth) return false;
+        health = Math.min(maxHealth, health + amount);
+        return true;
+    }
     public Rat[] rats() { return rats; }
     public float laneLength() { return lunge.length; }
     public float laneWidth() { return lunge.halfWidth * 2; }
@@ -444,11 +673,20 @@ public final class DungeonEncounter {
         public final int maxHealth;
         public final float attackLead;
         final int defense;
+        private float armorLoss, armorLossTime;
+        private float runeSlow, runeSlowTime, burnTime, burnTick, burnInterval;
+        private float parryImmunity;
+        private int burnDamage;
         final float speed;
         final EnemyAttack[] attacks;
         int attackCursor;
+        private float[] minimumPhaseHealth;
+        private EnemyAttack[][] phaseAttacks;
+        private int phase;
+        private boolean repeating;
         public EnemyAttack attack;
         public float x, y, aimX, aimY, zoneX, zoneY, windup, recovery, stagger, hurt, defeat;
+        public float warningDuration, phaseTransition;
         public int facing, hp;
 
         public Rat(String assetId, float x, float y, int hp, int defense, float speed, EnemyAttack[] attacks, float attackLead) {
@@ -464,11 +702,34 @@ public final class DungeonEncounter {
         }
 
         private EnemyAttack nextAttack(float distance) {
-            for (int checked = 0; checked < attacks.length; checked++) {
-                EnemyAttack candidate = attacks[(attackCursor + checked) % attacks.length];
-                if (distance <= candidate.triggerDistance()) return candidate;
+            EnemyAttack[] pool = phaseAttacks == null ? attacks : phaseAttacks[phase];
+            for (int checked = 0; checked < pool.length; checked++) {
+                int index = (attackCursor + checked) % pool.length;
+                EnemyAttack candidate = pool[index];
+                if (distance <= candidate.triggerDistance()) {
+                    attackCursor = index;
+                    return candidate;
+                }
             }
             return null;
+        }
+
+        public void configurePhases(float[] minimumHp, EnemyAttack[][] actions) {
+            minimumPhaseHealth = minimumHp;
+            phaseAttacks = actions;
+        }
+
+        boolean updatePhase(float dt) {
+            if (minimumPhaseHealth == null) return false;
+            int next = phase;
+            while (next + 1 < minimumPhaseHealth.length && 100f * hp / maxHealth <= minimumPhaseHealth[next]) next++;
+            if (next != phase) {
+                phase = next;
+                attackCursor = 0;
+                phaseTransition = 0.45f;
+            }
+            phaseTransition = Math.max(0, phaseTransition - dt);
+            return phaseTransition > 0;
         }
 
         public void reset() {
@@ -478,7 +739,18 @@ public final class DungeonEncounter {
             facing = -1;
             windup = recovery = stagger = hurt = defeat = 0;
             attackCursor = 0;
+            armorLoss = armorLossTime = 0;
+            runeSlowTime = burnTime = 0;
+            parryImmunity = 0;
             attack = null;
+            repeating = false;
+            phase = 0;
+            phaseTransition = warningDuration = 0;
+        }
+
+        private boolean boss() {
+            return "enemy.jailer".equals(assetId) || "enemy.grove_sentinel".equals(assetId)
+                || "enemy.furnace_overseer".equals(assetId) || "enemy.final_forge_guardian".equals(assetId);
         }
     }
 
@@ -502,16 +774,29 @@ public final class DungeonEncounter {
         public float x, y;
         public final float dx, dy;
         private final float multiplier;
+        private final int power;
+        private final float penetration;
+        private final float splash;
+        private final int targets;
         private final float[] criticals;
         private float remaining;
 
-        Projectile(float x, float y, float dx, float dy, float range, float multiplier, float[] criticals) {
+        Projectile(float x, float y, float dx, float dy, float range, int power, float multiplier, float[] criticals, float penetration) {
+            this(x, y, dx, dy, range, power, multiplier, criticals, penetration, 0, 1);
+        }
+
+        Projectile(float x, float y, float dx, float dy, float range, int power, float multiplier, float[] criticals,
+                   float penetration, float splash, int targets) {
             this.x = x;
             this.y = y;
             this.dx = dx;
             this.dy = dy;
             this.remaining = range;
             this.multiplier = multiplier;
+            this.power = power;
+            this.penetration = penetration;
+            this.splash = splash;
+            this.targets = targets;
             this.criticals = criticals;
         }
     }
@@ -519,9 +804,15 @@ public final class DungeonEncounter {
     public static final class Hammer {
         final int attack, maxTargets;
         final float range, cooldown, duration, contact, multiplier, critChance, critMultiplier;
+        final float staminaCost;
 
         public Hammer(int attack, int maxTargets, float range, float cooldown, float duration, float contact,
                       float multiplier, float critChance, float critMultiplier) {
+            this(attack, maxTargets, range, cooldown, duration, contact, multiplier, critChance, critMultiplier, 0);
+        }
+
+        public Hammer(int attack, int maxTargets, float range, float cooldown, float duration, float contact,
+                      float multiplier, float critChance, float critMultiplier, float staminaCost) {
             this.attack = attack;
             this.maxTargets = maxTargets;
             this.range = range;
@@ -531,6 +822,7 @@ public final class DungeonEncounter {
             this.multiplier = multiplier;
             this.critChance = critChance;
             this.critMultiplier = critMultiplier;
+            this.staminaCost = staminaCost;
         }
     }
 

@@ -12,7 +12,10 @@ import java.util.Arrays;
 
 public final class DesktopLauncher {
     public static void main(String[] args) {
-        boolean developer = Arrays.asList(args).contains("--developer");
+        launch(Arrays.asList(args).contains("--developer"));
+    }
+
+    static void launch(boolean developer) {
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
         config.setTitle("IRONBOUND: Echoes of the Last Forge" + (developer ? " [Developer Mode]" : ""));
         JsonValue manifest = new JsonReader().parse(new Lwjgl3Files().classpath("r5/assets.json"));

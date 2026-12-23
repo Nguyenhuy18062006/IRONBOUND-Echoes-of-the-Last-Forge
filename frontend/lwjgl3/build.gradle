@@ -20,3 +20,21 @@ tasks.named('run', JavaExec) {
 
 
 sourceSets.main.resources.srcDir(rootProject.file('frontend/assets'))
+
+def gameAssets = rootProject.file('frontend/assets')
+def playerJar = tasks.register('playerJar', Jar) {
+    archiveFileName = 'ironbound-player.jar'
+    from(sourceSets.main.output.classesDirs)
+    dependsOn tasks.named('classes')
+    from(gameAssets) {
+        include 'r5/**', 'exploration/scenes.json', 'exploration/vietnamese.fnt', 'exploration/vietnamese.png'
+        def manifest = new groovy.json.JsonSlurper().parse(new File(gameAssets, 'r5/assets.json'))
+        manifest.audio.tracks.values().each { include it.path }
+    }
+}
+
+tasks.register('stageWindowsPlayer', Sync) {
+    from(playerJar)
+    from(configurations.runtimeClasspath)
+    into layout.buildDirectory.dir('windows-player/input')
+}

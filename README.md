@@ -4,16 +4,11 @@ IRONBOUND is a single-player 2.5D action RPG set in Valdren, a ruined industrial
 
 After the Night of Fallen Embers, a smith with no memory wakes among the wreckage. Ashen Camp needs a fragment of the Ember Core to keep its forge alive. The search leads through a forgotten dungeon and into the remains of the machines that once kept Valdren running.
 
-![Smith at Ashen Camp in the current desktop build](docs/images/ashen-camp.png)
+## Bản Desktop R5
 
-## Current build
+Chọn một trong bốn lớp, nhận nhiệm vụ đầu tiên từ thợ rèn trưởng ở Trại Tro Tàn rồi đi qua năm chương. Cài đặt âm lượng, phụ đề và hiển thị được lưu cục bộ. Tiếp tục dùng checkpoint trong bản lưu tại `%USERPROFILE%\.ironbound\campaign-r5.json`.
 
-- Explore Ashen Camp and the dungeon entrance as the Smith Engineer. Speak with the master blacksmith to take the first quest and unlock the gate.
-- Move along two axes, dodge using stamina, and navigate around props and obstacles. The exploration interface uses Vietnamese text.
-- Fight the cellar rats at the dungeon entrance. Smith can swing, charge a heavy strike, guard, parry and follow up with a counter.
-- Play from the Dark Forge main menu. New Game starts the campaign, Settings controls audio for the current session, and Exit closes the desktop client. Continue becomes available when campaign saves are implemented.
-
-The campaign is in development. The roadmap covers four playable heroes, six weapon families, five chapters, RPG progression, forging, and checkpoints.
+Các hạng mục đã kiểm thử và giới hạn của bản đang phát triển nằm trong [tiến độ R5](PROGRESS_R5.md). Dữ liệu truyện, gameplay và tài nguyên chính thức được liệt kê trong [checklist R5](docs/R5_MASTER_CHECKLIST.md).
 
 ## Technology and architecture
 
@@ -23,7 +18,7 @@ The campaign is in development. The roadmap covers four playable heroes, six wea
 | `frontend/html` | GWT/WebGL launcher and standalone static web build |
 | `frontend/lwjgl3` | LWJGL3 desktop launcher and distribution |
 | `frontend/assets` | Processed runtime assets included in both clients |
-| `frontend/art-source` | R4 source art and design manifests. Archive copies and the earlier reference import are kept locally |
+| `frontend/art-source` | Tài nguyên gốc và dữ liệu bàn giao R5, cùng bản lưu các đời trước |
 | `backend`, `database` | Spring Boot and H2/MySQL experiments. Standalone gameplay runs independently |
 | `tools` | Asset audit/import and desktop smoke test |
 
@@ -46,6 +41,17 @@ Clone the repository and run commands from its root. On macOS or Linux, use `./g
 
 To build a desktop distribution, run `.\gradlew.bat :lwjgl3:installDist` and launch `frontend\lwjgl3\build\install\lwjgl3\bin\lwjgl3.bat`.
 
+### Gói EXE Windows
+
+Sau khi bố trí bộ bàn giao R5 theo [hướng dẫn tích hợp](docs/R5_MASTER_CHECKLIST.md), chạy bằng PowerShell từ gốc repo. Lệnh dùng `jpackage.exe` trong JDK và cần Gradle đã có cache phụ thuộc.
+
+```powershell
+$env:GRADLE_USER_HOME = (Resolve-Path .gradle/tool-home).Path
+.\tools\package_r5_windows.ps1
+```
+
+Mở `build\r5-windows\IRONBOUND\IRONBOUND.exe`. Khi chuyển máy, sao chép cả thư mục `IRONBOUND` để giữ runtime Java và thư viện đi kèm.
+
 ### Developer Mode
 
 Windows Desktop can opt in from the same launcher with `.\gradlew.bat :lwjgl3:run --args="--developer"` or by passing `--developer` to the installed script. Press **F2** from that menu to open the three-wave combat test room.
@@ -64,15 +70,19 @@ Open [localhost:8091](http://localhost:8091).
 
 | Input | Action |
 | --- | --- |
-| Enter / left click | Activate a menu choice. Select New Game to explore Ashen Camp |
-| WASD / arrow keys | Move |
-| E | Speak with the master blacksmith or pass through a gate |
-| Space | Dodge |
-| F2 | Open the combat test room from the Developer Mode menu |
-| Left click / F | Attack in the dungeon entrance or combat test room. After a parry, use F to counter |
-| Hold and release R / right mouse | Charge and release a heavy strike in the dungeon entrance |
-| Shift | Guard in the dungeon entrance. Time the start of a guard to parry |
-| Esc | Return to the main menu |
+| Enter / chuột trái | Chọn và xác nhận trong menu |
+| WASD / phím hướng | Di chuyển theo chiều ngang và chiều sâu |
+| E | Tương tác, nói chuyện, thu vật chứng hoặc qua cổng |
+| Space | Né |
+| F / chuột trái | Đòn thường. Nhấn F để phản đòn sau parry |
+| Giữ và nhả R / chuột phải | Đòn phụ theo vũ khí đang dùng |
+| Shift | Đỡ. Bắt đầu đỡ đúng nhịp để parry |
+| X | Nạp đạn khi dùng súng |
+| 1 / 2 / 3 | Kỹ năng lớp ở Lv.3/Lv.7 và Rune đã khảm |
+| I / J / M | Túi đồ, nhật ký và bản đồ |
+| Tab | Bỏ qua hướng dẫn trong gameplay hoặc chuyển mục trong giao diện quản lý |
+| Esc | Tạm dừng hoặc quay lại trong giao diện |
+| F2 | Phòng thử nghiệm ba đợt trong Developer Mode |
 
 ## Development status
 

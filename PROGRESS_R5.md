@@ -2,20 +2,20 @@
 
 Nhánh `r5/campaign` tiếp tục từ `a132d2a` (`feat: separate player launch from developer mode`). Hai thay đổi có sẵn trong `tools/R4Smoke.java` và `tools/import_r4.py` được giữ trong cây làm việc.
 
-Mốc tài nguyên, HUD và cài đặt đã commit ở `9cf68d2`.
+HEAD là `46ce546` (`feat: build R5 opening and Chapter I progression`). Mốc tài nguyên, HUD và cài đặt là `9cf68d2`. Xem [hợp đồng và checklist Master Prompt](docs/R5_MASTER_CHECKLIST.md).
 
 | Giai đoạn | Trạng thái |
 | --- | --- |
 | 1. Audit và kiểm tra bộ bàn giao | Đã xác minh ZIP, các bản dữ liệu cùng tên, build nền và smoke test R4. |
-| 2. Tài nguyên, renderer, viewport và camera | Đã nối menu và năm scene đầu với atlas R5. Áp dụng pivot, lật theo hướng gốc, sắp xếp theo chân, bóng tiếp xúc, nền composite và lớp foreground/atmosphere riêng. |
-| 3. Menu, thiết lập, cinematic, chọn lớp và tutorial | Có menu, âm lượng theo kênh, thiết lập lưu cục bộ, pause, xác nhận thoát, cinematic mở đầu/thức tỉnh và màn chọn bốn lớp. Tutorial đầu đã theo dõi di chuyển, né, tương tác, đòn trúng và bỏ qua. Còn khu tập an toàn, các bước túi đồ/rèn và xử lý bài hướng dẫn đầy đủ. |
-| 4. Trại, NPC, tương tác, nhiệm vụ | Đã nối nhiệm vụ Trại và mục tiêu Ch.I, cổng, cần gạt, chìa khóa và vật chứng. Cần nhật ký đầy đủ, lò rèn, kho, shop, các NPC và nhiệm vụ còn lại. |
-| 5. Combat, lớp, vũ khí và boss | Bốn lớp vào gameplay với sprite, chỉ số và vũ khí gốc. Có đạn bay, bình văng vùng, băng đạn/nạp, đỡ, parry và tích lực. Chuột, lính cơ khí và Cai ngục có vùng cảnh báo theo dữ liệu. Cần tinh chỉnh đòn phụ từng họ, thêm cung/phép, tám kỹ năng và sáu địch còn lại. |
-| 6. RPG, rèn, độ bền và tử trận | Có EXP/cấp, ví đầu và trừ xu một lần khi tử trận. Cần 77 vật phẩm, 31 công thức, hiệu ứng ẩn, gear chung, sửa đồ, bảo hộ và bounty. |
-| 7. Chương I và save/load | Có đường chơi Trại → lối vào → hành lang → boss → ký ức → Trại, phòng bí mật tùy chọn, autosave phiên bản, Continue, xác nhận ghi đè và hồi sinh tại checkpoint. Còn bẫy động, rương cứu trợ, cấp ấn rèn, đối thoại và nghiệm thu cân bằng Ch.I. |
-| 8. Chương II–V | Cần nối 14 scene còn lại, chapter gates, nhiệm vụ tùy chọn và bounty. |
-| 9. Cinematic, ending và credits | Cần tích hợp đủ bảy sequence, 11 still, ba ending, epilogue và hậu truyện. |
-| 10. Kiểm thử tổng thể và phân phối Windows | Cần build hai nền tảng, kiểm tra render/chơi, gắn icon và kiểm tra bản phân phối Windows. |
+| 2. Tài nguyên, renderer, viewport và camera | Menu và 19 scene dùng atlas R5, 14 nền composite, sắp lớp theo pivot chân, lật theo hướng gốc, bóng tiếp xúc và foreground/atmosphere riêng. Camera dùng khung cố định theo scene canonical. Cần rà soát tỷ lệ, độ đọc cảnh báo và cắt sprite ở tất cả scene. |
+| 3. Menu, thiết lập, cinematic, chọn lớp và tutorial | Menu, bốn kênh âm lượng, thiết lập lưu cục bộ, pause, xác nhận thoát, cinematic mở đầu/thức tỉnh và màn chọn bốn lớp đã có. Bãi tập ở Trại dùng bia R5, đòn thường/đòn phụ thật, vòng báo trước để né và đỡ, hướng dẫn túi đồ/lò rèn và bỏ qua. Smoke qua đủ bốn lớp. Còn hướng dẫn loot/checkpoint, cách xem lại bài tập, đổi phím và kiểm tra fullscreen. |
+| 4. Trại, NPC, tương tác, nhiệm vụ | Có tiến trình mục tiêu theo 19 scene, điều kiện cổng, sạp thương nhân, mua/bán, nghỉ, lò rèn, bảng bounty và ba nhiệm vụ cá nhân. Nhật ký J và bản đồ M dùng mục tiêu, lối nối và cổng từ dữ liệu. Kho Trại mở ngay tại tủ và lưu giao dịch cùng save. Cần kiểm tra thêm kho với trang bị, các tương tác phụ và trải nghiệm chơi thật. |
+| 5. Combat, lớp, vũ khí và boss | Bốn lớp, chín loại địch, vùng cảnh báo định hình, phase Guardian, đòn hai nhịp, đỡ/parry, né, nạp và đạn bay đã nối. Mốc hiện tại thêm tám kỹ năng lớp, cung/phép, Rune, thuật làm chậm, giáp tạm thời, lá chắn và VFX. Kiểm tra riêng kỹ năng Lv.3/Lv.7, chính xác từng cửa sổ/phase, tám tổ hợp phòng thủ cung/phép, hành vi charge bản địa và cân bằng. |
+| 6. RPG, rèn, độ bền và tử trận | Có 77 định nghĩa, 31 công thức, túi đồ, trang bị, hao mòn, phá hủy, sửa, bảo hộ, pity, khảm Rune và thưởng chương/bounty. RNG và thay đổi rèn lưu cùng giao dịch. Còn hiệu ứng ẩn, set, affix/reroll, hoàn thiện vật tiêu hao, kho, công cụ, cứu trợ vũ khí và các trường hợp migration. |
+| 7. Chương I và save/load | Đường Trại → lối vào → hành lang → Cai ngục → ký ức → Trại đã qua smoke fixture. Có phòng bí mật, save phiên bản, Continue, xác nhận ghi đè, hồi sinh. Schema thêm inventory, rèn, độ bền, Rune/cooldown và lớp. Cần thử save cũ, file lỗi với dữ liệu gear, bẫy động và rương cứu trợ. |
+| 8. Chương II–V | Đã nối dữ liệu cảnh, cổng Lv.5/9/13/16/18 và năm hợp đồng. Smoke Desktop đi qua cả tuyến, hai nhánh phụ và ba nhiệm vụ cá nhân với HP địch và XP kiểm soát. Cần thử bounty thất bại/rút lui, loot lặp và chơi từ đầu với bốn lớp. |
+| 9. Cinematic, ending và credits | Đã nối bảy sequence, 11 still và ba ending theo cờ lore. Smoke Desktop chọn được cả ba kết thúc và xác nhận thiếu một vật chứng khóa Tái sinh. Đã qua ba trang hậu truyện của nhiệm vụ cá nhân, Continue giữa ending, credits và lưu lại ở Trại với nhánh Tái sinh. |
+| 10. Kiểm thử tổng thể và phân phối Windows | Tạo app-image bằng `jpackage`, với EXE, ICO, JVM đi kèm và tài nguyên người chơi được lọc. EXE đã khởi chạy cửa sổ và nạp GLFW/libGDX. Còn nghiệm thu Explorer/Taskbar, fullscreen, mix và lượt chơi thực/cân bằng cả chiến dịch. |
 
 ## Gói nguồn và đối chiếu
 
@@ -23,7 +23,7 @@ Mốc tài nguyên, HUD và cài đặt đã commit ở `9cf68d2`.
 - Giải nén vào `frontend/art-source/release-r5/IRONBOUND_R5_1_0_HANDOFF`, áp dụng DOCS_UPDATE_01 sau cùng. Kết quả là 285 tệp. Thư mục nguồn nằm ngoài danh sách tệp Git và ngoài thư mục runtime.
 - Chạy `python -X utf8 frontend/art-source/release-r5/IRONBOUND_R5_1_0_HANDOFF/tools/verify_r5.py`. Bật UTF-8 để sửa lỗi đọc JSON tiếng Việt bằng bảng mã mặc định Windows. Verifier qua 284 SHA-256, 65 texture, 943 tham chiếu frame/cell, 19 scene, 77 item, 11 still và 45 audio.
 - Đối chiếu từng byte các JSON MVP, Ch.II–V, cinematic và progression, cùng DOCX canon và Item Progression Codex có bản tương ứng trong repo R4. Tất cả đều khớp.
-- Còn QA semantic trên 128 frame thủ cung/phép được đánh dấu. Nền là composite. Gói có foreground và atmosphere riêng. Cần kiểm tra alpha, pivot, chuyển động và phối âm trong game. Chưa phát hiện thất lạc tệp trong gói.
+- 128 frame phòng thủ cung/phép đã được xuất ảnh đối chiếu trên đen/Trại/Hầm trong `build/r5-check/shared-defense`. Phát hiện nền alpha thấp ở hai atlas Rogue và vệt rìa tách khỏi thân ở một số frame Smith/Warrior. Trình nhập xử lý bản runtime với ngưỡng alpha thấp đến 16 và bỏ mảnh rời nhỏ sát mép. Giữ byte của tệp gốc. Còn kiểm chứng clip trong chuyển động, pivot và thời điểm parry trước khi nghiệm thu.
 
 ## Chuẩn hình ảnh do chủ dự án duyệt
 
@@ -35,7 +35,7 @@ Mốc tài nguyên, HUD và cài đặt đã commit ở `9cf68d2`.
 
 - Dựng từng lớp bằng tài nguyên có ID trong R5, giữ concept ở vai trò đối chiếu. Menu dùng nền sạch, logo, viền và ba skin nút từ atlas. Chuột hover/nhấn và bàn phím dùng trạng thái thực. Chữ giao diện dùng font bitmap tiếng Việt hiện có, kiểu sans khác serif ở concept.
 - Nền Trại R5 chứa lò rèn, sạp và cổng mở trong tranh. Dùng lớp nền cho hình tĩnh ở đúng khu vực đó để tránh nhân đôi hình. Độ lớn và phối cảnh cổng đóng còn cần đối chiếu khi nghiệm thu bản đồ. Tọa độ tương tác và footbox giữ theo dữ liệu logic.
-- HUD dùng chân dung lớp đang chơi, HP/thể lực/EXP thực, đạn Rogue và nhiệm vụ có khung đồng. Có thanh HP Cai ngục. Thanh kỹ năng, inventory và forge chờ hệ thống tương ứng.
+- HUD dùng chân dung, HP/thể lực/EXP, đạn, Ember, kỹ năng khóa theo cấp/cooldown, Rune và thanh HP boss theo trạng thái. Túi đồ và lò rèn ghép từ panel đồng, nền R5, icon vật phẩm, số lượng/cost và tỷ lệ cơ chế thực.
 
 ## Kiểm tra đã chạy
 
@@ -47,12 +47,32 @@ Mốc tài nguyên, HUD và cài đặt đã commit ở `9cf68d2`.
 - `CombatSmoke` thêm ca đạn cần thời gian bay, một lần tiêu đạn, vật cản, splash và ngắt nạp. Giữ các ca búa, tích lực, đỡ/parry, XP và F2.
 - `R5UiSmoke 1280 build/r5-check/chapter1 0 --chapter` xác minh đường Ch.I, bục cần gạt/phòng bí mật, chìa khóa, Cai ngục, `memory_1_seen`, cờ lore, 382 EXP và quay về Trại. Ca này đặt HP địch còn 1 trước khi thực hiện đòn thật, để kiểm tra commit và cổng. Lượt thắng boss từ đủ 330 HP và phối âm thực tế vẫn chờ kiểm thử.
 - Chrome/WebGL đã chạy intro → Rogue → thức tỉnh → Trại → Hầm → bắn/nạp → pause, không có ngoại lệ JavaScript hoặc yêu cầu asset thất bại sau khi gắn favicon. Ảnh ở `build/r5-check/web-opening`.
+- Bản tích hợp trước hậu truyện build qua cả `:lwjgl3:installDist` và `:html:standalone`. `CombatSmoke`, `ForgeSmoke` và `R5UiSmoke --chapter` qua. Luồng chương I và bounty kiểm tra tổng 594 EXP, 105 xu, 13 phế liệu, rồi mở túi đồ, lò rèn và vào Chương II. Ảnh ở `build/r5-check/safe-point`.
+- Sau khi nối hậu truyện từ `narrativeIntegration.epilogueByEnding`, `:lwjgl3:installDist` và `R5UiSmoke 960 build/r5-check/campaign 0 --campaign` qua. Ca thử dùng input thật để tương tác và ra đòn, đặt trước vị trí và HP địch, bổ sung XP ở cổng sau Chương II. Đây là kiểm tra đường đi/trạng thái, lượt chơi và cân bằng cần được đo riêng.
+- Sau khi thêm nhật ký và bản đồ, cả hai build Gradle thành công. Smoke ở 1280×720 đã qua mở J, đổi sang M, trở lại gameplay và lưu khu đã khám phá sau Continue. Đã xem ảnh `build/r5-check/journal/journal.png` và `map.png`, bỏ tiêu đề chồng hàng đầu và chỉnh đường nối tắt qua nhánh phụ.
+- Smoke với bản đóng gói đã qua gửi/lấy vật phẩm sau Continue, khóa Tái sinh khi thiếu hồ sơ thành phố, chọn riêng từng kết thúc và lưu đúng cờ. Ảnh ở `build/r5-check/final-paths`. Mỗi nhánh thay thế dùng một bản sao fixture ở checkpoint trước khi chọn.
+- Smoke bãi tập qua Smith, Runebound, Rogue và Gadgeteer. Đòn trúng bia, tích lực, né theo vòng, đỡ và xem túi/rèn được kích hoạt bằng input. Chưa thử toàn bộ góc tiếp cận, vị trí camera và phối âm. Atlas `prop.training_target` dùng ô `dummy`, `dummy_marked` và `archery_target` từ nguồn R5, bố trí bãi tập trong vùng đi lại của Trại.
+- Build `:lwjgl3:installDist`, `:html:standalone` và `:lwjgl3:stageWindowsPlayer` thành công. Chrome/WebGL đã chạy lại luồng Rogue từ menu đến chiến đấu và pause. `CombatSmoke` và `ForgeSmoke` tiếp tục qua.
+- `tools/package_r5_windows.ps1` tạo `build/r5-windows/IRONBOUND/IRONBOUND.exe`. Lần chạy ẩn đã xác minh tiến trình sở hữu cửa sổ phản hồi, nạp `runtime/bin/server/jvm.dll`, `gdx64.dll` và `glfw.dll`. Smoke Rogue qua menu, lưu và tử trận khi chỉ dùng thư viện/tài nguyên trong `app` của app-image. Bộ cài đặt và nghiệm thu trực quan icon/fullscreen còn mở.
+- App-image ở `build/r5-windows` là bản đã gửi để chơi thử. Giữ nguyên bộ này trong lúc chỉnh mã nguồn. Dùng `-Destination` khác để thử gói mới.
 
 ## Quyết định và khoảng trống hiện tại
 
 - Mô phỏng đạn dùng tầm và sát thương từ manifest. Vận tốc di chuyển đạn/bình được chọn theo nhịp ra đòn để khoảng bay có thể thấy; cần kiểm chứng gameplay. Đòn phụ còn dùng mốc charge chung từ MVP, animation của lớp dùng clip R5 riêng.
-- Save desktop ghi một file JSON phiên bản vào `~/.ironbound/campaign-r5.json` bằng ghi tệp tạm cùng thư mục và thay thế nguyên tử. Continue dùng checkpoint đã an toàn, giữ cờ truyện, vật chứng đã tương tác và sổ thưởng. Web dùng Preferences theo origin. Độ bền, inventory, rune và giao dịch rèn cần mở rộng schema khi triển khai.
+- Save desktop ghi một file JSON phiên bản vào `~/.ironbound/campaign-r5.json` bằng ghi tệp tạm cùng thư mục và thay thế nguyên tử. Continue giữ checkpoint, cờ truyện, sổ thưởng, túi đồ, độ bền, Rune, hạng rèn và dữ liệu giao dịch. Nếu thoát sau lựa chọn ending và trước credits, Continue phát lại hậu truyện đã chọn. Sau credits, checkpoint là Trại. Web dùng Preferences theo origin.
 - Bàn giao có asset chông và lỗ hơi nhưng mục hazard chỉ có thời gian báo trước tối thiểu, thiếu kích thước vùng và sát thương cụ thể của hai bẫy Ch.I. Chưa gán sát thương tự đặt cho hai prop này.
+
+## Trạng thái Git tại mốc đi hết tuyến truyện
+
+- Nhánh `r5/campaign`, HEAD `46ce546`. Các thay đổi R5 chưa commit gồm runtime JSON, atlas, nền, audio/chương và still đã xử lý trong `frontend/assets/r5`; gameplay, lưu, Forge, Inventory, lớp, Rune và tuyến truyện trong `frontend/core`; trình nhập và các smoke test. Hai thay đổi có sẵn của người dùng trong `tools/R4Smoke.java` và `tools/import_r4.py` được giữ. Tài liệu tổng hợp nguồn và phạm vi ở [checklist Master R5](docs/R5_MASTER_CHECKLIST.md).
+- Tiếp theo cần hoàn thiện hiệu ứng trang bị, vật tiêu hao, hướng dẫn loot/checkpoint và lượt chơi thực của bốn lớp. Kiểm tra thêm hình ảnh, phối âm và fullscreen. Gói app-image có entry point riêng và chỉ gồm R5 cùng dữ liệu combat, font và audio đang được dùng.
+
+## Điểm dừng sau khi gửi EXE chơi thử
+
+- Bản đã gửi là `build/r5-windows/IRONBOUND/IRONBOUND.exe`. Giữ toàn bộ thư mục `IRONBOUND` để chạy với runtime Java kèm theo. Bản này qua smoke toàn tuyến, ba kết thúc và cổng Tái sinh, bãi tập bốn lớp, kho, nhật ký/bản đồ và khởi chạy Windows. Các bài tuyến truyện vẫn dùng fixture vị trí, HP địch và XP.
+- Sau mốc EXE, cây nguồn thêm bình Ember, dùng bộ sửa chữa ngoài giao tranh, đếm độ bền khi đỡ theo lần đỡ thật, kiểm tra cấu trúc gear khi đọc save và hướng dẫn nhặt nhật ký/điểm hồi sinh. F1 cho phép tập lại ở Trại, Tab bỏ qua. Đợt thử vật tiêu hao đầu tiên dừng tại ca từ chối sửa đồ còn đầy vì fixture sử dụng búa đã mòn sau chiến dịch. Đã đặt độ bền đầy rõ ràng trong fixture. Bản `:lwjgl3:installDist` mới đã qua bước đóng gói. Theo yêu cầu dừng, đã ngắt lệnh khi Web đang biên dịch, trước khi chạy smoke trên mã mới nhất.
+- Nhánh `r5/campaign`, HEAD `46ce546`. Git ghi nhận 102 mục thay đổi trước khi chốt mục này, gồm mã gameplay/UI/save, dữ liệu R5 đã xử lý, tài liệu, script và smoke test. Chưa tạo commit cho các thay đổi này. Giữ hai thay đổi có sẵn của chủ dự án ở `tools/R4Smoke.java` và `tools/import_r4.py`.
+- Khi tiếp tục, chạy lại `:lwjgl3:installDist :html:standalone` và `R5UiSmoke 960 build/r5-check/updated-runtime 0 --campaign`. Kiểm tra save cũ và save hỏng. Tiếp theo xử lý hiệu ứng ẩn, set/affix, các công cụ, bình làm mát và cứu trợ đồ. Chông và lỗ hơi Chương I thiếu vùng sát thương và trị số cụ thể trong gói canonical. Cần thêm playtest đủ HP của boss, cân bằng bốn lớp, QA alpha/pivot/timing khi chạy, phối âm, fullscreen và icon Explorer/Taskbar.
 
 ```powershell
 $env:GRADLE_USER_HOME = (Resolve-Path .gradle/tool-home).Path

@@ -6,10 +6,16 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.PixmapIO;
+import com.badlogic.gdx.utils.JsonReader;
+import com.badlogic.gdx.utils.JsonValue;
+import com.badlogic.gdx.utils.JsonWriter;
 import gearsmith.desktop.DesktopSaveStore;
 import gearsmith.game.GearsmithGame;
+import gearsmith.game.assets.R5Assets;
+import gearsmith.game.progression.GearLedger;
 import gearsmith.game.save.CampaignSave;
 import gearsmith.game.scene.Exploration;
+import gearsmith.game.scene.ExplorationView;
 import gearsmith.game.ui.GameSettings;
 import java.lang.reflect.Field;
 import java.lang.reflect.Proxy;
@@ -22,17 +28,26 @@ public final class R5UiSmoke extends ApplicationAdapter {
     private final String screenshots;
     private final int heroIndex;
     private final boolean chapter;
+    private final boolean campaign;
+    private final boolean tutorial;
     private int phase;
     private int heroSteps;
     private int key = -1;
+    private int held = -1;
     private float pauseX, pauseY;
     private long start;
     private long waitForShot;
+    private String storedItem;
+    private int originalQuantity;
+    private String preEnding;
+    private int otherEnding;
 
-    private R5UiSmoke(String screenshots, int heroIndex, boolean chapter) {
+    private R5UiSmoke(String screenshots, int heroIndex, String mode) {
         this.screenshots = screenshots;
         this.heroIndex = heroIndex;
-        this.chapter = chapter;
+        campaign = "--campaign".equals(mode);
+        tutorial = "--tutorial".equals(mode);
+        chapter = campaign || "--chapter".equals(mode);
     }
 
     public static void main(String[] args) {
@@ -43,7 +58,7 @@ public final class R5UiSmoke extends ApplicationAdapter {
         config.setForegroundFPS(120);
         config.setPreferencesConfig("build/r5-check/prefs/" + UUID.randomUUID() + "/", Files.FileType.Local);
         new Lwjgl3Application(new R5UiSmoke(args.length > 1 ? args[1] : null, args.length > 2 ? Integer.parseInt(args[2]) : 0,
-            args.length > 3 && "--chapter".equals(args[3])), config);
+            args.length > 3 ? args[3] : ""), config);
     }
 
     @Override
@@ -53,7 +68,7 @@ public final class R5UiSmoke extends ApplicationAdapter {
         Gdx.input = (Input) Proxy.newProxyInstance(Input.class.getClassLoader(), new Class<?>[] {Input.class},
             (proxy, method, args) -> {
                 if (method.getName().equals("isKeyJustPressed")) return (int) args[0] == key;
-                if (method.getName().equals("isKeyPressed")) return (int) args[0] == Input.Keys.D && phase == 17;
+                if (method.getName().equals("isKeyPressed")) return (int) args[0] == held || ((int) args[0] == Input.Keys.D && phase == 17);
                 return method.invoke(input, args);
             });
         start = System.nanoTime();
@@ -66,9 +81,13 @@ public final class R5UiSmoke extends ApplicationAdapter {
 
     @Override
     public void render() {
-        require(System.nanoTime() - start < 22_000_000_000L, "timeout at " + phase);
+        require(System.nanoTime() - start < (campaign ? 90_000_000_000L : 22_000_000_000L), "timeout at " + phase);
         game.render();
         key = -1;
+        if (phase >= 67 && campaign && "MEMORY".equals(field(game, "screen").toString())) {
+            key = Input.Keys.SPACE;
+            return;
+        }
         switch (phase++) {
             case 0: capture("menu"); key = Input.Keys.F2; break;
             case 1: screen("MENU"); key = Input.Keys.DOWN; break;
@@ -117,6 +136,7 @@ public final class R5UiSmoke extends ApplicationAdapter {
             case 14:
                 require(scene().combat.maxHealth() == new int[] {110, 122, 95, 102}[heroIndex], "selected hero stats reached gameplay");
                 capture("camp");
+                if (tutorial) { phase = 150; break; }
                 key = Input.Keys.ESCAPE;
                 break;
             case 15:
@@ -244,12 +264,363 @@ public final class R5UiSmoke extends ApplicationAdapter {
                 CampaignSave chapterSave = CampaignSave.parse(saves.read());
                 require(java.util.Arrays.asList(chapterSave.flags).contains("memory_1_seen"), "memory completion is saved");
                 require(java.util.Arrays.asList(chapterSave.flags).contains("crest_collected"), "optional lore remains saved");
-                System.out.println("PASS: Chapter I route, canonical gates, combat, lore, memory and one-time XP (controlled enemy HP)");
+                interactWith("talk_guard");
+                break;
+            case 53:
+                screen("ROUTES");
+                key = Input.Keys.ENTER;
+                break;
+            case 54:
+                screen("ROUTES");
+                require(scene().room.id.equals("camp"), "chapter gate cannot be bypassed below level five");
+                key = Input.Keys.ESCAPE;
+                break;
+            case 55: interactWith("open_quest_log"); break;
+            case 56: screen("BOUNTIES"); key = Input.Keys.ENTER; break;
+            case 57: screen("BOUNTY_VARIANTS"); key = Input.Keys.ENTER; break;
+            case 58:
+                if ("BOUNTY_RESULT".equals(field(game, "screen").toString())) break;
+                if (strikeRemaining()) { phase--; break; }
+                phase--;
+                break;
+            case 59:
+                screen("BOUNTY_RESULT");
+                CampaignSave paid = CampaignSave.parse(saves.read());
+                require(paid.experience == 594 && paid.gold == 105 && paid.items.get("scrap") == 13,
+                    "two bounty waves award exactly 212 XP, ten coins and one scrap alongside first-clear rewards");
+                key = Input.Keys.ENTER;
+                break;
+            case 60: key = Input.Keys.I; break;
+            case 61: screen("INVENTORY"); capture("inventory"); key = Input.Keys.ESCAPE; break;
+            case 62: interactWith("open_forge"); break;
+            case 63: screen("FORGE"); capture("forge"); key = Input.Keys.ESCAPE; break;
+            case 64: interactWith("talk_guard"); break;
+            case 65: screen("ROUTES"); key = Input.Keys.ENTER; break;
+            case 66:
+                require(scene().room.id.equals("forest_entry"), "bounty level gain and Chapter I flag unlock the forest");
+                capture("forest-entry");
+                System.out.println("PASS: Chapter I route, memory, lore, one-time XP, bounty waves and Chapter II gate (controlled enemy HP)");
+                if (!campaign) Gdx.app.exit();
+                break;
+            case 67: clearAndInteract("clear_roots"); break;
+            case 68: exitRight(); break;
+            case 69: room("forest_relay_path"); clearAndInteract("activate_relay"); break;
+            case 70: interactWith("collect_relay_record"); break;
+            case 71: interactWith("open_greenhouse_route"); break;
+            case 72: interactAt(320, 214); break;
+            case 73: room("forest_glasshouse"); clearAndInteract("activate_glasshouse_relay"); break;
+            case 74: interactWith("collect_glasshouse_earth_rune"); break;
+            case 75: interactWith("collect_glasshouse_spring"); break;
+            case 76: exitLeft(); break;
+            case 77: room("forest_relay_path"); exitRight(); break;
+            case 78: room("forest_boss"); clearAndInteract("collect_core_coordinates"); break;
+            case 79: flag("memory_2_seen"); exitRight(); break;
+            case 80: room("camp"); interactWith("talk_guard"); break;
+            case 81: screen("COMPANION"); key = Input.Keys.ENTER; break;
+            case 82: screen("COMPANION_RESULT"); key = Input.Keys.ENTER; break;
+            case 83:
+                require(CampaignSave.parse(saves.read()).items.get("earth_rune") == 1, "glasshouse rune is awarded");
+                raiseExperienceTo(1620);
+                interactWith("talk_guard");
+                break;
+            case 84: screen("ROUTES"); key = Input.Keys.DOWN; break;
+            case 85: key = Input.Keys.ENTER; break;
+            case 86: room("mine_entry"); clearAndExitRight(); break;
+            case 87: room("mine_pressure_hall"); clearAndInteract("regulate_pressure"); break;
+            case 88: interactWith("collect_mine_memory"); break;
+            case 89: interactWith("open_cooling_route"); break;
+            case 90: interactAt(338, 214); break;
+            case 91: room("mine_cooling_station"); clearAndInteract("restore_coolant_flow"); break;
+            case 92: interactWith("collect_cooling_ice_rune"); break;
+            case 93: interactWith("collect_cooling_repair_kit"); break;
+            case 94: exitLeft(); break;
+            case 95: room("mine_pressure_hall"); exitRight(); break;
+            case 96: room("mine_boss"); clearAndInteract("collect_energy_key"); break;
+            case 97: flag("memory_3_seen"); exitRight(); break;
+            case 98: room("camp"); interactWith("talk_merchant"); break;
+            case 99: screen("COMPANION"); key = Input.Keys.ENTER; break;
+            case 100: screen("COMPANION_RESULT"); key = Input.Keys.ENTER; break;
+            case 101: raiseExperienceTo(3270); interactWith("talk_archivist"); break;
+            case 102: screen("ROUTES"); key = Input.Keys.ENTER; break;
+            case 103: room("city_street"); clearAndInteract("collect_city_record"); break;
+            case 104: exitRight(); break;
+            case 105: room("city_workshop"); clearAndInteract("activate_memory_console"); break;
+            case 106: exitRight(); break;
+            case 107: room("memory_archive"); clearAndInteract("activate_memory_pod"); break;
+            case 108: interactWith("decode_full_memory"); break;
+            case 109: interactWith("project_memory"); break;
+            case 110: flag("smith_identity_revealed"); exitRight(); break;
+            case 111: room("camp"); interactWith("open_forge"); break;
+            case 112: screen("COMPANION"); key = Input.Keys.ENTER; break;
+            case 113: screen("COMPANION_RESULT"); key = Input.Keys.ENTER; break;
+            case 114: raiseExperienceTo(4875); interactWith("talk_archivist"); break;
+            case 115: screen("ROUTES"); key = Input.Keys.DOWN; break;
+            case 116: key = Input.Keys.ENTER; break;
+            case 117: room("last_forge_entry"); clearAndInteract("unlock_forge_approach"); break;
+            case 118: exitRight(); break;
+            case 119: room("last_forge_defense"); clearAndInteract("disable_defense_relay"); break;
+            case 120: exitRight(); break;
+            case 121: screen("BOUNTIES"); room("last_forge_defense"); key = Input.Keys.ESCAPE; break;
+            case 122: raiseExperienceTo(6120); exitRight(); break;
+            case 123: room("ember_core_arena"); flag("guardian_dialogue_seen"); clearAndInteract("choose_ember_fate"); break;
+            case 124:
+                screen("ENDINGS");
+                require(((java.util.List<?>) field(game, "choices")).size() == 3, "all lore unlocks all endings");
+                preEnding = saves.read();
+                key = Input.Keys.DOWN;
+                break;
+            case 125: key = Input.Keys.DOWN; break;
+            case 126: key = Input.Keys.ENTER; break;
+            case 127:
+                screen("EPILOGUE");
+                flag("ending_rebirth");
+                require(((java.util.List<?>) field(game, "epilogueQuests")).size() == 3, "three completed quests have epilogues");
+                require(!hasFlag("ending_destroy") && !hasFlag("ending_restore"), "ending is exclusive");
+                restartAtMenu();
+                key = Input.Keys.DOWN;
+                break;
+            case 128: screen("MENU"); key = Input.Keys.ENTER; break;
+            case 129: screen("EPILOGUE"); key = Input.Keys.ENTER; break;
+            case 130: case 131: case 132:
+                screen("EPILOGUE");
+                require((int) field(game, "epiloguePage") == phase - 130, "epilogue advances one page");
+                key = Input.Keys.ENTER;
+                break;
+            case 133: screen("CREDITS"); key = Input.Keys.ENTER; break;
+            case 134:
+                screen("CAMPAIGN");
+                room("camp");
+                require(CampaignSave.parse(saves.read()).checkpoint.equals("camp"), "credits save the camp checkpoint");
+                flag("ending_rebirth");
+                key = Input.Keys.J;
+                break;
+            case 135: screen("JOURNAL"); capture("journal"); key = Input.Keys.M; break;
+            case 136:
+                screen("JOURNAL");
+                require((boolean) field(field(game, "journal"), "map"), "M opens the map tab");
+                require(java.util.Arrays.asList(CampaignSave.parse(saves.read()).claimed).contains("visit/ember_core_arena"),
+                    "visited areas survive the checkpoint save and reload");
+                capture("map");
+                key = Input.Keys.ESCAPE;
+                break;
+            case 137:
+                screen("CAMPAIGN");
+                interactWith("open_storage");
+                break;
+            case 138:
+                screen("INVENTORY");
+                if (!selectStorableItem()) { phase--; break; }
+                key = Input.Keys.ENTER;
+                break;
+            case 139:
+                require(view().storage().get(storedItem) == 1 && view().items().getOrDefault(storedItem, 0) == originalQuantity - 1,
+                    "deposit conserves quantity");
+                restartAtMenu();
+                key = Input.Keys.DOWN;
+                break;
+            case 140: screen("MENU"); key = Input.Keys.ENTER; break;
+            case 141: screen("CAMPAIGN"); interactWith("open_storage"); break;
+            case 142: screen("INVENTORY"); key = Input.Keys.TAB; break;
+            case 143:
+                require(view().storage().get(storedItem) == 1, "storage persists across Continue");
+                capture("storage");
+                key = Input.Keys.ENTER;
+                break;
+            case 144:
+                require(!view().storage().containsKey(storedItem) && view().items().get(storedItem) == originalQuantity,
+                    "withdraw conserves quantity");
+                System.out.println("PASS: journal, map and camp storage preserve discoveries and item quantities");
+                verifyConsumables();
+                phase = 170;
+                break;
+            case 150:
+                held = Input.Keys.D;
+                if (scene().x < 83) phase--;
+                break;
+            case 151:
+                held = Input.Keys.W;
+                if (scene().y > 291) phase--;
+                break;
+            case 152:
+                require(lesson("PRIMARY"), "moving in depth and across opens safe target practice");
+                held = Input.Keys.D;
+                scene().x = 144;
+                scene().y = 324;
+                break;
+            case 153: held = -1; key = Input.Keys.F; break;
+            case 154:
+                if (!lesson("SECONDARY") || scene().combat.actionLocked()) { phase--; break; }
+                key = held = Input.Keys.R;
+                break;
+            case 155:
+                if (!scene().combat.charging()) { key = Input.Keys.R; phase--; break; }
+                if (scene().combat.chargeTime() < 0.80f) { phase--; break; }
+                held = -1;
+                break;
+            case 156:
+                if (!lesson("DODGE") || scene().combat.actionLocked()) { phase--; break; }
+                float warning = (float) field(field(view(), "tutorial"), "warning");
+                if (warning <= 0 || warning > 0.26f) { phase--; break; }
+                key = Input.Keys.SPACE;
+                break;
+            case 157:
+                if (!lesson("DEFENSE")) {
+                    if (scene().dodge.active()) phase--;
+                    else {
+                        scene().x = 144;
+                        phase = 156;
+                    }
+                    break;
+                }
+                if (!scene().dodge.active()) scene().x = 144;
+                held = Input.Keys.SHIFT_LEFT;
+                break;
+            case 158:
+                if (!lesson("INVENTORY")) { phase--; break; }
+                held = -1;
+                key = Input.Keys.I;
+                break;
+            case 159: screen("INVENTORY"); break;
+            case 160:
+                if (!lesson("FORGE")) { key = Input.Keys.RIGHT; phase--; break; }
+                key = Input.Keys.ESCAPE;
+                break;
+            case 161: interactWith("open_forge"); break;
+            case 162:
+                screen("FORGE");
+                require(lesson("INTERACT"), "forge preview completes lesson without paying a cost");
+                CampaignSave trained = CampaignSave.parse(saves.read());
+                require(trained.experience == 0 && trained.gold == 30 && trained.health == scene().combat.maxHealth(),
+                    "training does not award XP, alter health, or consume gold");
+                System.out.println("PASS: safe movement, target hit, charge, timed dodge, guard and first inventory/forge preview");
                 Gdx.app.exit();
+                break;
+            case 170:
+                JsonValue copy = new JsonReader().parse(preEnding);
+                JsonValue flags = copy.require("flags");
+                for (int i = 0; i < flags.size; i++) {
+                    if ("city_record_collected".equals(flags.getString(i))) { flags.remove(i); break; }
+                }
+                saves.write(copy.toJson(JsonWriter.OutputType.json));
+                restartAtMenu();
+                key = Input.Keys.DOWN;
+                break;
+            case 171: screen("MENU"); key = Input.Keys.ENTER; break;
+            case 172: screen("CAMPAIGN"); room("ember_core_arena"); interactWith("choose_ember_fate"); break;
+            case 173:
+                screen("ENDINGS");
+                require(((java.util.List<?>) field(game, "choices")).size() == 2, "a missing record locks Rebirth");
+                if (otherEnding == 0) { key = Input.Keys.ENTER; phase = 175; }
+                else key = Input.Keys.DOWN;
+                break;
+            case 174: key = Input.Keys.ENTER; break;
+            case 175:
+                screen("EPILOGUE");
+                flag(otherEnding == 0 ? "ending_destroy" : "ending_restore");
+                require(!hasFlag("ending_rebirth") && !(hasFlag("ending_destroy") && hasFlag("ending_restore")),
+                    "alternate ending remains exclusive");
+                require(((java.util.List<?>) field(game, "epilogueQuests")).size() == 3, "other endings have canon epilogues");
+                if (otherEnding == 0) {
+                    otherEnding = 1;
+                    phase = 170;
+                } else {
+                    System.out.println("PASS: Chapters II–V, optional rooms and companion quests, level 18 gate, cinematics, all endings, missing-lore gate, epilogues, Continue and credits (controlled enemy HP and XP)");
+                    Gdx.app.exit();
+                }
                 break;
             default: break;
         }
     }
+
+    private void verifyConsumables() {
+        JsonValue catalog = ((R5Assets) field(game, "assets")).manifest().require("campaign").require("items");
+        JsonValue weapon = catalog.require(view().equippedWeapon());
+        GearLedger.Item condition = view().condition(weapon);
+        int kits = view().items().get("repair_kit");
+        condition.durability = GearLedger.maxDurability(weapon);
+        require(!view().fieldRepair(weapon) && view().items().get("repair_kit") == kits, "full durability rejects repair");
+        condition.durability = 1;
+        require(view().fieldRepair(weapon) && condition.durability == 21, "field kit repairs 20 durability");
+        require(view().items().getOrDefault("repair_kit", 0) == kits - 1, "one field kit is spent");
+        require(view().buy(catalog.require("energy_potion")), "tonic can be bought from the camp stock");
+        int tonics = view().items().get("energy_potion");
+        setFloat(scene(), "ember", scene().emberMax());
+        require(!view().requestConsumable("energy_potion"), "full Ember rejects use");
+        setFloat(scene(), "ember", 0);
+        require(view().requestConsumable("energy_potion") && scene().ember() == 30, "tonic restores canonical Ember");
+        require(view().items().getOrDefault("energy_potion", 0) == tonics - 1, "one tonic is spent");
+        System.out.println("PASS: repair kits and Ember tonics spend one item only when applicable");
+    }
+
+    private static void setFloat(Object target, String name, float value) {
+        try {
+            Field field = target.getClass().getDeclaredField(name);
+            field.setAccessible(true);
+            field.setFloat(target, value);
+        } catch (ReflectiveOperationException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
+    private boolean lesson(String name) {
+        return name.equals(field(field(view(), "tutorial"), "lesson").toString());
+    }
+
+    private ExplorationView view() {
+        return (ExplorationView) field(game, "exploration");
+    }
+
+    private boolean selectStorableItem() {
+        Object inventory = field(game, "inventory");
+        int index = (int) field(inventory, "choice");
+        java.util.List<?> visible = (java.util.List<?>) field(inventory, "visible");
+        JsonValue item = (JsonValue) visible.get(index);
+        if (!view().canStore(item)) {
+            require(index < visible.size() - 1, "test has a storable material");
+            key = Input.Keys.RIGHT;
+            return false;
+        }
+        storedItem = item.name;
+        originalQuantity = view().items().get(storedItem);
+        return true;
+    }
+
+    private void room(String expected) {
+        require(expected.equals(scene().room.id), "expected room " + expected + ", got " + scene().room.id + " in phase " + (phase - 1));
+    }
+
+    private void flag(String expected) {
+        require(hasFlag(expected), "missing saved flag " + expected + " in phase " + (phase - 1));
+    }
+
+    private boolean hasFlag(String name) {
+        return java.util.Arrays.asList(CampaignSave.parse(saves.read()).flags).contains(name);
+    }
+
+    private void restartAtMenu() {
+        game.dispose();
+        game = new GearsmithGame(false, null, saves);
+        game.create();
+        game.resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+    }
+
+    private void raiseExperienceTo(int total) {
+        scene().progression.award(Math.max(0, total - scene().progression.experience()));
+    }
+
+    private void clearAndInteract(String interaction) {
+        if (strikeRemaining()) phase--;
+        else interactWith(interaction);
+    }
+
+    private void clearAndExitRight() {
+        if (strikeRemaining()) phase--;
+        else exitRight();
+    }
+
+    private void exitRight() { interactAt(614, 268); }
+
+    private void exitLeft() { interactAt(26, 268); }
 
     private void interactAt(float x, float y) {
         scene().x = x;
@@ -257,11 +628,22 @@ public final class R5UiSmoke extends ApplicationAdapter {
         key = Input.Keys.E;
     }
 
+    private void interactWith(String interaction) {
+        for (Exploration.Prop prop : scene().room.props) {
+            if (interaction.equals(prop.interaction)) {
+                interactAt(prop.x, prop.y + 21);
+                return;
+            }
+        }
+        throw new AssertionError("Missing prop for " + interaction);
+    }
+
     private boolean strikeRemaining() {
         Exploration state = scene();
         if (state.combat.actionLocked()) return true;
         for (gearsmith.game.combat.DungeonEncounter.Rat enemy : state.combat.rats()) {
             if (enemy.hp <= 0) continue;
+            if (campaign && phase >= 67) state.combat.restorePools(state.combat.maxHealth(), state.combat.ammunition());
             state.x = Math.max(16, enemy.x - 24);
             state.y = enemy.y;
             enemy.hp = 1;

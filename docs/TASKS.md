@@ -36,5 +36,6 @@ Công nghệ backend và deployment theo [ROADMAP.md](ROADMAP.md).
 
 - [x] Kiểm tra bốn PART, áp dụng DOCS_UPDATE_01 và chạy verifier UTF-8 cho 284 checksum.
 - [x] Nối tài nguyên R5 cho menu, Trại Tro Tàn và lối vào Hầm ngục. Ghi nhận ảnh chụp và đối chiếu ba concept được duyệt.
+- [x] Đi qua tuyến Chương I–V bằng smoke Desktop với HP địch và XP có kiểm soát. Kiểm tra nhánh phụ, hậu truyện Tái sinh, credits và Continue.
 - [ ] Kiểm thử đầy đủ thiết lập, cinematic, chọn lớp và tutorial theo [tiến độ R5](../PROGRESS_R5.md).
 - [ ] Hoàn thiện chuỗi nhiệm vụ, combat, RPG và đóng gói Windows theo [tiến độ R5](../PROGRESS_R5.md).

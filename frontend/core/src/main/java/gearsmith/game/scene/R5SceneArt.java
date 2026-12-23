@@ -6,6 +6,8 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.JsonValue;
 import gearsmith.game.assets.R5Assets;
+import java.util.HashMap;
+import java.util.Map;
 
 final class R5SceneArt {
     private static final String SMITH = "hero.smith/native";
@@ -14,7 +16,8 @@ final class R5SceneArt {
     private final R5Assets assets;
     private final Texture shadow;
     private final int height;
-    private final float heroScale, ratScale, guardScale, jailerScale;
+    private final float heroScale, ratScale;
+    private final Map<String, Float> enemyScales = new HashMap<>();
     private final String hero;
 
     R5SceneArt(R5Assets assets, int height, String heroId) {
@@ -24,8 +27,6 @@ final class R5SceneArt {
         heroScale = assets.frame(assets.action(hero, "idle"), 0).scaleForHeight(82);
         // Tỉ lệ thân chuột 0,3 lần thân Smith. Cả hai dùng cùng tỉ lệ cho mọi pose trong atlas native.
         ratScale = (82 * 0.30f) / 133;
-        guardScale = assets.frame(assets.action("enemy.clockwork_guard", "idle"), 0).scaleForHeight(94);
-        jailerScale = assets.frame(assets.action("enemy.jailer", "idle"), 0).scaleForHeight(164);
         Pixmap image = new Pixmap(32, 16, Pixmap.Format.RGBA8888);
         for (int y = 0; y < image.getHeight(); y++) {
             for (int x = 0; x < image.getWidth(); x++) {
@@ -96,12 +97,29 @@ final class R5SceneArt {
         frame.drawAt(batch, prop.x, height - prop.y, frame.scaleForHeight(target), false);
     }
 
+    void trainingTarget(SpriteBatch batch, float x, float y, boolean ranged, boolean hit) {
+        R5Assets.Frame frame = assets.cell(OpeningTutorial.TARGET_ID, ranged ? "archery_target" : hit ? "dummy_marked" : "dummy");
+        shadow(batch, x, y, 30, 10);
+        if (hit) batch.setColor(1, 0.81f, 0.58f, 1);
+        frame.drawAt(batch, x, height - y, frame.scaleForHeight(52), false);
+        batch.setColor(Color.WHITE);
+    }
+
     private static boolean paintedInCamp(Exploration.Prop prop, String cell) {
         return "prop.forge".equals(prop.asset) || "prop.merchant_stall".equals(prop.asset)
             || ("prop.gate".equals(prop.asset) && "open".equals(cell));
     }
 
-    void hero(SpriteBatch batch, String animation, float x, float y, int facing, float progress, int ticks) {
+    void hero(SpriteBatch batch, String school, String animation, float x, float y, int facing, float progress, int ticks) {
+        if ("bow".equals(school) || "magic".equals(school)) {
+            sharedHero(batch, school, animation, x, y, facing, progress, ticks);
+            return;
+        }
+        if (animation.startsWith("class.")) {
+            String group = hero.substring(0, hero.indexOf('/')) + "/special_native";
+            clip(batch, group, animation, x, y, facing, progress, ticks, 82f / 246);
+            return;
+        }
         if (!SMITH.equals(hero)) {
             switch (animation) {
                 case "attack": animation = "primary_attack"; break;
@@ -143,19 +161,87 @@ final class R5SceneArt {
         }
     }
 
+    private void sharedHero(SpriteBatch batch, String school, String animation, float x, float y, int facing, float progress, int ticks) {
+        String family = hero.substring(0, hero.indexOf('/')) + "/" + school;
+        String attack = family + "/shared_attack", defense = family + "/shared_defense";
+        float scale = assets.frame(assets.action(attack, "idle"), 0).scaleForHeight(82);
+        if (animation.startsWith("class.")) {
+            clip(batch, defense, "guard_parry_sequence", x, y, facing, progress, ticks, scale);
+            return;
+        }
+        switch (animation) {
+            case "attack": animation = "primary_attack"; break;
+            case "heavy_prepare":
+                pose(batch, attack, "secondary", progress >= 1 ? 1 : 0, x, y, facing, scale);
+                return;
+            case "heavy_release": animation = "secondary"; break;
+            case "guard_enter":
+                pose(batch, defense, "guard_parry_sequence", progress >= 1 ? 1 : 0, x, y, facing, scale);
+                return;
+            case "guard_hit":
+                pose(batch, defense, "guard_parry_sequence", 2, x, y, facing, scale);
+                return;
+            case "parry_counter": attack = defense; animation = "guard_parry_sequence"; break;
+            case "dodge":
+            case "hurt":
+            case "defeat": attack = defense; break;
+            default: break;
+        }
+        clip(batch, attack, animation, x, y, facing, progress, ticks, scale);
+    }
+
     void enemy(SpriteBatch batch, String asset, String animation, float x, float y, int facing, float progress, int ticks) {
-        float scale = RAT.equals(asset) ? ratScale : "enemy.jailer".equals(asset) ? jailerScale : guardScale;
+        float scale = ratScale;
+        if (!RAT.equals(asset)) {
+            Float cached = enemyScales.get(asset);
+            if (cached == null) {
+                float bodyHeight;
+                switch (asset) {
+                    case "enemy.root_scuttler": bodyHeight = 40; break;
+                    case "enemy.jailer":
+                    case "enemy.grove_sentinel":
+                    case "enemy.furnace_overseer": bodyHeight = 164; break;
+                    case "enemy.final_forge_guardian": bodyHeight = 213; break;
+                    default: bodyHeight = 95; break;
+                }
+                cached = assets.frame(assets.action(asset, "idle"), 0).scaleForHeight(bodyHeight);
+                enemyScales.put(asset, cached);
+            }
+            scale = cached;
+        }
         clip(batch, asset, animation, x, y, facing, progress, ticks, scale);
+    }
+
+    void emberCore(SpriteBatch batch, String cell) {
+        assets.cell("prop.ember_core", cell).fit(batch, 256, height - 180, 112, 112, false);
     }
 
     void effect(SpriteBatch batch, String animation, float x, float y, int facing, float progress, int ticks) {
         clip(batch, VFX, animation, x, y, facing, progress, ticks, 0.24f);
     }
 
-    void projectile(SpriteBatch batch, boolean flask, float x, float y, float direction) {
-        R5Assets.Frame frame = flask ? assets.cell("vfx.source.support", "flask_projectile")
-            : assets.cell("vfx.source.combat_clean", "bullet_tracer");
-        frame.drawAt(batch, x, height - y + (flask ? 10 : 6), frame.scaleForHeight(flask ? 13 : 5), direction < 0);
+    void projectile(SpriteBatch batch, String school, float x, float y, float direction) {
+        String group = "vfx.source.combat_clean", cell;
+        int size;
+        switch (school) {
+            case "alchemy": group = "vfx.source.support"; cell = "flask_projectile"; size = 13; break;
+            case "bow": cell = "arrow_projectile"; size = 5; break;
+            case "magic": cell = "magic_bolt"; size = 14; break;
+            default: cell = "bullet_tracer"; size = 5; break;
+        }
+        R5Assets.Frame frame = assets.cell(group, cell);
+        frame.drawAt(batch, x, height - y + 8, frame.scaleForHeight(size), direction < 0);
+    }
+
+    void gadgets(SpriteBatch batch, Exploration state) {
+        if (state.mistTime() > 0) {
+            float radius = state.mistRadius();
+            assets.cell("vfx.source.support", "cool_mist").fit(batch, state.mistX() - radius,
+                height - state.mistY() - radius / 3, radius * 2, radius, true);
+        }
+        for (Exploration.Mine mine : state.mines()) {
+            assets.cell("vfx.source.combat_clean", "pressure_mine").fit(batch, mine.x - 11, height - mine.y - 5, 22, 15, true);
+        }
     }
 
     void impact(SpriteBatch batch, String effect, float x, float y, float elapsed, int facing) {

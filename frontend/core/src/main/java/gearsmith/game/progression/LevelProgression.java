@@ -22,10 +22,14 @@ public final class LevelProgression {
 
     public boolean awardOnce(String sourceId, int amount) {
         if (amount <= 0 || !rewarded.add(sourceId)) return false;
-        int cap = levels[levels.length - 1].threshold;
-        experience += Math.min(amount, cap - experience);
-        updateLevel();
+        award(amount);
         return true;
+    }
+
+    public void award(int amount) {
+        int cap = levels[levels.length - 1].threshold;
+        experience += Math.max(0, Math.min(amount, cap - experience));
+        updateLevel();
     }
 
     public void restore(int value, String[] ledger) {
@@ -52,14 +56,20 @@ public final class LevelProgression {
 
     public static final class Level {
         public final int number, threshold, hpBonus, staminaBonus, attackBonus, defenseBonus;
+        public final int emberBonus;
 
         public Level(int number, int threshold, int hpBonus, int staminaBonus, int attackBonus, int defenseBonus) {
+            this(number, threshold, hpBonus, staminaBonus, attackBonus, defenseBonus, 0);
+        }
+
+        public Level(int number, int threshold, int hpBonus, int staminaBonus, int attackBonus, int defenseBonus, int emberBonus) {
             this.number = number;
             this.threshold = threshold;
             this.hpBonus = hpBonus;
             this.staminaBonus = staminaBonus;
             this.attackBonus = attackBonus;
             this.defenseBonus = defenseBonus;
+            this.emberBonus = emberBonus;
         }
     }
 }

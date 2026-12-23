@@ -3,6 +3,8 @@ package gearsmith.game.save;
 import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
 import com.badlogic.gdx.utils.JsonWriter;
+import java.util.Map;
+import java.util.TreeMap;
 
 public final class CampaignSave {
     private static final int VERSION = 1;
@@ -11,10 +13,13 @@ public final class CampaignSave {
     public final int health, ammunition, experience, gold, deathLoss, tutorialStage;
     public final float stamina;
     public final String[] flags, defeated, rewarded, claimed;
+    public final Map<String, Integer> items;
+    public final String gear;
+    public final float[] skillPools;
 
     public CampaignSave(String hero, String checkpoint, int health, float stamina, int ammunition, int experience,
                         int gold, int deathLoss, int tutorialStage, String[] flags, String[] defeated, String[] rewarded,
-                        String[] claimed) {
+                        String[] claimed, Map<String, Integer> items, String gear, float[] skillPools) {
         this.hero = hero;
         this.checkpoint = checkpoint;
         this.health = health;
@@ -28,6 +33,9 @@ public final class CampaignSave {
         this.defeated = defeated;
         this.rewarded = rewarded;
         this.claimed = claimed;
+        this.items = new TreeMap<>(items);
+        this.gear = gear;
+        this.skillPools = skillPools;
     }
 
     public static CampaignSave parse(String json) {
@@ -41,9 +49,25 @@ public final class CampaignSave {
             || Float.isNaN(stamina) || Float.isInfinite(stamina)) {
             throw new IllegalArgumentException("Chỉ số trong bản lưu không hợp lệ");
         }
+        Map<String, Integer> items = new TreeMap<>();
+        JsonValue inventory = data.get("items");
+        if (inventory != null) {
+            if (!inventory.isObject()) throw new IllegalArgumentException("Túi đồ trong bản lưu không hợp lệ");
+            for (JsonValue item : inventory) {
+                int count = item.asInt();
+                if (count <= 0) throw new IllegalArgumentException("Số lượng vật phẩm trong bản lưu không hợp lệ");
+                items.put(item.name, count);
+            }
+        }
+        float[] pools = data.has("skillPools") ? data.require("skillPools").asFloatArray() : new float[0];
+        if (pools.length != 0 && pools.length != 3) throw new IllegalArgumentException("Dữ liệu kỹ năng không hợp lệ");
+        for (float value : pools) {
+            if (value < 0 || Float.isInfinite(value) || Float.isNaN(value)) throw new IllegalArgumentException("Dữ liệu kỹ năng không hợp lệ");
+        }
         return new CampaignSave(data.getString("hero"), data.getString("checkpoint"), health, stamina, ammo, xp, gold, deathLoss, tutorialStage,
             strings(data, "flags"), strings(data, "defeated"), strings(data, "rewarded"),
-            data.has("claimed") ? strings(data, "claimed") : new String[0]);
+            data.has("claimed") ? strings(data, "claimed") : new String[0], items,
+            data.has("gear") ? data.require("gear").toJson(JsonWriter.OutputType.json) : "", pools);
     }
 
     private static String[] strings(JsonValue data, String key) {
@@ -69,6 +93,15 @@ public final class CampaignSave {
         data.addChild("defeated", array(defeated));
         data.addChild("rewarded", array(rewarded));
         data.addChild("claimed", array(claimed));
+        JsonValue inventory = new JsonValue(JsonValue.ValueType.object);
+        for (Map.Entry<String, Integer> item : items.entrySet()) inventory.addChild(item.getKey(), new JsonValue(item.getValue().longValue()));
+        data.addChild("items", inventory);
+        if (skillPools.length > 0) {
+            JsonValue pools = new JsonValue(JsonValue.ValueType.array);
+            for (float value : skillPools) pools.addChild(new JsonValue((double) value));
+            data.addChild("skillPools", pools);
+        }
+        if (!gear.isEmpty()) data.addChild("gear", new JsonReader().parse(gear));
         return data.toJson(JsonWriter.OutputType.json);
     }
 
