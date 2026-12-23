@@ -84,6 +84,14 @@ HEAD là `46ce546` (`feat: build R5 opening and Chapter I progression`). Mốc t
 - Đối chiếu [ảnh game 1280×720 bên cạnh concept](build/r5-check/visual-resume/packaged-comparison.jpg). Menu giữ logo, viền đồng và bố cục nút dọc. Trại giữ chiều sâu sàn và nguồn sáng R5. Màn chọn lớp hiện đủ bốn sprite. Túi đồ và lò rèn dùng khung, icon và tỷ lệ đọc từ dữ liệu. Font sans, bảng chi tiết và hàng công thức vẫn đơn giản hơn concept. Chưa chốt pivot qua đủ animation, toàn bộ góc cửa sổ/fullscreen hoặc icon Explorer/Taskbar.
 - Bản mới nằm riêng tại `build/r5-windows-20261223/IRONBOUND/IRONBOUND.exe`. Chạy từ thư mục gói xác nhận cửa sổ phản hồi và nạp JVM trong `runtime/bin/server/jvm.dll`, cùng GLFW/libGDX. SHA-256 EXE cũ vẫn là `D22E34552BF7964CA99C784E7E227133337A0C75F838E12B471B9627E29D73EC`. Launcher EXE của hai bản có cùng hash, mã game trong `app/core.jar` bản mới có SHA-256 `63E787B60C8CEBDFC1EBE45AF9F2D41B7B61BFA6ABD5F014918A49C6B7E524D8`.
 
+### Phản hồi về lướt né
+
+- Bản trước đo được 57,33 px logic trên đường trống. Space đứng yên dùng hướng di chuyển cuối, vì vậy có thể lướt theo chiều sâu và bị biên sàn chặn sớm.
+- Bản sửa đặt quãng lướt 92 px khi đường trống và dùng hướng mặt khi nhấn Space đứng yên. Có thể giữ hướng để lướt ngang, sâu hoặc chéo. Vật cản vẫn chặn lướt. Giữ chi phí 20 thể lực, nhịp hồi và i-frame 40–200 ms.
+- Bụi xuất từ điểm lướt, dư ảnh và đường gió bám quãng đường thực. HUD báo khi bị chặn bởi vật cản, thời gian hồi, thiếu thể lực hoặc đang vướng động tác. Thông báo né được đòn chỉ hiện khi vùng sát thương thực sự gặp cửa sổ miễn nhiễm.
+- Smoke 960×540 kiểm tra bằng Space, vị trí trước/sau, chi phí thể lực, hướng lúc đứng yên sau khi đi lên, lượt nhấn lại trong cooldown và một lần lướt đụng biên. CombatSmoke xác nhận một đòn chạm i-frame phát sự kiện né thành công và sát thương trở lại sau khi hết miễn nhiễm.
+- Bản sửa nằm tại `build/r5-windows-dodge-final/IRONBOUND/IRONBOUND.exe`. Đã xác nhận launcher nạp JVM đi kèm. Bản đóng gói qua smoke lướt và bãi tập Smith. Build Desktop/Web và smoke Chrome qua, gồm ảnh Rogue lướt trong hầm. [Đối chiếu ba khung hình Desktop trước và sau](build/r5-check/dodge-comparison.jpg). Lượt kiểm tra bãi tập bốn lớp trước thay đổi lướt cũng qua trên gói `build/r5-windows-20261223`.
+
 ```powershell
 $env:GRADLE_USER_HOME = (Resolve-Path .gradle/tool-home).Path
 python -X utf8 tools/import_r5.py

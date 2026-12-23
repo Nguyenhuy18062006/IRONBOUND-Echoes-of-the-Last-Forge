@@ -31,6 +31,7 @@ public final class R5UiSmoke extends ApplicationAdapter {
     private final boolean campaign;
     private final boolean tutorial;
     private final boolean liveEntry;
+    private final boolean dodgePreview, dodgeBefore;
     private int phase;
     private int heroSteps;
     private int key = -1;
@@ -42,6 +43,9 @@ public final class R5UiSmoke extends ApplicationAdapter {
     private int originalQuantity;
     private String preEnding;
     private int otherEnding;
+    private float dodgeStartX, dodgeStartY, dodgeStartStamina;
+    private boolean dodgeCaptured;
+    private boolean dodgeCooldownCaptured;
 
     private R5UiSmoke(String screenshots, int heroIndex, String mode) {
         this.screenshots = screenshots;
@@ -49,6 +53,8 @@ public final class R5UiSmoke extends ApplicationAdapter {
         campaign = "--campaign".equals(mode);
         tutorial = "--tutorial".equals(mode);
         liveEntry = "--live-entry".equals(mode);
+        dodgeBefore = "--dodge-before".equals(mode);
+        dodgePreview = dodgeBefore || "--dodge".equals(mode);
         chapter = campaign || "--chapter".equals(mode);
     }
 
@@ -138,6 +144,7 @@ public final class R5UiSmoke extends ApplicationAdapter {
             case 14:
                 require(scene().combat.maxHealth() == new int[] {110, 122, 95, 102}[heroIndex], "selected hero stats reached gameplay");
                 capture("camp");
+                if (dodgePreview) { phase = 200; break; }
                 if (tutorial) { phase = 150; break; }
                 key = Input.Keys.ESCAPE;
                 break;
@@ -481,7 +488,9 @@ public final class R5UiSmoke extends ApplicationAdapter {
                     }
                     break;
                 }
-                if (!scene().dodge.active()) scene().x = 144;
+                if (scene().dodge.active()) { phase--; break; }
+                if (scene().x > 150) { held = Input.Keys.A; phase--; break; }
+                if (scene().x < 138) { held = Input.Keys.D; phase--; break; }
                 held = Input.Keys.SHIFT_LEFT;
                 break;
             case 158:
@@ -550,6 +559,81 @@ public final class R5UiSmoke extends ApplicationAdapter {
                     fightOpeningRats();
                     phase--;
                 }
+                break;
+            case 200:
+                scene().x = 202;
+                scene().y = 300;
+                held = Input.Keys.D;
+                break;
+            case 201:
+                if (scene().x <= 203) { phase--; break; }
+                require(!scene().dodge.active(), "preview begins before dodge");
+                dodgeStartX = scene().x;
+                dodgeStartY = scene().y;
+                dodgeStartStamina = scene().dodge.stamina();
+                capture("before-space");
+                held = -1;
+                key = Input.Keys.SPACE;
+                break;
+            case 202:
+                if (scene().dodge.active()) {
+                    if (!dodgeCaptured && scene().dodge.elapsed() >= 0.16f) {
+                        capture("during-space");
+                        dodgeCaptured = true;
+                    }
+                    phase--;
+                    break;
+                }
+                if (scene().x == dodgeStartX) { phase--; break; }
+                float distance = scene().x - dodgeStartX;
+                float expected = dodgeBefore ? 172f / 3 : 92;
+                require(Math.abs(distance - expected) < 0.2f && scene().y == dodgeStartY,
+                    "Space travels expected distance: " + distance);
+                require(Math.abs(scene().dodge.stamina() - (dodgeStartStamina - 20)) < 0.01f,
+                    "Space spends 20 stamina once");
+                require(dodgeCaptured, "actual mid-dodge frame captured");
+                capture("after-space");
+                if (dodgeBefore) {
+                    System.out.println("PASS: original dodge travelled " + distance + " px");
+                    Gdx.app.exit();
+                } else {
+                    key = Input.Keys.SPACE;
+                }
+                break;
+            case 203:
+                require(!scene().dodge.active(), "repeated Space is blocked during cooldown");
+                if (!dodgeCooldownCaptured) {
+                    capture("dodge-cooldown");
+                    dodgeCooldownCaptured = true;
+                }
+                if (scene().dodge.stamina() < 98) { phase--; break; }
+                held = Input.Keys.W;
+                dodgeStartY = scene().y;
+                break;
+            case 204:
+                if (scene().y >= dodgeStartY) { phase--; break; }
+                held = -1;
+                dodgeStartX = scene().x;
+                dodgeStartY = scene().y;
+                key = Input.Keys.SPACE;
+                break;
+            case 205:
+                if (scene().dodge.active() || scene().x == dodgeStartX) { phase--; break; }
+                require(Math.abs(scene().x - dodgeStartX - 92) < 0.2f && scene().y == dodgeStartY,
+                    "Space after walking up defaults to facing, not the prior depth direction");
+                break;
+            case 206:
+                if (scene().dodge.stamina() < 98) { phase--; break; }
+                scene().x = 622;
+                key = Input.Keys.SPACE;
+                break;
+            case 207:
+                if (scene().dodge.active() || scene().x == 622) { phase--; break; }
+                require(scene().x <= 624 && field(view(), "dodgeNotice").toString().startsWith("Vướng vật cản"),
+                    "wall stops the dash and reports the obstruction");
+                capture("dodge-wall");
+                System.out.println("PASS: 92 px dodge, visual frames, stamina, cooldown, neutral facing and wall feedback");
+                Gdx.app.exit();
                 break;
         }
     }

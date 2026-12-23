@@ -1,6 +1,6 @@
 ﻿# IRONBOUND: Echoes of the Last Forge
 
-IRONBOUND is a single-player 2.5D action RPG set in Valdren, a ruined industrial kingdom. It combines belt-scrolling exploration and pixel art with dark fantasy, steampunk machinery, and Gothic architecture.
+IRONBOUND is a single-player, side-view 2D action RPG set in Valdren, a ruined industrial kingdom. Its pixel art draws on dark fantasy, steampunk machinery, and Gothic architecture.
 
 After the Night of Fallen Embers, a smith with no memory wakes among the wreckage. Ashen Camp needs a fragment of the Ember Core to keep its forge alive. The search leads through a forgotten dungeon and into the remains of the machines that once kept Valdren running.
 
@@ -47,10 +47,10 @@ Sau khi bố trí bộ bàn giao R5 theo [hướng dẫn tích hợp](docs/R5_MA
 
 ```powershell
 $env:GRADLE_USER_HOME = (Resolve-Path .gradle/tool-home).Path
-.\tools\package_r5_windows.ps1
+.\tools\package_r5_windows.ps1 -Destination 'build/r5-windows-local'
 ```
 
-Mở `build\r5-windows\IRONBOUND\IRONBOUND.exe`. Khi chuyển máy, sao chép cả thư mục `IRONBOUND` để giữ runtime Java và thư viện đi kèm.
+Mở `build\r5-windows-local\IRONBOUND\IRONBOUND.exe`. Chọn đích mới nếu đã có bản đóng gói ở đó. Người chơi chỉ cần giữ cả thư mục `IRONBOUND` để chạy với Java Runtime đi kèm.
 
 ### Developer Mode
 
@@ -73,7 +73,7 @@ Open [localhost:8091](http://localhost:8091).
 | Enter / chuột trái | Chọn và xác nhận trong menu |
 | WASD / phím hướng | Di chuyển theo chiều ngang và chiều sâu |
 | E | Tương tác, nói chuyện, thu vật chứng hoặc qua cổng |
-| Space | Né |
+| Space | Lướt theo hướng mặt nếu đứng yên. Giữ hướng + Space để chọn hướng lướt |
 | F / chuột trái | Đòn thường. Nhấn F để phản đòn sau parry |
 | Giữ và nhả R / chuột phải | Đòn phụ theo vũ khí đang dùng |
 | Shift | Đỡ. Bắt đầu đỡ đúng nhịp để parry |
@@ -81,6 +81,7 @@ Open [localhost:8091](http://localhost:8091).
 | 1 / 2 / 3 | Kỹ năng lớp ở Lv.3/Lv.7 và Rune đã khảm |
 | I / J / M | Túi đồ, nhật ký và bản đồ |
 | Tab | Bỏ qua hướng dẫn trong gameplay hoặc chuyển mục trong giao diện quản lý |
+| F1 | Tập lại ở Trại Tro Tàn |
 | Esc | Tạm dừng hoặc quay lại trong giao diện |
 | F2 | Phòng thử nghiệm ba đợt trong Developer Mode |
 

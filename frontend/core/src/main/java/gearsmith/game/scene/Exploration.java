@@ -15,7 +15,10 @@ import java.util.Set;
 /** Trạng thái khám phá với tọa độ chân theo quy ước gốc trên trái của manifest. */
 public final class Exploration {
     private static final float SPEED = 110f;
-    private static final float DODGE_SPEED = 172f;
+    private static final float DODGE_DISTANCE = 92f;
+    private float dodgeX, dodgeY, dodgeOriginX, dodgeOriginY, dodgeEndX, dodgeEndY;
+    private int dodgeFacing;
+    private DodgeAction.Result dodgeResult = DodgeAction.Result.NONE;
     private static final float TALK_RANGE = 28f;
 
     private final Map<String, Room> rooms;
@@ -158,10 +161,12 @@ public final class Exploration {
     public void step(float dt, float dx, float dy, boolean dodgePressed, boolean attackPressed,
                      boolean chargePressed, boolean chargeHeld, boolean guardHeld) {
         committedSkill = null;
+        dodgeResult = DodgeAction.Result.NONE;
         if (combat.health() == 0) return;
         for (int i = 0; i < skillCooldowns.length; i++) skillCooldowns[i] = Math.max(0, skillCooldowns[i] - dt);
         mistTime = Math.max(0, mistTime - dt);
         if (casting != null) {
+            if (dodgePressed) dodgeResult = DodgeAction.Result.BUSY;
             dx = dy = 0;
             dodgePressed = attackPressed = chargePressed = chargeHeld = guardHeld = false;
         }
@@ -173,14 +178,27 @@ public final class Exploration {
             aimY = dy / length;
             if (dx != 0) facing = dx < 0 ? -1 : 1;
         }
-        if (dodgePressed && !combat.actionLocked()) dodge.tryStart();
+        if (dodgePressed) {
+            dodgeResult = combat.actionLocked() ? DodgeAction.Result.BUSY : dodge.request();
+            if (dodgeResult == DodgeAction.Result.STARTED) {
+                // Space đứng yên dùng hướng mặt. Giữ phím hướng để chọn lướt ngang, sâu hoặc chéo.
+                dodgeX = length > 0 ? dx / length : facing;
+                dodgeY = length > 0 ? dy / length : 0;
+                dodgeOriginX = x;
+                dodgeOriginY = y;
+                dodgeFacing = facing;
+            }
+        }
         if (activeCombat) {
             combat.handleInput(dt, aimX, aimY, attackPressed, chargePressed, chargeHeld, guardHeld, dodge);
         }
         float oldX = x, oldY = y;
         float time = dodge.advance(dt);
         if (time > 0) {
-            move(aimX * DODGE_SPEED * time, aimY * DODGE_SPEED * time);
+            float distance = DODGE_DISTANCE * time / dodge.duration();
+            move(dodgeX * distance, dodgeY * distance);
+            dodgeEndX = x;
+            dodgeEndY = y;
         } else if (length > 0 && !combat.actionLocked() && !combat.guarding()) {
             float speed = SPEED * movementScale * combat.movementFactor();
             move(aimX * speed * dt, aimY * speed * dt);
@@ -200,6 +218,13 @@ public final class Exploration {
             if (inDungeon && combat.hammerHit() && !replay) rewardDefeatedEnemies();
         }
     }
+
+    DodgeAction.Result dodgeResult() { return dodgeResult; }
+    float dodgeOriginX() { return dodgeOriginX; }
+    float dodgeOriginY() { return dodgeOriginY; }
+    float dodgeEndX() { return dodgeEndX; }
+    float dodgeEndY() { return dodgeEndY; }
+    int dodgeFacing() { return dodgeFacing; }
 
     private void advanceSkill(float dt) {
         if (casting == null) return;

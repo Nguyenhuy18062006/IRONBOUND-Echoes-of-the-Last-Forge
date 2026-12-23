@@ -22,7 +22,7 @@ public final class DungeonEncounter {
     private float chargeTime, swingDuration, swingContact, swingMultiplier, guardElapsed, guardHitRemaining;
     private float counterRemaining;
     private boolean charging, heavySwing, counterSwing, guarding, guardBroken;
-    private boolean hammerHit, ratContact, parryHit;
+    private boolean hammerHit, ratContact, parryHit, dodgeAvoidedHit;
     private ProjectileWeapon projectileWeapon;
     private ProjectileWeapon nativeProjectile;
     private int nativeAmmo;
@@ -330,7 +330,7 @@ public final class DungeonEncounter {
     }
 
     public void step(float dt, float x, float y, DodgeAction dodge, Walkable walkable) {
-        hammerHit = ratContact = parryHit = false;
+        hammerHit = ratContact = parryHit = dodgeAvoidedHit = false;
         projectileFired = reloadCommitted = blockCommitted = false;
         attackCommitted = false;
         enemyImpact = enemyWarning = null;
@@ -392,8 +392,9 @@ public final class DungeonEncounter {
                     rat.recovery = rat.attack.recovery;
                     float dx = x - rat.x, dy = y - rat.y;
                     if (rat.attack.hits(x - rat.zoneX, y - rat.zoneY, rat.aimX, rat.aimY)
-                        && hurtRemaining == 0 && !dodge.invulnerable() && clearLine(rat.x, rat.y, x, y, walkable)) {
-                        receiveHit(rat, dx, dy, dodge);
+                        && hurtRemaining == 0 && clearLine(rat.x, rat.y, x, y, walkable)) {
+                        if (dodge.invulnerable()) dodgeAvoidedHit = true;
+                        else receiveHit(rat, dx, dy, dodge);
                     }
                     if (rat.attack.repeatWindup > 0 && !rat.repeating) {
                         rat.repeating = true;
@@ -637,6 +638,7 @@ public final class DungeonEncounter {
     public String enemyWarning() { return enemyWarning; }
     public float movementFactor() { return slowRemaining > 0 ? 1 - slowFraction : 1; }
     public boolean parryHit() { return parryHit; }
+    public boolean dodgeAvoidedHit() { return dodgeAvoidedHit; }
     public int health() { return health; }
     public int maxHealth() { return maxHealth; }
     public float hurtElapsed() { return HURT_IMMUNITY - hurtRemaining; }

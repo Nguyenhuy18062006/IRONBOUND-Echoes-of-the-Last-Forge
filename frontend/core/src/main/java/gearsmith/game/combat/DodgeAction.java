@@ -2,6 +2,7 @@ package gearsmith.game.combat;
 
 /** Stamina và thời gian né dùng chung giữa mô phỏng và hiển thị. */
 public final class DodgeAction {
+    public enum Result { NONE, STARTED, COOLDOWN, STAMINA, BUSY }
     private float baseMaxStamina;
     private final float regenPerSecond, regenDelay, cost;
     private final float duration, cooldown, immunityStart, immunityEnd;
@@ -38,10 +39,15 @@ public final class DodgeAction {
     }
 
     public boolean tryStart() {
-        if (active() || cooldownRemaining > 0 || !spend(cost)) return false;
+        return request() == Result.STARTED;
+    }
+
+    public Result request() {
+        if (active() || cooldownRemaining > 0) return Result.COOLDOWN;
+        if (!spend(cost)) return Result.STAMINA;
         remaining = duration;
         cooldownRemaining = cooldown;
-        return true;
+        return Result.STARTED;
     }
 
     public boolean spend(float amount) {
@@ -68,6 +74,8 @@ public final class DodgeAction {
     public float elapsed() {
         return duration - remaining;
     }
+
+    public float duration() { return duration; }
 
     public float staminaFraction() {
         return stamina / maxStamina;

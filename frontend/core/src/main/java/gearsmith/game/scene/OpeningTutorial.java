@@ -108,8 +108,8 @@ final class OpeningTutorial {
             case PRIMARY: return "Bãi tập cạnh lối vào Trại · F hoặc chuột trái: Đánh trúng bia · Tab: Bỏ qua";
             case SECONDARY: return ("firearm".equals(school) ? "Giữ và nhả R: Bắn ngắm" : "Giữ và nhả R: Đòn phụ")
                 + " · Tab: Bỏ qua";
-            case DODGE: return "Space: Né theo vòng báo trước. Né tốn thể lực · Tab: Bỏ qua";
-            case DEFENSE: return "Giữ Shift để đỡ. Trong chiến đấu, đỡ sát lúc trúng để parry · Tab: Bỏ qua";
+            case DODGE: return "Space: Lướt khỏi vòng báo trước. Giữ hướng để chọn đường lướt · Tab: Bỏ qua";
+            case DEFENSE: return "Trở lại gần bia và giữ Shift để đỡ · Tab: Bỏ qua";
             case INVENTORY: return "I: Mở túi đồ và xem vũ khí khởi đầu · Tab: Bỏ qua";
             case FORGE: return "E tại lò rèn: Xem chi phí, độ bền và xác suất · Tab: Bỏ qua";
             case INTERACT: return "E: Nói chuyện với thợ trưởng bên lò rèn  ·  Tab: Bỏ qua";

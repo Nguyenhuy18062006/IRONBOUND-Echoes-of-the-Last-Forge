@@ -220,6 +220,30 @@ final class R5SceneArt {
         clip(batch, VFX, animation, x, y, facing, progress, ticks, 0.24f);
     }
 
+    void dodgeTrail(SpriteBatch batch, Texture pixel, String school, Exploration state, float progress) {
+        float x0 = state.dodgeOriginX(), y0 = state.dodgeOriginY();
+        float dx = state.dodgeEndX() - x0, dy = state.dodgeEndY() - y0;
+        JsonValue clip = assets.action(VFX, "dodge_dust");
+        int frames = clip.require("frames").size;
+        R5Assets.Frame dust = assets.frame(clip, Math.min(frames - 1, (int) (frames * progress)));
+        float fade = 1 - progress;
+        batch.setColor(1, 0.86f, 0.65f, 0.90f * fade);
+        dust.drawAt(batch, x0 + dx * 0.18f, height - y0 - dy * 0.18f, dust.scaleForHeight(25), dx < 0);
+        if (dx * dx + dy * dy > 18 * 18) {
+            batch.setColor(0.77f, 0.88f, 1, 0.40f * fade);
+            hero(batch, school, "dodge", x0 + dx * 0.16f, y0 + dy * 0.16f, state.dodgeFacing(), 0.45f, 0);
+            float length = (float) Math.sqrt(dx * dx + dy * dy);
+            float angle = (float) Math.toDegrees(Math.atan2(-dy, dx));
+            batch.setColor(0.94f, 0.79f, 0.57f, 0.82f * fade);
+            batch.draw(pixel, x0, height - y0 + 16, 0, 0, length * 0.66f, 2,
+                1, 1, angle, 0, 0, 1, 1, false, false);
+            batch.setColor(0.80f, 0.87f, 0.97f, 0.63f * fade);
+            batch.draw(pixel, x0 + dx * 0.09f, height - y0 - dy * 0.09f + 27, 0, 0, length * 0.42f, 1,
+                1, 1, angle, 0, 0, 1, 1, false, false);
+        }
+        batch.setColor(Color.WHITE);
+    }
+
     void projectile(SpriteBatch batch, String school, float x, float y, float direction) {
         String group = "vfx.source.combat_clean", cell;
         int size;

@@ -118,8 +118,12 @@ public final class CombatSmoke {
         dodge = dodge();
         frames(room, dodge, 37, false, false, false, 1, FLOOR);
         require(dodge.tryStart(), "start dodge before contact");
-        frames(room, dodge, 16, false, false, false, 1, FLOOR);
-        require(room.health() == 110, "rat strike respects dodge immunity");
+        boolean avoided = false;
+        for (int i = 0; i < 16; i++) {
+            frames(room, dodge, 1, false, false, false, 1, FLOOR);
+            avoided |= room.dodgeAvoidedHit();
+        }
+        require(room.health() == 110 && avoided, "rat strike respects dodge immunity and reports avoided damage");
         frames(room, dodge, 138, false, false, false, 1, FLOOR);
         require(room.health() < 110, "dodge grants no persistent immunity");
 

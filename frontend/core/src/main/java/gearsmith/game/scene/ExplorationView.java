@@ -63,6 +63,9 @@ public final class ExplorationView {
     private String weaponSchool;
     private final int startingGold, deathPenalty;
     private float accumulator, animationTime, sceneTime, defeatTime;
+    private static final float DODGE_TRAIL_SECONDS = 0.46f;
+    private float dodgeTrailRemaining, dodgeNoticeRemaining;
+    private String dodgeNotice = "";
     private String lastAnimation = "";
     private boolean pendingDodge, pendingAttack, pendingCharge;
     private int pendingSkill = -1;
@@ -403,6 +406,7 @@ public final class ExplorationView {
         deathLoss = 0;
         saveDirty = false;
         accumulator = animationTime = sceneTime = defeatTime = 0;
+        dodgeTrailRemaining = dodgeNoticeRemaining = 0;
         pendingDodge = pendingAttack = pendingCharge = false;
         pendingSkill = -1;
         pendingRune = false;
@@ -1028,6 +1032,7 @@ public final class ExplorationView {
     }
 
     private void roomChanged() {
+        dodgeTrailRemaining = dodgeNoticeRemaining = 0;
         if (sceneArt == null) setCampAudio("camp".equals(exploration.room.id));
         else {
             sceneArt.preload(exploration.room);
@@ -1078,6 +1083,7 @@ public final class ExplorationView {
             pendingSkill = -1;
             exploration.step(STEP, healing ? 0 : dx, healing ? 0 : dy, !healing && pendingDodge, !healing && pendingAttack,
                 !healing && pendingCharge, !healing && chargeHeld, !healing && guardHeld);
+            updateDodgeFeedback(wasDodging, healing);
             if (healing) {
                 healRemaining = Math.max(0, healRemaining - STEP);
                 if (encounter.health() < health) { healRemaining = 0; healItem = null; }
@@ -1116,7 +1122,6 @@ public final class ExplorationView {
                 if (worn) applyEquipment();
             }
             pendingRune = false;
-            if (!wasDodging && exploration.dodge.active()) play("combat.dodge");
             if ((exploration.inDungeon() || encounter.practicing()) && health > 0) {
                 if (encounter.hammerHit()) {
                     if ("hammer".equals(weaponSchool)) play("combat.hit.hammer");
@@ -1239,6 +1244,36 @@ public final class ExplorationView {
         batch.end();
     }
 
+    private void updateDodgeFeedback(boolean wasDodging, boolean healing) {
+        dodgeTrailRemaining = Math.max(0, dodgeTrailRemaining - STEP);
+        dodgeNoticeRemaining = Math.max(0, dodgeNoticeRemaining - STEP);
+        if (dead()) return;
+        DodgeAction.Result result = healing && pendingDodge ? DodgeAction.Result.BUSY : exploration.dodgeResult();
+        switch (result) {
+            case STARTED:
+                dodgeTrailRemaining = DODGE_TRAIL_SECONDS;
+                dodgeNoticeRemaining = 0;
+                play("combat.dodge");
+                break;
+            case COOLDOWN: showDodgeNotice("Lướt né đang hồi."); break;
+            case STAMINA: showDodgeNotice("Thiếu thể lực để lướt."); break;
+            case BUSY: showDodgeNotice("Chờ hết động tác để lướt."); break;
+            default:
+                if (wasDodging && !exploration.dodge.active()) {
+                    float dx = exploration.x - exploration.dodgeOriginX();
+                    float dy = exploration.y - exploration.dodgeOriginY();
+                    if (dx * dx + dy * dy < 18 * 18) showDodgeNotice("Vướng vật cản. Giữ hướng khác để lướt.");
+                }
+                break;
+        }
+        if (exploration.inDungeon() && exploration.combat.dodgeAvoidedHit()) showDodgeNotice("Đã né được đòn!");
+    }
+
+    private void showDodgeNotice(String text) {
+        dodgeNotice = text;
+        dodgeNoticeRemaining = 0.95f;
+    }
+
     private void drawPlayer(SpriteBatch batch, String animation) {
         DungeonEncounter encounter = exploration.combat;
         if (sceneArt != null && !dead() && exploration.casting() != null) {
@@ -1269,11 +1304,14 @@ public final class ExplorationView {
             time = encounter.hurtElapsed();
         }
         if (sceneArt != null) sceneArt.shadow(batch, exploration.x, exploration.y, 39, 12);
+        if (sceneArt != null && dodgeTrailRemaining > 0 && !dead()) {
+            sceneArt.dodgeTrail(batch, pixel, weaponSchool, exploration, 1 - dodgeTrailRemaining / DODGE_TRAIL_SECONDS);
+        }
         if (sceneArt != null && encounter.reloading() && !exploration.dodge.active() && !encounter.hurt()) {
             sceneArt.hero(batch, weaponSchool, "reload", exploration.x, exploration.y, exploration.facing, encounter.reloadProgress(), 0);
             return;
         }
-        if (exploration.dodge.active()) {
+        if (sceneArt == null && exploration.dodge.active()) {
             drawClip(batch, art.get("vfx.combat"), "dodge_dust", exploration.dodge.elapsed(),
                 exploration.x - exploration.facing * 7, exploration.y, exploration.facing < 0);
         }
@@ -1443,6 +1481,7 @@ public final class ExplorationView {
                 objective = bounty.objective();
                 if (exploration.nearReplayExit()) hint = "E — Rút lui về Trại Tro Tàn";
             }
+            if (dodgeNoticeRemaining > 0 && !dead()) hint = dodgeNotice;
             hud.draw(batch, font, width, height, encounter.health(), encounter.maxHealth(), exploration.dodge.stamina(),
                 exploration.dodge.maxStamina(), exploration.progression, title, objective, hint,
                 encounter.ammunition(), encounter.magazineCapacity());
@@ -1481,6 +1520,7 @@ public final class ExplorationView {
         }
         if (hint.isEmpty()) hint = camp ? "WASD / Phím hướng: Di chuyển    Space: Né    Esc: Trở về menu"
             : "F: Đánh    Giữ R: Tích lực    Shift: Đỡ    Space: Né    Esc: Menu";
+        if (dodgeNoticeRemaining > 0 && !dead()) hint = dodgeNotice;
         panel(batch, 10, 9, width - 20, 30);
         font.draw(batch, hint, 20, 32);
     }
