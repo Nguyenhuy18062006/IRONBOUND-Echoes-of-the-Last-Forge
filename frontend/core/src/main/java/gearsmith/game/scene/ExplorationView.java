@@ -77,7 +77,9 @@ public final class ExplorationView {
     private BountyRun bounty;
     private String bountyResult;
     private String healItem;
-    private float healRemaining, healCooldown;
+    private static final String SHARED_CONSUMABLE = "consumable.shared";
+    private static final String HEALTH_CONSUMABLE = "consumable.health";
+    private float healRemaining;
     private int healUses;
     private GearLedger gear;
 
@@ -395,7 +397,7 @@ public final class ExplorationView {
         }
         bounty = null;
         bountyResult = null;
-        healRemaining = healCooldown = 0;
+        healRemaining = 0;
         healItem = null;
         healUses = 0;
         deathLoss = 0;
@@ -648,6 +650,7 @@ public final class ExplorationView {
         if (gear.runeCooldown(effectId) > 0) return;
         RuneCast rune = new RuneCast(campaign.require("itemEffects").require(effectId));
         if (!exploration.castRune(rune)) return;
+        restoreEmberFromGear("on_rune_cast");
         condition.durability--;
         wear("accessory", 5, false);
         applyEquipment();
@@ -669,16 +672,7 @@ public final class ExplorationView {
         String slot = item.getString("equipSlot", null);
         if (slot == null || (exploration.inDungeon() && !exploration.combat.cleared()) || items.getOrDefault(item.name, 0) <= 0) return false;
         if (GearLedger.maxDurability(item) > 0 && gear.item(item).durability <= 0) return false;
-        if ("weapon".equals(slot)) {
-            String school = item.getString("weaponSchool", null);
-            if (!nativeSchool.equals(school) && !"bow".equals(school) && !"magic".equals(school)) return false;
-        }
-        String required = item.getString("requiredBossFlag", null);
-        if (required != null && !hasFlag(required)) return false;
-        JsonValue heroes = item.get("allowedHeroIds");
-        if (heroes == null) return true;
-        for (JsonValue id : heroes) if (heroId.equals(id.asString())) return true;
-        return false;
+        return GearLedger.permitsEquip(item, heroId, nativeSchool, this::hasFlag);
     }
 
     public boolean equip(JsonValue item) {
@@ -819,11 +813,27 @@ public final class ExplorationView {
     }
 
     public boolean canUseConsumable(String item) {
-        if (dead() || healRemaining > 0 || healCooldown > 0 || items.getOrDefault(item, 0) == 0) return false;
+        if (!canStartConsumable(item)) return false;
         if ("energy_potion".equals(item)) return exploration.ember() < exploration.emberMax();
         return ("health_potion".equals(item) || "repair_kit".equals(item))
             && exploration.combat.health() < exploration.combat.maxHealth()
+            && gear.itemCooldown(HEALTH_CONSUMABLE) == 0
             && (!inEncounter() || healUses < (bossRoom() ? 4 : 3));
+    }
+
+    private boolean canStartConsumable(String item) {
+        return !dead() && !exploration.combat.practicing() && healRemaining == 0 && gear.itemCooldown(SHARED_CONSUMABLE) == 0
+            && gear.itemCooldown(item) == 0 && items.getOrDefault(item, 0) > 0;
+    }
+
+    private JsonValue consumableEffect(String item) {
+        String id = campaign.require("items").require(item).require("effectIds").getString(0);
+        return campaign.require("itemEffects").require(id);
+    }
+
+    private void setConsumableCooldown(String item, JsonValue effect) {
+        gear.itemCooldown(SHARED_CONSUMABLE, 2);
+        gear.itemCooldown(item, effect.getFloat("cooldownSec"));
     }
 
     public boolean requestConsumable(String item) {
@@ -835,7 +845,7 @@ public final class ExplorationView {
     }
 
     public boolean canFieldRepair(JsonValue item) {
-        return !dead() && !inEncounter() && !exploration.combat.practicing() && items.containsKey("repair_kit")
+        return canStartConsumable("repair_kit") && !inEncounter() && !exploration.combat.practicing()
             && items.containsKey(item.name) && GearLedger.maxDurability(item) > 0
             && gear.item(item).durability < GearLedger.maxDurability(item);
     }
@@ -844,6 +854,7 @@ public final class ExplorationView {
         if (!canFieldRepair(item) || !consumeItem("repair_kit")) return false;
         GearLedger.Item target = gear.item(item);
         target.durability = Math.min(GearLedger.maxDurability(item), target.durability + 20);
+        setConsumableCooldown("repair_kit", consumableEffect("repair_kit"));
         applyEquipment();
         return true;
     }
@@ -864,8 +875,7 @@ public final class ExplorationView {
     }
 
     private void commitConsumable(boolean combat) {
-        String effectId = campaign.require("items").require(healItem).require("effectIds").getString(0);
-        JsonValue effect = campaign.require("itemEffects").require(effectId);
+        JsonValue effect = consumableEffect(healItem);
         JsonValue params = effect.require("params");
         boolean restoresEmber = "restore_ember".equals(effect.getString("action"));
         boolean applied;
@@ -876,11 +886,56 @@ public final class ExplorationView {
         } else applied = exploration.combat.heal(params.getInt("hp"));
         if (applied) {
             consumeItem(healItem);
-            healCooldown = combat && !restoresEmber ? Math.max(6, effect.getFloat("cooldownSec")) : effect.getFloat("cooldownSec");
+            setConsumableCooldown(healItem, effect);
+            if (!restoresEmber) gear.itemCooldown(HEALTH_CONSUMABLE, 6);
             if (combat && !restoresEmber) healUses++;
             saveDirty = true;
         }
         healItem = null;
+    }
+
+    private void restoreEmberFromGear(String trigger) {
+        JsonValue catalog = campaign.require("items");
+        for (String itemId : gear.equippedItems()) {
+            if (!items.containsKey(itemId)) continue;
+            JsonValue item = catalog.require(itemId);
+            JsonValue hidden = item.get("hiddenEffectIds");
+            if (hidden == null || gear.item(item).durability == 0) continue;
+            for (JsonValue id : hidden) {
+                JsonValue effect = campaign.require("itemEffects").require(id.asString());
+                if (!trigger.equals(effect.getString("trigger")) || !"restore_ember".equals(effect.getString("action"))) continue;
+                if (!isHiddenEffectRevealed(itemId, effect)) {
+                    JsonValue rule = effect.require("revealCondition");
+                    if ("counter_at_least".equals(rule.getString("type"))) {
+                        gear.countEffect(itemId, rule.getString("counter"), rule.getInt("value"));
+                        saveDirty = true;
+                    }
+                    continue;
+                }
+                if (gear.itemCooldown(id.asString()) > 0) continue;
+                exploration.restoreEmber(effect.require("params").getFloat("amount"));
+                gear.itemCooldown(id.asString(), effect.getFloat("cooldownSec"));
+                saveDirty = true;
+            }
+        }
+    }
+
+    public boolean isHiddenEffectRevealed(String itemId, JsonValue effect) {
+        JsonValue rule = effect.require("revealCondition");
+        if ("counter_at_least".equals(rule.getString("type"))) {
+            return gear.effectCount(itemId, rule.getString("counter")) >= rule.getInt("value");
+        }
+        if ("all_flags".equals(rule.getString("type"))) {
+            for (JsonValue flag : rule.require("flags")) if (!hasFlag(flag.asString())) return false;
+            return true;
+        }
+        return false;
+    }
+
+    public String emberEffectDescription(String itemId, String effectId) {
+        JsonValue effect = campaign.require("itemEffects").require(effectId);
+        if (!"restore_ember".equals(effect.getString("action"))) return "";
+        return isHiddenEffectRevealed(itemId, effect) ? effect.getString("descriptionVi") : "Hiệu ứng ẩn: ???";
     }
 
     private void awardChapterRewards() {
@@ -1016,9 +1071,9 @@ public final class ExplorationView {
             int defeated = encounter.defeatedCount();
             int lesson = tutorial == null ? -1 : tutorial.stage();
             float previousX = exploration.x, previousY = exploration.y;
-            healCooldown = Math.max(0, healCooldown - STEP);
-            if (pendingReload && exploration.inDungeon()) encounter.tryReload(exploration.dodge);
+            if (gear != null) gear.advance(STEP);
             boolean healing = healRemaining > 0;
+            if (!healing && pendingReload && exploration.inDungeon()) encounter.tryReload(exploration.dodge);
             if (!healing && pendingSkill >= 0) exploration.requestSkill(pendingSkill, weaponSchool);
             pendingSkill = -1;
             exploration.step(STEP, healing ? 0 : dx, healing ? 0 : dy, !healing && pendingDodge, !healing && pendingAttack,
@@ -1033,7 +1088,7 @@ public final class ExplorationView {
                 || health != encounter.health() || defeated != encounter.defeatedCount()
                 || encounter.projectileFired() || encounter.reloadCommitted())) saveDirty = true;
             if (gear != null && exploration.inDungeon()) {
-                gear.advance(STEP);
+                if (encounter.parryHit()) restoreEmberFromGear("on_successful_parry");
                 runeVisualRemaining = Math.max(0, runeVisualRemaining - STEP);
                 if (pendingRune && !healing) castRune();
                 boolean worn = false;

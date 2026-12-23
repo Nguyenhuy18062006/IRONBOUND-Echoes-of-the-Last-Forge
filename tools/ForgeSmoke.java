@@ -50,7 +50,46 @@ public final class ForgeSmoke {
         String encoded = ledger.encode();
         ledger.restore(encoded);
         require(ledger.item(hammer).ward == 1, "ward survives a save round trip");
+        checkSaves(campaign);
         System.out.println("PASS: forge odds, safe failure, destruction, pity, repair and protection");
+    }
+
+    private static void checkSaves(JsonValue campaign) {
+        Map<String, Integer> inventory = new HashMap<>();
+        for (JsonValue item : campaign.require("startingItems")) inventory.put(item.name, item.asInt());
+        GearLedger ledger = new GearLedger(campaign.require("startingEquipped"), "forge_hammer");
+        ledger.validate(campaign, inventory, "hero.smith", "hammer", flag -> false);
+        GearLedger restored = new GearLedger(campaign.require("startingEquipped"), "forge_hammer");
+        restored.restore(ledger.encode());
+        restored.validate(campaign, inventory, "hero.smith", "hammer", flag -> false);
+
+        inventory.put("steam_pistols", 1);
+        ledger.equip("weapon", "steam_pistols");
+        rejected(() -> ledger.validate(campaign, inventory, "hero.smith", "hammer", flag -> true), "foreign school");
+        ledger.equip("weapon", "forge_hammer");
+        inventory.put("ember_hammer", 1);
+        ledger.equip("weapon", "ember_hammer");
+        rejected(() -> ledger.validate(campaign, inventory, "hero.smith", "hammer", flag -> false), "locked boss gear");
+        ledger.equip("weapon", "forge_hammer");
+        inventory.put("fire_rune", 1);
+        JsonValue data = new JsonReader().parse(ledger.encode());
+        data.require("sockets").addChild("forge_hammer", new JsonValue("fire_rune"));
+        data.require("sockets").addChild("ember_hammer", new JsonValue("fire_rune"));
+        restored.restore(data.toJson(JsonWriter.OutputType.json));
+        rejected(() -> restored.validate(campaign, inventory, "hero.smith", "hammer", flag -> true), "duplicate rune");
+        ledger.item(campaign.require("items").require("forge_hammer")).rank = 999;
+        rejected(() -> ledger.validate(campaign, inventory, "hero.smith", "hammer", flag -> true), "rank above cap");
+        rejected(() -> restored.restore(ledger.encode().replace("\"storage\":{}", "\"storage\":[]")), "non-object storage");
+        System.out.println("PASS: save equipment validation accepts older ledgers and rejects invalid school, gates, rune and rank");
+    }
+
+    private static void rejected(Runnable check, String description) {
+        try {
+            check.run();
+        } catch (RuntimeException expected) {
+            return;
+        }
+        throw new AssertionError("accepted " + description);
     }
 
     private static ForgeService.Offer find(ForgeService forge, ForgeService.Action mode, String id) {

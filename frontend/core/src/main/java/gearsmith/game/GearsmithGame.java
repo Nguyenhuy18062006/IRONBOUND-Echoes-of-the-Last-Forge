@@ -614,7 +614,8 @@ public final class GearsmithGame extends ApplicationAdapter {
             if (!candidate.gear.isEmpty()) {
                 GearLedger ledger = new GearLedger(campaign.require("startingEquipped"), savedHero.require("weapon").getString("id"));
                 ledger.restore(candidate.gear);
-                ledger.validate(campaign.require("items"), candidate.items);
+                ledger.validate(campaign, candidate.items, candidate.hero, savedHero.require("weapon").getString("weaponSchool"),
+                    java.util.Arrays.asList(candidate.flags)::contains);
             } else {
                 for (String item : candidate.items.keySet()) campaign.require("items").require(item);
             }

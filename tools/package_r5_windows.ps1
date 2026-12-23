@@ -14,10 +14,14 @@ if (-not (Test-Path -LiteralPath $icon -PathType Leaf)) {
 
 Push-Location $project
 try {
+    $destinationPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
+    $existingImage = Join-Path $destinationPath 'IRONBOUND'
+    if (Test-Path -LiteralPath $existingImage) {
+        throw "Đã có bản IRONBOUND tại $existingImage. Chọn -Destination khác để giữ bản hiện tại."
+    }
     & .\gradlew.bat --offline :lwjgl3:stageWindowsPlayer
     if ($LASTEXITCODE -ne 0) { throw 'Gradle không tạo được bộ thư viện người chơi.' }
     $inputPath = (Resolve-Path 'frontend/lwjgl3/build/windows-player/input').Path
-    $destinationPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
     & $jpackage --type app-image --input $inputPath --dest $destinationPath --name IRONBOUND `
         --app-version 5.1.0 --main-jar ironbound-player.jar --main-class gearsmith.desktop.PlayerLauncher `
         --java-options '--enable-native-access=ALL-UNNAMED' --icon $icon

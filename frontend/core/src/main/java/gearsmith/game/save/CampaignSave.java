@@ -54,9 +54,10 @@ public final class CampaignSave {
         if (inventory != null) {
             if (!inventory.isObject()) throw new IllegalArgumentException("Túi đồ trong bản lưu không hợp lệ");
             for (JsonValue item : inventory) {
-                int count = item.asInt();
-                if (count <= 0) throw new IllegalArgumentException("Số lượng vật phẩm trong bản lưu không hợp lệ");
-                items.put(item.name, count);
+                if (!item.isLong() || item.asLong() <= 0 || item.asLong() > Integer.MAX_VALUE
+                    || items.put(item.name, item.asInt()) != null) {
+                    throw new IllegalArgumentException("Số lượng vật phẩm trong bản lưu không hợp lệ");
+                }
             }
         }
         float[] pools = data.has("skillPools") ? data.require("skillPools").asFloatArray() : new float[0];

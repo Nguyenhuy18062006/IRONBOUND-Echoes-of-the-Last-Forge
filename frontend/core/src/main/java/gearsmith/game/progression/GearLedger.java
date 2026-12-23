@@ -4,9 +4,12 @@ import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
 import com.badlogic.gdx.utils.JsonWriter;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Predicate;
 
 public final class GearLedger {
     private final Map<String, Item> gear = new TreeMap<>();
@@ -14,6 +17,8 @@ public final class GearLedger {
     private final Map<String, Integer> pity = new TreeMap<>();
     private final Map<String, String> sockets = new TreeMap<>();
     private final Map<String, Float> runeCooldowns = new TreeMap<>();
+    private final Map<String, Float> itemCooldowns = new TreeMap<>();
+    private final Map<String, Integer> effectCounters = new TreeMap<>();
     private final Map<String, Integer> storage = new TreeMap<>();
     private long seed;
     private int attempts;
@@ -36,32 +41,83 @@ public final class GearLedger {
         gear.clear();
         sockets.clear();
         runeCooldowns.clear();
+        itemCooldowns.clear();
+        effectCounters.clear();
         storage.clear();
-        for (JsonValue value : data.require("equipped")) equipment.put(value.name, value.asString());
-        for (JsonValue value : data.require("pity")) pity.put(value.name, value.asInt());
-        if (data.has("sockets")) for (JsonValue value : data.require("sockets")) sockets.put(value.name, value.asString());
-        if (data.has("runeCooldowns")) for (JsonValue value : data.require("runeCooldowns")) runeCooldowns.put(value.name, value.asFloat());
-        if (data.has("storage")) for (JsonValue value : data.require("storage")) {
-            int quantity = value.asInt();
-            if (quantity <= 0) throw new IllegalArgumentException("Số lượng vật phẩm trong kho không hợp lệ.");
-            storage.put(value.name, quantity);
+        for (JsonValue value : requireObject(data, "equipped")) putUnique(equipment, value, readId(value));
+        for (JsonValue value : requireObject(data, "pity")) putUnique(pity, value, readCount(value, 0));
+        if (data.has("sockets")) for (JsonValue value : requireObject(data, "sockets")) putUnique(sockets, value, readId(value));
+        readTimers(data, "runeCooldowns", runeCooldowns);
+        readTimers(data, "itemCooldowns", itemCooldowns);
+        if (data.has("effectCounters")) for (JsonValue value : requireObject(data, "effectCounters")) {
+            putUnique(effectCounters, value, readCount(value, 0));
         }
-        for (JsonValue value : data.require("conditions")) {
+        if (data.has("storage")) for (JsonValue value : requireObject(data, "storage")) putUnique(storage, value, readCount(value, 1));
+        for (JsonValue value : requireObject(data, "conditions")) {
             if (!value.isArray() || value.size != 5) throw new IllegalArgumentException("Trạng thái trang bị không hợp lệ.");
-            Item state = new Item(value.getInt(0), value.getInt(2));
-            state.rank = value.getInt(1);
-            state.uses = value.getInt(3);
-            state.hits = value.getInt(4);
-            if (state.durability < 0 || state.rank < 0 || state.ward < 0 || state.ward > 1 || state.uses < 0 || state.hits < 0) {
+            Item state = new Item(readCount(value.get(0), 0), readCount(value.get(2), 0));
+            state.rank = readCount(value.get(1), 0);
+            state.uses = readCount(value.get(3), 0);
+            state.hits = readCount(value.get(4), 0);
+            if (state.ward > 1) {
                 throw new IllegalArgumentException("Chỉ số trang bị không hợp lệ.");
             }
-            gear.put(value.name, state);
+            putUnique(gear, value, state);
         }
     }
 
-    public void validate(JsonValue catalog, Map<String, Integer> inventory) {
+    private static JsonValue requireObject(JsonValue data, String key) {
+        JsonValue object = data.require(key);
+        if (!object.isObject()) throw new IllegalArgumentException("Dữ liệu trang bị không hợp lệ: " + key);
+        return object;
+    }
+
+    private static int readCount(JsonValue value, int minimum) {
+        if (!value.isLong() || value.asLong() < minimum || value.asLong() > Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("Giá trị số trang bị không hợp lệ.");
+        }
+        return value.asInt();
+    }
+
+    private static String readId(JsonValue value) {
+        if (!value.isString() || value.asString().isEmpty()) throw new IllegalArgumentException("ID trang bị không hợp lệ.");
+        return value.asString();
+    }
+
+    private static <T> void putUnique(Map<String, T> map, JsonValue value, T parsed) {
+        if (map.put(value.name, parsed) != null) throw new IllegalArgumentException("ID trùng trong trang bị.");
+    }
+
+    private static void readTimers(JsonValue data, String key, Map<String, Float> timers) {
+        if (!data.has(key)) return;
+        for (JsonValue value : requireObject(data, key)) {
+            if (!value.isLong() && !value.isDouble()) throw new IllegalArgumentException("Thời gian hồi không hợp lệ.");
+            float seconds = value.asFloat();
+            if (seconds < 0 || Float.isNaN(seconds) || Float.isInfinite(seconds)) {
+                throw new IllegalArgumentException("Thời gian hồi không hợp lệ.");
+            }
+            putUnique(timers, value, seconds);
+        }
+    }
+
+    public static boolean permitsEquip(JsonValue item, String hero, String school, Predicate<String> hasFlag) {
+        if ("weapon".equals(item.getString("equipSlot", ""))) {
+            String weaponSchool = item.getString("weaponSchool", "");
+            if (!school.equals(weaponSchool) && !"bow".equals(weaponSchool) && !"magic".equals(weaponSchool)) return false;
+        }
+        String flag = item.getString("requiredBossFlag", null);
+        if (flag != null && !hasFlag.test(flag)) return false;
+        JsonValue heroes = item.get("allowedHeroIds");
+        if (heroes == null) return true;
+        for (JsonValue allowed : heroes) if (hero.equals(allowed.asString())) return true;
+        return false;
+    }
+
+    public void validate(JsonValue campaign, Map<String, Integer> inventory, String hero, String school,
+                         Predicate<String> hasFlag) {
+        JsonValue catalog = campaign.require("items");
         for (Map.Entry<String, Integer> entry : inventory.entrySet()) {
-            if (entry.getValue() + stored(entry.getKey()) > catalog.require(entry.getKey()).getInt("maxStack")) {
+            if ((long) entry.getValue() + stored(entry.getKey()) > catalog.require(entry.getKey()).getInt("maxStack")) {
                 throw new IllegalArgumentException("Túi đồ vượt giới hạn sở hữu.");
             }
         }
@@ -71,20 +127,27 @@ public final class GearLedger {
             }
         }
         for (Map.Entry<String, String> entry : equipment.entrySet()) {
-            if (!entry.getKey().equals(catalog.require(entry.getValue()).getString("equipSlot", ""))
-                || !inventory.containsKey(entry.getValue())) {
+            JsonValue item = catalog.require(entry.getValue());
+            if (!entry.getKey().equals(item.getString("equipSlot", "")) || !inventory.containsKey(entry.getValue())
+                || !permitsEquip(item, hero, school, hasFlag)) {
                 throw new IllegalArgumentException("Trang bị sai ô hoặc không có trong túi.");
             }
         }
+        int maxRank = campaign.require("forgeRisk").require("refinement").getInt("cap");
         for (Map.Entry<String, Item> entry : gear.entrySet()) {
-            if (entry.getValue().durability > maxDurability(catalog.require(entry.getKey()))) {
-                throw new IllegalArgumentException("Độ bền vượt giới hạn vật phẩm.");
+            JsonValue item = catalog.require(entry.getKey());
+            Item state = entry.getValue();
+            boolean acceptsWard = item.getBoolean("acceptsDurabilityWard", false)
+                || item.getInt("initialIntrinsicWardCharges", 0) > 0;
+            if (state.durability > maxDurability(item) || state.rank > maxRank || (state.ward > 0 && !acceptsWard)) {
+                throw new IllegalArgumentException("Độ bền, hạng hoặc bảo hộ vượt giới hạn vật phẩm.");
             }
         }
+        Set<String> usedRunes = new HashSet<>();
         for (Map.Entry<String, String> entry : sockets.entrySet()) {
             if (!inventory.containsKey(entry.getKey()) || !inventory.containsKey(entry.getValue())
                 || !"weapon".equals(catalog.require(entry.getKey()).getString("kind"))
-                || !"rune".equals(catalog.require(entry.getValue()).getString("kind"))) {
+                || !"rune".equals(catalog.require(entry.getValue()).getString("kind")) || !usedRunes.add(entry.getValue())) {
                 throw new IllegalArgumentException("Khảm Rune trong bản lưu không hợp lệ.");
             }
         }
@@ -114,6 +177,16 @@ public final class GearLedger {
         JsonValue cooldowns = new JsonValue(JsonValue.ValueType.object);
         for (Map.Entry<String, Float> entry : runeCooldowns.entrySet()) cooldowns.addChild(entry.getKey(), new JsonValue(entry.getValue().doubleValue()));
         data.addChild("runeCooldowns", cooldowns);
+        JsonValue itemsOnCooldown = new JsonValue(JsonValue.ValueType.object);
+        for (Map.Entry<String, Float> entry : itemCooldowns.entrySet()) {
+            if (entry.getValue() > 0) itemsOnCooldown.addChild(entry.getKey(), new JsonValue(entry.getValue().doubleValue()));
+        }
+        if (itemsOnCooldown.size > 0) data.addChild("itemCooldowns", itemsOnCooldown);
+        JsonValue counters = new JsonValue(JsonValue.ValueType.object);
+        for (Map.Entry<String, Integer> entry : effectCounters.entrySet()) {
+            counters.addChild(entry.getKey(), new JsonValue(entry.getValue().longValue()));
+        }
+        if (counters.size > 0) data.addChild("effectCounters", counters);
         JsonValue storedItems = new JsonValue(JsonValue.ValueType.object);
         for (Map.Entry<String, Integer> entry : storage.entrySet()) {
             storedItems.addChild(entry.getKey(), new JsonValue(entry.getValue().longValue()));
@@ -166,6 +239,7 @@ public final class GearLedger {
         equipment.values().remove(id);
         sockets.remove(id);
         sockets.values().remove(id);
+        effectCounters.keySet().removeIf(key -> key.startsWith(id + "/"));
     }
 
     public String rune(String weapon) { return sockets.get(weapon); }
@@ -182,8 +256,20 @@ public final class GearLedger {
 
     public void runeCooldown(String id, float seconds) { runeCooldowns.put(id, seconds); }
 
+    public float itemCooldown(String id) { return itemCooldowns.getOrDefault(id, 0f); }
+
+    public void itemCooldown(String id, float seconds) { itemCooldowns.put(id, seconds); }
+
+    public int effectCount(String item, String counter) { return effectCounters.getOrDefault(item + "/" + counter, 0); }
+
+    public void countEffect(String item, String counter, int threshold) {
+        int count = effectCount(item, counter);
+        if (count < threshold) effectCounters.put(item + "/" + counter, count + 1);
+    }
+
     public void advance(float dt) {
         for (Map.Entry<String, Float> entry : runeCooldowns.entrySet()) entry.setValue(Math.max(0, entry.getValue() - dt));
+        for (Map.Entry<String, Float> entry : itemCooldowns.entrySet()) entry.setValue(Math.max(0, entry.getValue() - dt));
     }
 
     public int roll(String target, JsonValue risk) {

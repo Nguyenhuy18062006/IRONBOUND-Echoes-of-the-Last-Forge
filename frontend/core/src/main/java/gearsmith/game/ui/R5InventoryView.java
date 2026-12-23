@@ -188,6 +188,15 @@ public final class R5InventoryView {
             label(batch, font, statLabel(stat.name) + "  +" + stat.asString(), 647, line, TEXT, 0.88f);
             line -= 19;
         }
+        JsonValue hidden = item.get("hiddenEffectIds");
+        if (hidden != null) for (JsonValue effect : hidden) {
+            String description = state.emberEffectDescription(item.name, effect.asString());
+            if (description.isEmpty()) continue;
+            font.getData().setScale(0.84f);
+            font.setColor(GOLD);
+            font.draw(batch, description, 647, line, 252, Align.left, true);
+            line -= 36;
+        }
         int owned = displayedCount(state, item.name);
         label(batch, font, "Số lượng " + owned + "/" + item.getInt("maxStack"), 647, 165, TEXT, 0.9f);
         if (owned > 0 && GearLedger.maxDurability(item) > 0) {

@@ -30,6 +30,7 @@ public final class R5UiSmoke extends ApplicationAdapter {
     private final boolean chapter;
     private final boolean campaign;
     private final boolean tutorial;
+    private final boolean liveEntry;
     private int phase;
     private int heroSteps;
     private int key = -1;
@@ -47,6 +48,7 @@ public final class R5UiSmoke extends ApplicationAdapter {
         this.heroIndex = heroIndex;
         campaign = "--campaign".equals(mode);
         tutorial = "--tutorial".equals(mode);
+        liveEntry = "--live-entry".equals(mode);
         chapter = campaign || "--chapter".equals(mode);
     }
 
@@ -81,7 +83,7 @@ public final class R5UiSmoke extends ApplicationAdapter {
 
     @Override
     public void render() {
-        require(System.nanoTime() - start < (campaign ? 90_000_000_000L : 22_000_000_000L), "timeout at " + phase);
+        require(System.nanoTime() - start < (campaign || liveEntry ? 90_000_000_000L : 22_000_000_000L), "timeout at " + phase);
         game.render();
         key = -1;
         if (phase >= 67 && campaign && "MEMORY".equals(field(game, "screen").toString())) {
@@ -173,6 +175,7 @@ public final class R5UiSmoke extends ApplicationAdapter {
             case 25:
                 require(scene().inDungeon(), "active class reaches the dungeon");
                 capture("dungeon");
+                if (liveEntry) { phase = 180; break; }
                 if (chapter) { phase = 40; break; }
                 scene().x = 352;
                 scene().y = 295;
@@ -293,7 +296,12 @@ public final class R5UiSmoke extends ApplicationAdapter {
             case 60: key = Input.Keys.I; break;
             case 61: screen("INVENTORY"); capture("inventory"); key = Input.Keys.ESCAPE; break;
             case 62: interactWith("open_forge"); break;
-            case 63: screen("FORGE"); capture("forge"); key = Input.Keys.ESCAPE; break;
+            case 63:
+                screen("FORGE");
+                if (!shotReady()) { phase--; break; }
+                capture("forge");
+                key = Input.Keys.ESCAPE;
+                break;
             case 64: interactWith("talk_guard"); break;
             case 65: screen("ROUTES"); key = Input.Keys.ENTER; break;
             case 66:
@@ -431,6 +439,7 @@ public final class R5UiSmoke extends ApplicationAdapter {
                     "withdraw conserves quantity");
                 System.out.println("PASS: journal, map and camp storage preserve discoveries and item quantities");
                 verifyConsumables();
+                verifyEmberEffects();
                 phase = 170;
                 break;
             case 150:
@@ -525,11 +534,59 @@ public final class R5UiSmoke extends ApplicationAdapter {
                     phase = 170;
                 } else {
                     System.out.println("PASS: Chapters II–V, optional rooms and companion quests, level 18 gate, cinematics, all endings, missing-lore gate, epilogues, Continue and credits (controlled enemy HP and XP)");
+                    verifyInvalidContinue();
                     Gdx.app.exit();
                 }
                 break;
             default: break;
+            case 180:
+                require(!view().dead(), "Smith survives the official opening fight");
+                if (scene().combat.cleared()) {
+                    require(scene().progression.experience() == 54, "three official rat rewards");
+                    capture("entry-clear-official");
+                    System.out.println("PASS: actual keyboard combat against three rats at authored HP/XP; HP remaining " + scene().combat.health());
+                    Gdx.app.exit();
+                } else {
+                    fightOpeningRats();
+                    phase--;
+                }
+                break;
         }
+    }
+
+    private void verifyInvalidContinue() {
+        JsonValue bad = new JsonReader().parse(saves.read());
+        JsonValue gear = bad.require("gear");
+        gear.remove("storage");
+        gear.addChild("storage", new JsonValue(JsonValue.ValueType.array));
+        String corrupt = bad.toJson(JsonWriter.OutputType.json);
+        saves.write(corrupt);
+        restartAtMenu();
+        screen("MENU");
+        require(field(game, "saved") == null && Boolean.TRUE.equals(field(game, "hasSaveFile")),
+            "invalid gear prevents Continue but the app still recognizes the existing save");
+        require(corrupt.equals(saves.read()), "rejected save was not rewritten");
+        System.out.println("PASS: Continue rejects malformed gear and preserves the saved file");
+    }
+
+    private void fightOpeningRats() {
+        held = -1;
+        Exploration state = scene();
+        if (state.combat.actionLocked()) return;
+        gearsmith.game.combat.DungeonEncounter.Rat target = null;
+        float nearest = Float.MAX_VALUE;
+        for (gearsmith.game.combat.DungeonEncounter.Rat rat : state.combat.rats()) {
+            if (rat.hp <= 0) continue;
+            float dx = rat.x - state.x, dy = rat.y - state.y;
+            float distance = dx * dx + dy * dy;
+            if (distance < nearest) { nearest = distance; target = rat; }
+        }
+        if (target == null) return;
+        float dx = target.x - state.x, dy = target.y - state.y;
+        float forward = dx * (float) field(state, "aimX") + dy * (float) field(state, "aimY");
+        if (nearest < 38 * 38 && forward >= 0) key = Input.Keys.F;
+        else if (Math.abs(dx) > Math.abs(dy)) held = dx > 0 ? Input.Keys.D : Input.Keys.A;
+        else held = dy > 0 ? Input.Keys.S : Input.Keys.W;
     }
 
     private void verifyConsumables() {
@@ -544,14 +601,82 @@ public final class R5UiSmoke extends ApplicationAdapter {
         require(view().items().getOrDefault("repair_kit", 0) == kits - 1, "one field kit is spent");
         require(view().buy(catalog.require("energy_potion")), "tonic can be bought from the camp stock");
         int tonics = view().items().get("energy_potion");
+        GearLedger ledger = (GearLedger) field(view(), "gear");
+        setFloat(scene(), "ember", 0);
+        require(!view().requestConsumable("energy_potion"), "field repair shares the two-second consumable cooldown");
+        ledger.advance(2);
         setFloat(scene(), "ember", scene().emberMax());
         require(!view().requestConsumable("energy_potion"), "full Ember rejects use");
         setFloat(scene(), "ember", 0);
         require(view().requestConsumable("energy_potion") && scene().ember() == 30, "tonic restores canonical Ember");
         require(view().items().getOrDefault("energy_potion", 0) == tonics - 1, "one tonic is spent");
-        System.out.println("PASS: repair kits and Ember tonics spend one item only when applicable");
+        CampaignSave committed = CampaignSave.parse(view().snapshot().toJson());
+        GearLedger decoded = new GearLedger(new JsonValue(JsonValue.ValueType.object), weapon.name);
+        decoded.restore(committed.gear);
+        require(decoded.itemCooldown("energy_potion") == 3 && decoded.itemCooldown("consumable.shared") == 2,
+            "saved tonic cooldowns are unchanged");
+        require(committed.items.getOrDefault("energy_potion", 0) == tonics - 1
+            && decoded.item(weapon).durability == 21, "spent tonic and repaired equipment survive serialization");
+        int flasks = view().items().getOrDefault("health_potion", 0);
+        if (flasks == 0) {
+            require(view().buy(catalog.require("health_potion")), "camp stocks a health flask");
+            flasks = 1;
+        }
+        ledger.advance(2);
+        scene().combat.restorePools(1, scene().combat.ammunition());
+        require(view().requestConsumable("health_potion") && scene().combat.health() == 36
+            && view().items().getOrDefault("health_potion", 0) == flasks - 1, "health flask restores 35 once");
+        ledger.advance(5);
+        if (!view().items().containsKey("repair_kit")) require(view().buy(catalog.require("repair_kit")), "camp stocks repair kits");
+        require(!view().canUseConsumable("repair_kit"), "health consumables share six seconds even across types");
+        System.out.println("PASS: repair, Ember and health flasks, shared cooldowns, and committed save data");
     }
 
+    private void verifyEmberEffects() {
+        CampaignSave before = view().snapshot();
+        JsonValue campaign = ((R5Assets) field(game, "assets")).manifest().require("campaign");
+        JsonValue pendant = campaign.require("items").require("ember_pendant");
+        JsonValue crystal = campaign.require("items").require("memory_crystal");
+        try {
+            java.lang.reflect.Method grant = ExplorationView.class.getDeclaredMethod("grantItem", String.class, int.class);
+            java.lang.reflect.Method event = ExplorationView.class.getDeclaredMethod("restoreEmberFromGear", String.class);
+            grant.setAccessible(true);
+            event.setAccessible(true);
+            grant.invoke(view(), pendant.name, 1);
+            require(view().equip(pendant), "fixture equips the Ember Pendant under its boss gate");
+            setFloat(scene(), "ember", 0);
+            for (int i = 0; i < 4; i++) event.invoke(view(), "on_successful_parry");
+            require(view().emberEffectDescription(pendant.name, "warmth_reserve").contains("???") && scene().ember() == 0,
+                "pendant does not disclose or proc before the fifth valid event");
+            event.invoke(view(), "on_successful_parry");
+            require(view().emberEffectDescription(pendant.name, "warmth_reserve").contains("6 Ember") && scene().ember() == 0,
+                "fifth event reveals without proccing mid-event");
+            event.invoke(view(), "on_successful_parry");
+            event.invoke(view(), "on_successful_parry");
+            require(scene().ember() == 6, "Warmth Reserve restores six Ember once before cooldown");
+            CampaignSave revealed = CampaignSave.parse(view().snapshot().toJson());
+            GearLedger decoded = new GearLedger(campaign.require("startingEquipped"), view().equippedWeapon());
+            decoded.restore(revealed.gear);
+            require(decoded.effectCount(pendant.name, "parries_with_ember_pendant") == 5
+                && decoded.itemCooldown("warmth_reserve") == 5, "discovery counter and cooldown reload");
+            grant.invoke(view(), crystal.name, 1);
+            if (!crystal.name.equals(view().equipped("accessory"))) require(view().equip(crystal), "fixture equips memory item");
+            setFloat(scene(), "ember", 0);
+            event.invoke(view(), "on_rune_cast");
+            event.invoke(view(), "on_rune_cast");
+            require(scene().ember() == 8, "Memory Echo after story reveal restores Ember once per cooldown");
+            view().condition(crystal).durability = 0;
+            ((GearLedger) field(view(), "gear")).advance(12);
+            event.invoke(view(), "on_rune_cast");
+            require(scene().ember() == 8, "broken gear never procs");
+            System.out.println("PASS: hidden Ember effect gates, persistence, cooldown, and broken gear");
+        } catch (ReflectiveOperationException ex) {
+            throw new IllegalStateException(ex);
+        } finally {
+            view().restoreEconomy(before);
+            setFloat(scene(), "ember", before.skillPools[0]);
+        }
+    }
     private static void setFloat(Object target, String name, float value) {
         try {
             Field field = target.getClass().getDeclaredField(name);
