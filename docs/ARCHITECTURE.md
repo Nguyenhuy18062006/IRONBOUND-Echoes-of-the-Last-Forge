@@ -1,24 +1,88 @@
-# Kiến trúc
+# Kiến trúc IRONBOUND R5.2.1
 
-Dự án dùng một Gradle Wrapper và tái sử dụng workspace hiện tại. Ba module Game Client nằm dưới `frontend/`, dùng cùng tài nguyên runtime. Giữ đường dẫn này trong Foundation vì Gradle, React và build demo hiện có cùng tham chiếu tới cấu trúc đó.
+## Module và đường chạy
 
-| Phần | Trách nhiệm |
+| Phần | Trách nhiệm và sử dụng thực tế |
 | --- | --- |
-| `frontend/core` | `GearsmithGame` điều phối menu và chiến dịch. `Exploration` quản lý tọa độ, va chạm và nhiệm vụ, còn `ExplorationView` nối JSON, input, hiển thị và âm thanh với libGDX. `DeveloperRoom` chứa trình bày phòng thử có mô phỏng `CellarRun`, chỉ khởi tạo khi Developer Mode được bật và người dùng nhấn F2. |
-| `frontend/html` | Launcher GWT, preload asset, phát hành web tĩnh tại `:html:standalone` và đóng gói bản có React tại `:html:dist`. |
-| `frontend/lwjgl3` | Launcher desktop và bản phân phối có asset trên classpath. |
-| `frontend` | Shell React/Vite thử nghiệm. Khi được bật, launcher chuyển kết quả sang shell bằng sự kiện JS ở ranh giới web. |
-| `backend`, `database` | Thử nghiệm kết quả REST/JDBC với H2 và cấu hình MySQL. Không tham gia đường chạy client độc lập. |
-| `docs` | Thiết kế, tiến độ và đặc tả tài nguyên. |
+| `frontend/core` · Gradle `:core` | Menu, gameplay, điều phối màn, dữ liệu RPG và renderer libGDX dùng chung. Java 8 theo cấu hình compiler để GWT và JVM cùng dùng được. |
+| `frontend/lwjgl3` · Gradle `:lwjgl3` | Launcher LWJGL3, cửa sổ, icon Windows, đóng gói và save trên hệ thống tệp. `:installDist` là bộ phân phối để kiểm thử. `:stagePlatformerPreview` lọc tài nguyên của app-image Windows. |
+| `frontend/html` · Gradle `:html` | GWT biên dịch mã chung từ `:core`. `:html:standalone` chạy WebGL từ HTML tĩnh. `:html:dist` ghép WebGL với shell React/Vite thử nghiệm. |
+| `frontend/main.jsx` và `frontend/package.json` | Shell thực nghiệm. Nhận sự kiện kết thúc các lượt F2 và gọi `/api/runs`. React, React DOM và Vite phục vụ luồng `:html:dist`. |
+| `backend` · Gradle `:backend` | Spring Boot Java 17, REST lưu và đọc kết quả lượt chơi thử. JDBC ghi `game_run` vào H2 mặc định hoặc MySQL với profile tương ứng. `-PapiOnly` có thể build API riêng. |
+| `database/schema.sql` | Lược đồ bảng `game_run` của phía server, có ràng buộc vàng, đợt và thời gian. Save chiến dịch do client quản lý. |
 
-Hai đường chơi dùng bước mô phỏng 120 Hz. `Exploration` chỉ phụ thuộc Java và nhận trục di chuyển cùng yêu cầu tương tác. Khi triển khai combat, tách thời điểm commit, damage và phần thưởng khỏi animation, âm thanh và VFX. Boss, inventory, forge, quest và save/load sẽ nhận dữ liệu theo từng giai đoạn trong lộ trình.
+```mermaid
+flowchart LR
+    D["Desktop LWJGL3"] --> C["Core Java / libGDX"]
+    W["Web GWT standalone"] --> C
+    C --> A["Asset runtime R5.1 và R5.2.1"]
+    D --> F["DesktopSaveStore"]
+    W --> P["PreferenceSaveStore"]
+    R["Shell React/Vite thử nghiệm"] --> W
+    R --> S["Spring Boot /api/runs"]
+    S --> B["H2 hoặc MySQL"]
+```
 
-`DodgeAction` giữ thể lực, độ trễ hồi, cooldown và cửa sổ miễn nhiễm. `ExplorationView` đọc các trị số MVP từ JSON đã xuất và chọn frame né theo cùng bộ đếm thời gian. Thời lượng hoạt ảnh lấy từ bốn frame Smith, cự ly né gần với bản khám phá trước.
+Desktop và Web biên dịch cùng `GearsmithGame`, `PlatformMotion`, `DungeonEncounter` và các renderer. Hai launcher nhận khác biệt về thiết bị, viewport và lưu trữ. `settings.gradle` chỉ nối hai module client với `:core`. Việc server ghép `:html:dist` là phụ thuộc ở bước đóng gói. Đường chạy standalone không cần API hay cơ sở dữ liệu. Luồng F2 lịch sử chỉ được bật từ shell báo kết quả có khai báo `data-report-runs`.
 
-`DungeonEncounter` xử lý mẫu đòn búa, tích lực, đỡ/phản đòn, HP và AI chuột ở lối vào. Mô phỏng dùng vùng đánh theo hướng và đường cắn hình dải. Sprite, marker báo chiêu và âm thanh đọc các mốc hoặc kết quả từ mô phỏng. Thông số trang bị khởi đầu của Smith và thông số chuột lấy từ manifest tiến trình. Đòn tích lực và phản đòn hiện dùng tầm đánh của búa đang trang bị, phản đòn dùng hệ số đòn thường.
+## Package
 
-## Bản đồ
+| Package | Trách nhiệm |
+| --- | --- |
+| `gearsmith.game` | `GearsmithGame` điều phối màn hình, vòng render và giao dịch lưu. `CellarRun` và `DeveloperRoom` thuộc phòng thử F2 lịch sử. |
+| `gearsmith.game.platformer` | `PlatformWorld` lưu solid, one-way, thang và truy vấn hình học. `PlatformMotion` mô phỏng chạy, nhảy, rơi, thang và lướt ở 120 Hz. `PlatformCamera` theo nhân vật và nội suy. `PlatformCombat` nối bộ đệm input, đòn nối và truy vấn địa hình với combat dùng chung. |
+| `gearsmith.game.combat` | `DungeonEncounter` giữ HP, thời điểm gây sát thương, đạn, guard/parry, AI, phase và kết quả trúng. `EnemyAttack` mô tả vùng đòn. `DodgeAction` giữ stamina và i-frame. `ClassActions`, `ClassSkill` và `RuneCast` giữ dữ liệu và thời điểm thi triển. |
+| `gearsmith.game.scene` | `PlatformerView` nối hai cảnh mẫu, input, atlas, camera, âm thanh và HUD. `Exploration` giữ luồng chiến dịch R5, cổng và tương tác. `ExplorationView` xử lý dữ liệu, inventory, bounty, nhiệm vụ, save và trình bày chiến dịch hiện hành. `R5SceneArt`, `CombatWarnings`, `OpeningTutorial` và `BountyRun` đảm nhiệm trình bày hoặc luồng riêng. |
+| `gearsmith.game.assets` | `R5Assets` đọc nhóm ảnh UI, nền, props và art R5.1 dùng lại. `R521Assets` đọc asset ID, clip, atlas page, rect, pivot và tỉ lệ cố định từ atlas bàn giao. |
+| `gearsmith.game.progression` | `LevelProgression` sở hữu EXP và thưởng một lần. `GearLedger` quản lý trạng thái trang bị, kho, độ bền và dữ liệu forge. `ForgeService` thực thi giá, xác suất, bảo hộ và pity. |
+| `gearsmith.game.save` | DTO và kiểm tra JSON `CampaignSave`, cổng `SaveStore`, triển khai Preferences cho Web. Desktop dùng `DesktopSaveStore` ghi qua tệp tạm và thay thế nguyên tử. Phòng thử R5.2.1 không khởi tạo cổng save chiến dịch. |
+| `gearsmith.game.ui`, `gearsmith.game.audio` | Menu, chọn lớp, cinematic, HUD, journal, bản đồ, túi đồ và lò rèn. Audio nhận ID sự kiện, quản lý loop, crossfade và âm lượng. |
+| `gearsmith.desktop`, `gearsmith.web`, `gearsmith.server` | Tích hợp nền tảng ở ngoài gameplay. Server chỉ nhận và truy vấn bảng điểm thử nghiệm. |
 
-Trại và khu đi thử lối vào dùng JSON xuất từ manifest MVP. `tools/import_r4.py` giữ lưới, tọa độ chân, các ô sprite, vùng đi lại, footprint và điều kiện chuyển cảnh. Hệ tọa độ gốc trên trái, chân của nhân vật và đạo cụ dùng để sắp thứ tự vẽ. Render dùng khung 640×360, anchor theo dữ liệu và lọc nearest-neighbor. Có thể bổ sung bộ xuất từ Tiled khi cần chỉnh layer bằng trình biên tập.
+## Vòng game ở hai cảnh platformer
 
-Phòng chiến đấu Developer Mode dùng cam cuộn của prototype. Hai cảnh R4 đầu tiên đều vừa khung 640×360. Xem [rà soát client](CLIENT_AUDIT.md) để đối chiếu launcher, manifest và phạm vi tài nguyên.
+```mermaid
+flowchart TD
+    A["Đọc input và thời gian render"] --> B["Tích lũy thời gian và giữ input một lần"]
+    B --> C["Tick 1/120 giây"]
+    C --> D["Vật lý nhân vật và sweep va chạm"]
+    D --> E["Combat, đạn, AI và cập nhật trạng thái"]
+    E --> F["Sự kiện trúng, VFX, âm thanh và EXP"]
+    F --> G["Camera theo tọa độ chân"]
+    G --> H{"Còn tick trong tích lũy?"}
+    H -->|Có| C
+    H -->|Hết| I["Nội suy và vẽ màn 960 × 540"]
+```
+
+`PlatformerView` đệm phím nhảy, lướt và đánh tới tick tiếp theo. `PlatformMotion` tính tọa độ chân, gia tốc, coyote và va chạm. AI trong phòng Hầm dùng truy vấn mặt đứng và đường ngắm của `PlatformWorld`. Hitstop chỉ bắt đầu từ kết quả trúng ở combat. Renderer đọc frame theo thời gian, chuyển tọa độ Y tăng xuống sang Y tăng lên một lần, áp dụng pivot và nội suy giữa tick. Rơi xuyên bục và thang dùng dữ liệu hình học riêng. Tại Trại, đòn đánh bị khóa theo phạm vi phòng thử an toàn.
+
+Các cảnh thử sử dụng `camp` và `dungeon_entry` từ overlay. Hệ thống nhiệm vụ, hội thoại, tương tác và chuyển cảnh chính thức vẫn nằm trong campaign R5. `ExplorationView` của chiến dịch giữ mô hình độ sâu cũ cho tới khi từng cảnh được chuyển. Lịch sử tọa độ 640 × 360, nhịp né bằng Space và atlas legacy nằm trong Git và nguồn R4.
+
+## Kết quả rà soát
+
+- Gradle không có vòng phụ thuộc giữa các module. Quét import giữa các package Java phát hiện một thành phần liên thông mạnh gồm `scene`, `ui` và `audio`. `scene` gọi HUD và audio, `ui` đọc `ExplorationView` để lấy thao tác túi đồ, rèn và journal, còn `R5Audio` đọc `GameSettings` từ `ui`. Đây là vòng phụ thuộc package, không phải vòng khởi tạo JVM đã quan sát.
+- `ExplorationView` khoảng 1.608 dòng, `DungeonEncounter` 914, `GearsmithGame` khoảng 900 và `PlatformerView` gần 800 khi rà soát. Điểm gây khó kiểm thử là phương thức render đồng thời xử lý nhiều giao dịch, input, đồng hồ, UI và audio. Số dòng giúp xác định nơi đọc kỹ.
+- `Exploration` và `PlatformCombat` hiện sở hữu hai đường ghép vật lý với cùng combat. `ExplorationView` và `PlatformerView` cũng dùng hai vòng tích lũy và xử lý hiệu ứng khác nhau. Hình học bộ đệm, `DungeonEncounter`, `ClassActions`, `GearLedger`, `ForgeService` và `LevelProgression` là các phần có thể tái sử dụng.
+- AI và projectile hiện nằm cùng `DungeonEncounter`. Hệ thống hoạt ảnh chưa sở hữu luật damage, nhưng timing gốc combat vẫn được đọc một phần từ cấu hình clip. Loại bỏ liên kết bằng dữ liệu timing canonical chỉ sau khi có ca đối chiếu startup, active và recovery.
+- Hai loader atlas có phần cache texture và sample frame tương tự. Schema R5 và overlay khác nhau. Chỉ gom lớp texture/cache dùng chung nếu kiểm thử rect, pivot, scale, alpha và GWT chứng minh giữ nguyên.
+- `Combat`, `progression` và `save` vẫn có bộ đọc JSON libGDX ở một số lớp dữ liệu. Physics thuần Java. Logic AI, quest, inventory và persistence có thể được cô lập thêm qua dữ liệu kiểu mạnh và cổng giao dịch khi chuyển cảnh chiến dịch.
+
+## Ranh giới đích sau khi nghiệm thu slice
+
+1. Giữ bốn Gradle module hiện có. Trong `:core`, dùng một bộ mô phỏng 120 Hz nhận input đã chuẩn hóa. Renderer, audio và UI đọc snapshot cùng sự kiện combat. Không di chuyển hàng loạt package vì mục đích hình thức.
+2. Khi chuyển camp sang campaign, trích một DTO về trạng thái phòng, các cổng `SaveStore` và giao dịch quest/interaction dùng chung. UI chỉ nhận dữ liệu mình hiển thị hoặc gọi lệnh gameplay rõ tên. Chuyển `GameSettings` sau một cổng âm lượng nhỏ nếu cần phá vòng `scene → audio → ui`.
+3. Đưa từng scene qua kiểm tra va chạm, highlight vùng đòn, gắn ID canonical, lưu checkpoint và xác nhận Web/Desktop. Sau khi campaign không còn caller thì cô lập renderer độ sâu và công cụ R4 thành luồng lưu trữ lịch sử.
+4. Chỉ cân nhắc tách `:simulation` thuần Java khỏi `:core` khi parser, snapshot và các phụ thuộc libGDX đã tách ổn định. `:backend` và SQL giữ vai trò riêng theo lộ trình online.
+
+## Phân loại tệp và kiểm thử
+
+| Vị trí | Phân loại |
+| --- | --- |
+| `frontend/*/src/main`, `backend/src/main`, `database/schema.sql` | Mã nguồn, cấu hình và dữ liệu có phiên bản. |
+| `frontend/assets/r5`, `frontend/assets/r521` | Asset runtime đã nhập. Một số font, âm thanh và JSON canonical dùng chung với `exploration/`. App-image preview loại các ảnh legacy khỏi JAR. |
+| `frontend/art-source`, ZIP bàn giao | Nguồn, giấy tờ bàn giao và bản rollback. Các bộ nhập `tools/import_r*.py` là ranh giới từ nguồn sang runtime. |
+| `docs`, `PROGRESS_R521.md`, `QA_R521.md` | Thiết kế, lịch sử migration, kết quả kiểm tra và tiêu chí nghiệm thu. |
+| `tools/*Smoke.java`, `tools/record_r521.py` | Kiểm tra mô phỏng và playback input. Các ca này chạy bằng lệnh riêng với tài nguyên Desktop, ngoài Gradle `test`. |
+| `build`, `frontend/*/build`, `.gradle` | EXE, JAR, Web build, ảnh, replay, bản sao lưu làm việc và cache cục bộ. Chỉ bản mới trong `build/windows-release` dùng để mở game. |
+
+Xem [báo cáo kiểm tra](../QA_R521.md) để chạy lại ca vật lý, kỹ năng, đóng gói, WebGL và Desktop. Xem [lộ trình](ROADMAP.md) để đối chiếu thứ tự chuyển cảnh và mốc giữ tương thích save.

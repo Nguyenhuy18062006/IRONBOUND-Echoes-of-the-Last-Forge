@@ -44,6 +44,7 @@ Công nghệ backend và deployment theo [ROADMAP.md](ROADMAP.md).
 
 - [x] Sao lưu bản lưu, bản Windows và các sửa đổi cục bộ. Kiểm tra hai gói tài nguyên và đối chiếu hợp đồng.
 - [x] Dựng phòng thử ở lối vào Hầm, build Web/Desktop, thử 12 tổ hợp lớp/vũ khí và lưu replay cho bốn lớp.
+- [x] Gỡ đường New Game trỏ vào asset R4 trong bản thử. Dựng Trại platformer, tinh chỉnh Trại và Hầm, kiểm toán kiến trúc và lọc JAR phát hành Windows.
 - [ ] Nghiệm thu di chuyển, animation, combat và AI cả bốn lớp ở phòng thử lối vào Hầm.
 - [ ] Chuyển 19 cảnh sau khi phòng thử đạt yêu cầu, tiếp theo kiểm thử chiến dịch và bản Windows.
 - Xem [tiến độ](../PROGRESS_R521.md) và [kết quả kiểm thử](../QA_R521.md).

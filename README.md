@@ -1,90 +1,80 @@
 ﻿# IRONBOUND: Echoes of the Last Forge
 
-IRONBOUND is a single-player, side-view 2D action RPG set in Valdren, a ruined industrial kingdom. Its pixel art draws on dark fantasy, steampunk machinery, and Gothic architecture.
+IRONBOUND là game hành động nhập vai chơi đơn nhìn ngang, lấy bối cảnh vương quốc công nghiệp Valdren đã sụp đổ. Sau Đêm Tàn Lửa, một người thợ rèn mất ký ức thức dậy giữa đống đổ nát. Cuộc tìm kiếm mảnh Ember Core để cứu lò rèn Trại Tro Tàn dẫn người chơi vào các hầm ngục và tàn tích máy móc.
 
-After the Night of Fallen Embers, a smith with no memory wakes among the wreckage. Ashen Camp needs a fragment of the Ember Core to keep its forge alive. The search leads through a forgotten dungeon and into the remains of the machines that once kept Valdren running.
+## Trạng thái nhánh R5.2.1
 
-## Bản Desktop R5
+Bản thử gồm Trại Tro Tàn và lối vào Hầm ngục. Hai cảnh dùng cùng vật lý platformer 120 Hz, gồm trọng lực, nhảy, lướt, thang, bục một chiều và va chạm. Bốn lớp là Smith, Runebound Warrior, Rogue Gunner và Gadgeteer. Bản thử không dùng bản lưu chiến dịch và không có AI đồng hành.
 
-Chọn một trong bốn lớp, nhận nhiệm vụ đầu tiên từ thợ rèn trưởng ở Trại Tro Tàn rồi đi qua năm chương. Cài đặt âm lượng, phụ đề và hiển thị được lưu cục bộ. Tiếp tục dùng checkpoint trong bản lưu tại `%USERPROFILE%\.ironbound\campaign-r5.json`.
+Menu thử cho phép chọn lớp trước khi vào Trại. Nút Chơi thử và EXE R5.2.1 đã tách khỏi renderer R4. Cảnh Trại hiện là bản thử môi trường. Hội thoại và giao dịch NPC, mở khóa cổng, nhiệm vụ, checkpoint và hành trình năm chương vẫn ở luồng chiến dịch R5.1. Ba kết thúc và cốt truyện dùng dữ liệu canonical đã có. Các bước chuyển chiến dịch được ghi trong [tiến độ R5.2.1](PROGRESS_R521.md).
 
-Các hạng mục đã kiểm thử và giới hạn của bản đang phát triển nằm trong [tiến độ R5](PROGRESS_R5.md). Dữ liệu truyện, gameplay và tài nguyên chính thức được liệt kê trong [checklist R5](docs/R5_MASTER_CHECKLIST.md).
+## Build từ bản clone sạch
 
-## Technology and architecture
-
-| Path | Responsibility |
-| --- | --- |
-| `frontend/core` | Shared Java/libGDX client with fixed-step gameplay, scene simulation and rendering |
-| `frontend/html` | GWT/WebGL launcher and standalone static web build |
-| `frontend/lwjgl3` | LWJGL3 desktop launcher and distribution |
-| `frontend/assets` | Processed runtime assets included in both clients |
-| `frontend/art-source` | Tài nguyên gốc và dữ liệu bàn giao R5, cùng bản lưu các đời trước |
-| `backend`, `database` | Spring Boot and H2/MySQL experiments. Standalone gameplay runs independently |
-| `tools` | Asset audit/import and desktop smoke test |
-
-## Prerequisites
-
-- JDK 26.0.1 for the tested build environment. The shared client targets Java 8 bytecode for Web compatibility.
-- A WebGL-capable browser for the web client.
-- The repository includes Gradle Wrapper 9.4.1. The first build downloads Gradle and project dependencies.
-- Node.js is needed only for the optional React shell build (`:html:dist`).
-
-## Run on Windows
-
-Clone the repository and run commands from its root. On macOS or Linux, use `./gradlew` in place of `.\gradlew.bat`.
-
-### Desktop
+Cần JDK đầy đủ có `jpackage`. Bản thử hiện được kiểm tra với JDK 26.0.1 và Gradle Wrapper 9.4.1. Lần đầu cần kết nối để Wrapper và Gradle tải phụ thuộc. Java dùng chung nhắm tới Java 8 để tương thích GWT.
 
 ```powershell
-.\gradlew.bat :lwjgl3:run
+git clone --branch r5/platformer-overhaul https://github.com/Nguyenhuy18062006/IRONBOUND-Echoes-of-the-Last-Forge.git
+cd IRONBOUND-Echoes-of-the-Last-Forge
+.\gradlew.bat :lwjgl3:installDist :lwjgl3:stagePlatformerPreview :html:standalone
 ```
 
-To build a desktop distribution, run `.\gradlew.bat :lwjgl3:installDist` and launch `frontend\lwjgl3\build\install\lwjgl3\bin\lwjgl3.bat`.
+Tài nguyên runtime, manifest đã xử lý và icon Windows nằm trong repo. Có thể build và mở cảnh thử từ clone sạch mà không cần giải nén thêm ZIP. Bộ bàn giao gốc R5.1.0 và R5.2.1 chỉ cần khi nhập lại art hoặc đối chiếu nguồn. Xem [quy trình asset và kiến trúc](docs/ARCHITECTURE.md). Từng trang atlas có dung lượng dưới giới hạn tệp GitHub và được theo dõi trực tiếp trong Git.
 
-### Gói EXE Windows
+## Mở bản thử
 
-Sau khi bố trí bộ bàn giao R5 theo [hướng dẫn tích hợp](docs/R5_MASTER_CHECKLIST.md), chạy bằng PowerShell từ gốc repo. Lệnh dùng `jpackage.exe` trong JDK và cần Gradle đã có cache phụ thuộc.
+### Desktop Windows
 
 ```powershell
-$env:GRADLE_USER_HOME = (Resolve-Path .gradle/tool-home).Path
-.\tools\package_r5_windows.ps1 -Destination 'build/r5-windows-local'
+.\frontend\lwjgl3\build\install\lwjgl3\bin\lwjgl3.bat --platformer-preview
 ```
 
-Mở `build\r5-windows-local\IRONBOUND\IRONBOUND.exe`. Chọn đích mới nếu đã có bản đóng gói ở đó. Người chơi chỉ cần giữ cả thư mục `IRONBOUND` để chạy với Java Runtime đi kèm.
+Lệnh trên mở ngay Trại Tro Tàn. F3 chuyển tới Hầm thử. Để thử đường vào từ Main Menu và màn chọn lớp, truyền `--developer` cho cùng launcher.
 
-### Developer Mode
+Tạo app-image Windows sau khi Gradle đã tải các phụ thuộc.
 
-Windows Desktop can opt in from the same launcher with `.\gradlew.bat :lwjgl3:run --args="--developer"` or by passing `--developer` to the installed script. Press **F2** from that menu to open the three-wave combat test room.
+```powershell
+.\tools\package_r5_windows.ps1
+```
+
+EXE ở `build/windows-release/IRONBOUND-R521/IRONBOUND-R521.exe`. Giữ cả thư mục `IRONBOUND-R521` để chạy với JVM đi kèm. Dùng `-Destination` nếu muốn giữ riêng một bản kiểm thử khác. Gói này nạp dữ liệu phòng thử, atlas R5.2.1 và tài nguyên R5.1.0 được tái sử dụng.
 
 ### Web
 
 ```powershell
-.\gradlew.bat :html:standalone
 $webRoot = (Resolve-Path frontend/html/build/standalone).Path
 java -m jdk.httpserver -b 127.0.0.1 -p 8091 -d $webRoot
 ```
 
-Open [localhost:8091](http://localhost:8091).
+Trang standalone mặc định mở chiến dịch R5 còn dùng bố cục cũ. Để thử cảnh R5.2.1 trên Web từ cùng bản build, trước khi phục vụ hãy tạo trang Developer Mode riêng.
 
-## Controls
+```powershell
+(Get-Content -Raw -Encoding UTF8 "$webRoot/index.html").Replace('id="game"', 'id="game" data-developer-mode="true"') |
+    Set-Content -Encoding UTF8 "$webRoot/preview.html"
+```
 
-| Input | Action |
+Mở [bản thử Web cục bộ](http://localhost:8091/preview.html), rồi chọn **Chơi thử R5.2.1** hoặc nhấn F3. Shell React/Vite trong `:html:dist` và Spring Boot/JDBC ở `:backend` phục vụ thử nghiệm bảng điểm F2. Desktop và Web standalone không cần server điểm hoặc database để chơi.
+
+## Điều khiển phòng thử
+
+| Phím | Hành động |
 | --- | --- |
-| Enter / chuột trái | Chọn và xác nhận trong menu |
-| WASD / phím hướng | Di chuyển theo chiều ngang và chiều sâu |
-| E | Tương tác, nói chuyện, thu vật chứng hoặc qua cổng |
-| Space | Lướt theo hướng mặt nếu đứng yên. Giữ hướng + Space để chọn hướng lướt |
-| F / chuột trái | Đòn thường. Nhấn F để phản đòn sau parry |
-| Giữ và nhả R / chuột phải | Đòn phụ theo vũ khí đang dùng |
-| Shift | Đỡ. Bắt đầu đỡ đúng nhịp để parry |
-| X | Nạp đạn khi dùng súng |
-| 1 / 2 / 3 | Kỹ năng lớp ở Lv.3/Lv.7 và Rune đã khảm |
-| I / J / M | Túi đồ, nhật ký và bản đồ |
-| Tab | Bỏ qua hướng dẫn trong gameplay hoặc chuyển mục trong giao diện quản lý |
-| F1 | Tập lại ở Trại Tro Tàn |
-| Esc | Tạm dừng hoặc quay lại trong giao diện |
-| F2 | Phòng thử nghiệm ba đợt trong Developer Mode |
+| A/D hoặc trái/phải | Di chuyển ngang |
+| Space | Nhảy |
+| W/S gần thang | Leo lên hoặc xuống |
+| S + Space | Rơi xuyên bục một chiều |
+| Shift | Lướt mặt đất hoặc trên không |
+| F hoặc chuột trái | Đòn thường và combo ở Hầm |
+| R hoặc chuột phải | Tích lực |
+| Ctrl | Đỡ và parry |
+| 1/2 | Kỹ năng lớp khi đạt ngưỡng |
+| X | Nạp súng |
+| Tab | Đổi phím |
+| F1 | Xem điều khiển |
+| F3 | Chuyển giữa Trại và Hầm thử |
 
-## Development status
+## Tài liệu cho reviewer
 
-The [roadmap](docs/ROADMAP.md) describes the remaining single-player stages. See [progress](docs/PROGRESS.md), [testing](docs/TESTING.md), [architecture](docs/ARCHITECTURE.md), [asset audit](docs/ASSET_AUDIT.md), and [contributor instructions](AGENTS.md).
+- [Kiến trúc và ranh giới module](docs/ARCHITECTURE.md)
+- [Tiến độ và giới hạn hiện tại](PROGRESS_R521.md)
+- [QA, ảnh đã chụp và cách chạy lại](QA_R521.md)
+- [Cốt truyện](docs/STORY.md), [thiết kế](docs/GDD.md) và [nguồn quy tắc canonical](docs/R5_MASTER_CHECKLIST.md)

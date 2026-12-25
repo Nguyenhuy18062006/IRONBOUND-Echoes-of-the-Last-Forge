@@ -1,15 +1,15 @@
 # Tiến độ IRONBOUND R5.2.1
 
-Nhánh `r5/platformer-overhaul` tách từ `r5/campaign` tại `2b1fb29`. Các mốc đã lưu gồm kiểm kê `58adf28`, vật lý `7ba458e`, atlas `e5fbc0d` và phòng thử `0e22688`. Kết quả kiểm tra và các điều kiện nghiệm thu nằm trong [QA_R521.md](QA_R521.md).
+Nhánh `r5/platformer-overhaul` tách từ `r5/campaign` tại `2b1fb29`. Các mốc đã lưu gồm kiểm kê `58adf28`, vật lý `7ba458e`, atlas `e5fbc0d`, phòng thử `0e22688` và luồng khởi chạy cùng hai cảnh đã tinh chỉnh ở `03791b9`. Kết quả kiểm tra và các điều kiện nghiệm thu nằm trong [QA_R521.md](QA_R521.md).
 
 | Giai đoạn | Trạng thái |
 | --- | --- |
 | 1. Kiểm kê | Đã giải nén overlay vào `frontend/art-source/release-r521/IRONBOUND_R5_2_1_HANDOFF`, chạy verifier hai gói và đối chiếu 12 hợp đồng. |
-| 2. Vật lý, camera và điều khiển | Phòng thử có trọng lực, va chạm, thang, bục một chiều, coyote, input buffer và đổi phím. Đã kiểm tra mô phỏng và input trên Desktop/Web. |
+| 2. Vật lý, camera và điều khiển | Trại Tro Tàn và phòng Hầm mẫu dùng vật lý platformer. Có trọng lực, thang, bục một chiều, coyote, input buffer và đổi phím. |
 | 3. Animation và lướt | Đã nhập 56 asset với tọa độ atlas và pivot từ manifest. Đã chạy 12 tổ hợp lớp/vũ khí. Còn nghiệm thu đầy đủ 105 frame và các chuyển tiếp. |
 | 4. Combat và hiệu ứng | Phòng thử chạy chuỗi ba đòn, đòn mạnh, đỡ/parry, đạn/nạp và tám kỹ năng theo contract. Có tàn ảnh, VFX trúng đòn, hitstop, giảm rung/chớp. Còn tinh chỉnh nhịp và hiệu ứng theo từng kỹ năng. |
 | 5. Địch và boss | F10 chọn đủ chín loại có thông số gốc. Đã thử đòn mở đầu, cảnh báo và tuần tra ở tầng. Còn rà alternate attack, phase, tuyến di chuyển và cân bằng. |
-| 6. Nghiệm thu phòng thử | 12 lượt Desktop qua nhảy, lướt, leo thang, rơi xuống và gây sát thương ở chỉ số chuẩn. Có bốn replay 60 FPS cho vũ khí lớp. Chưa qua cổng nghiệm thu art, mix và combat đầy đủ. |
+| 6. Nghiệm thu phòng thử | Có ảnh Main Menu, chọn lớp, Trại, Hầm phân tầng và combat thực. Đã tinh chỉnh Trại và Hầm sau khi đối chiếu ảnh. Còn rà linh hoạt từng animation, phase boss, mix và tương tác RPG. |
 | 7. Bản đồ | Đã kiểm kê 19 đề xuất và đối chiếu vị trí chân, đầu thang, đích đến. Chuyển chiến dịch sau cổng nghiệm thu phòng thử. |
 | 8–9. RPG, giao diện, chiến dịch, Windows | Chờ kiểm tra tích hợp và cân bằng theo chỉ số chuẩn. |
 
@@ -35,8 +35,13 @@ Nhánh `r5/platformer-overhaul` tách từ `r5/campaign` tại `2b1fb29`. Các m
 
 ## Vào phòng thử
 
-Chạy `frontend/lwjgl3/build/install/lwjgl3/bin/lwjgl3.bat --developer` ở gốc repo, rồi nhấn F3. Tab mở đổi phím. F4 hiện va chạm, F5 đổi lớp, F6 đổi vũ khí, F7 đặt lại, F8/F9 giảm hiệu ứng và F10 đổi địch. Phím L chuyển giữa ngưỡng thử cấp 1, 3 và 7 cho kỹ năng. Các lựa chọn thử giữ HP và sát thương gốc của địch.
+Mở `Mo IRONBOUND R5.2.1.lnk` ở gốc GamePixel. Gói `build/windows-release/IRONBOUND-R521` chứa `IRONBOUND-R521.exe` và JVM. EXE mở thẳng Trại platformer. F3 đổi giữa Trại và Hầm thử. F1 hiện hướng dẫn. Tab mở đổi phím. F4 hiện va chạm, F5 đổi lớp, F6 đổi vũ khí, F7 đặt lại, F8/F9 giảm hiệu ứng và F10 đổi địch trong Hầm. Phím L chọn ngưỡng thử cấp 1, 3 và 7. Lựa chọn thử giữ HP và sát thương gốc của địch.
 
-Gói Windows thử nghiệm kèm JVM ở `build/r521-preview-windows/IRONBOUND-R521-Preview`. Giữ cả thư mục cùng `IRONBOUND-R521-Preview.exe`. Launcher mặc định vào Developer Mode.
+Khi cần kiểm tra đường từ menu, chạy `frontend/lwjgl3/build/install/lwjgl3/bin/lwjgl3.bat --developer` và chọn **Chơi thử R5.2.1**. Màn chọn lớp dẫn đến Trại thử của lớp vừa chọn. Bản preview dùng dữ liệu phiên riêng. Chuyển cảnh F3 phục vụ kiểm thử.
 
-Tiếp theo cần rà các clip trong [QA_R521.md](QA_R521.md), hoàn tất vòng kiểm tra combat, đường tiếp cận và âm thanh ở phòng thử, sau đó mới chuyển 19 cảnh với các tuyến nhiệm vụ canonical.
+## Lượt rà tích hợp và hình ảnh
+
+- EXE trước đây mặc định `--developer`. Chọn New Game khởi tạo `ExplorationView(pixel, null, null, null)`, vì vậy renderer đọc atlas, map và HUD R4 từ `exploration/`. Đường đó đã được thay bằng menu R5, chọn lớp và Trại platformer. App-image mới chỉ đóng gói các ảnh R5.1 được dùng lại và atlas R5.2.1. JAR giữ cấu hình combat và phông tiếng Việt dùng chung.
+- Trại lấy nền R5.1 theo `baseBackground` của layout R5.2.1, đặt căn theo mặt sàn rồi cuộn phông ở tỉ lệ phủ viewport. Nhân vật thử cao 116 px, NPC 108 px ở 960×540. Kích thước sprite dùng một hệ số trên cả hai trục. Art bổ sung của Trại và Hầm gồm mố đỡ, xích, các đầu nối nền, bóng chân, tàn lửa và lớp không khí.
+- Đã chuyển vật lý và trình bày của hai cảnh mẫu. Trại còn chờ nối hội thoại, thương nhân, kho, bảng nhiệm vụ, bãi tập và cổng nhiệm vụ chính thức. Các cảnh sau lối vào Hầm, save/Continue platformer của chiến dịch và nghiệm thu đủ năm chương vẫn đang chờ.
+- [Kiểm toán kiến trúc](docs/ARCHITECTURE.md) ghi vai trò các module, vòng phụ thuộc package và ranh giới refactor. [QA](QA_R521.md) ghi asset thực tế, kiểm tra EXE và các tệp đã dọn.
