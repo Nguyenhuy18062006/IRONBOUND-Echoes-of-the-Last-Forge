@@ -22,6 +22,7 @@ import gearsmith.game.progression.GearLedger;
 import gearsmith.game.save.PreferenceSaveStore;
 import gearsmith.game.save.SaveStore;
 import gearsmith.game.scene.ExplorationView;
+import gearsmith.game.scene.PlatformerView;
 import gearsmith.game.ui.GameSettings;
 import gearsmith.game.ui.CinematicView;
 import gearsmith.game.ui.R5ClassSelection;
@@ -40,7 +41,7 @@ public final class GearsmithGame extends ApplicationAdapter {
 
     private enum Screen { MENU, SETTINGS, PAUSE, CONFIRM_EXIT, CONFIRM_NEW, DEATH, INTRO, CLASS_SELECTION, AWAKENING, MEMORY,
         ROUTES, BOUNTIES, BOUNTY_VARIANTS, BOUNTY_RESULT, INVENTORY, FORGE, COMPANION, COMPANION_RESULT,
-        ENDINGS, EPILOGUE, CREDITS, JOURNAL, CAMPAIGN, DEVELOPER_ROOM }
+        ENDINGS, EPILOGUE, CREDITS, JOURNAL, CAMPAIGN, DEVELOPER_ROOM, PLATFORMER_ROOM }
 
     private static final int WIDTH = 960, HEIGHT = 540;
     private static final Color INK = Color.valueOf("100e0de8");
@@ -75,6 +76,7 @@ public final class GearsmithGame extends ApplicationAdapter {
     private R5ForgeView forge;
     private ExplorationView exploration;
     private DeveloperRoom developerRoom;
+    private PlatformerView platformerRoom;
     private Screen screen = Screen.MENU;
     private Screen dialogReturn = Screen.MENU;
     private int selection;
@@ -144,6 +146,7 @@ public final class GearsmithGame extends ApplicationAdapter {
         viewport.update(width, height, true);
         if (exploration != null) exploration.resize(width, height);
         if (developerRoom != null) developerRoom.resize(width, height);
+        if (platformerRoom != null) platformerRoom.resize(width, height);
     }
 
     @Override
@@ -189,7 +192,7 @@ public final class GearsmithGame extends ApplicationAdapter {
             if (screen == Screen.FORGE) drawForge();
             return;
         }
-        if (screen != Screen.CAMPAIGN && screen != Screen.DEVELOPER_ROOM) {
+        if (screen != Screen.CAMPAIGN && screen != Screen.DEVELOPER_ROOM && screen != Screen.PLATFORMER_ROOM) {
             updateMenu();
             if (screen == Screen.INTRO) {
                 renderOpening(0);
@@ -223,6 +226,13 @@ public final class GearsmithGame extends ApplicationAdapter {
                 exploration.stop();
                 openMenu();
             } else show(Screen.PAUSE);
+        } else if (screen == Screen.PLATFORMER_ROOM) {
+            if (platformerRoom.controlsOpen() || !Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+                ScreenUtils.clear(0.04f, 0.03f, 0.03f, 1);
+                platformerRoom.render(batch, dt);
+                return;
+            }
+            openMenu();
         } else if (screen == Screen.DEVELOPER_ROOM) {
             if (!Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
                 developerRoom.render();
@@ -246,6 +256,14 @@ public final class GearsmithGame extends ApplicationAdapter {
     }
 
     private void updateMenu() {
+        if (screen == Screen.MENU && developerMode && Gdx.input.isKeyJustPressed(Input.Keys.F3)) {
+            if (platformerRoom == null) {
+                platformerRoom = new PlatformerView(font, pixel);
+                platformerRoom.resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+            } else platformerRoom.reset();
+            screen = Screen.PLATFORMER_ROOM;
+            return;
+        }
         if (screen == Screen.MENU && developerMode && Gdx.input.isKeyJustPressed(Input.Keys.F2)) {
             if (developerRoom == null) {
                 developerRoom = new DeveloperRoom(listener);
@@ -833,7 +851,7 @@ public final class GearsmithGame extends ApplicationAdapter {
             for (int i = 0; i < MAIN_OPTIONS.length; i++) option(i, MAIN_OPTIONS[i], i != 1 && (i != 3 || canExit()));
             if (selection == 3 && !canExit()) text("Đóng tab để thoát trên Web.", 74, 91, 0.88f, DISABLED);
             else text("Continue chưa khả dụng trong bản này.", 74, 91, 0.88f, DISABLED);
-            if (developerMode) text("DEVELOPER MODE   F2: COMBAT ROOM", 58, 38, 0.95f, COPPER);
+            if (developerMode) text("F2 Phòng chiến đấu    F3 Kiểm thử platformer R5.2.1", 58, 38, 0.95f, COPPER);
         }
         batch.end();
     }
@@ -903,6 +921,7 @@ public final class GearsmithGame extends ApplicationAdapter {
     public void dispose() {
         if (exploration != null) exploration.dispose();
         if (developerRoom != null) developerRoom.dispose();
+        if (platformerRoom != null) platformerRoom.dispose();
         if (backdrop != null) backdrop.dispose();
         if (audio != null) audio.dispose();
         if (assets != null) assets.dispose();

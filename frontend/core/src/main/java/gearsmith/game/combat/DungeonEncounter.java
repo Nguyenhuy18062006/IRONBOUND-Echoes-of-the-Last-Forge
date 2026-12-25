@@ -425,6 +425,14 @@ public final class DungeonEncounter {
                 rat.warningDuration = rat.windup;
                 rat.attackCursor++;
                 attackQueued = true;
+            } else if (walkable.patrol(rat.x, rat.y, x, y)) {
+                float target = rat.x + rat.patrolFacing * rat.speed * 0.36f * dt;
+                if (Math.abs(target - rat.spawnX) > 76 || !openForRat(rat, target, rat.y, walkable)) {
+                    rat.patrolFacing = -rat.patrolFacing;
+                } else {
+                    rat.x = target;
+                    rat.facing = rat.patrolFacing;
+                }
             } else if (distance > rat.attacks[0].triggerDistance() * 0.65f) {
                 if (dx != 0) rat.facing = dx < 0 ? -1 : 1;
                 float step = Math.min(distance, rat.speed * (rat.runeSlowTime > 0 ? 1 - rat.runeSlow : 1) * dt);
@@ -586,7 +594,7 @@ public final class DungeonEncounter {
     }
 
     private boolean openForRat(Rat rat, float x, float y, Walkable walkable) {
-        if (!walkable.contains(x, y)) return false;
+        if (!walkable.enemyStep(rat.x, rat.y, x, y)) return false;
         for (Rat other : rats) {
             if (other != rat && other.hp > 0 && length(x - other.x, y - other.y) < RAT_SPACING
                 && length(x - other.x, y - other.y) < length(rat.x - other.x, rat.y - other.y)) return false;
@@ -595,12 +603,7 @@ public final class DungeonEncounter {
     }
 
     private static boolean clearLine(float x, float y, float targetX, float targetY, Walkable walkable) {
-        float dx = targetX - x, dy = targetY - y;
-        int samples = (int) Math.ceil(length(dx, dy) / 4f);
-        for (int i = 1; i < samples; i++) {
-            if (!walkable.contains(x + dx * i / samples, y + dy * i / samples)) return false;
-        }
-        return true;
+        return walkable.clearLine(x, y, targetX, targetY);
     }
 
     private static int damage(int attack, float multiplier, int defense) {
@@ -628,6 +631,9 @@ public final class DungeonEncounter {
     public boolean counterSwing() { return swinging() && counterSwing; }
     public boolean counterReady() { return counterRemaining > 0; }
     public float hammerElapsed() { return swingDuration - hammerRemaining; }
+    public float swingDuration() { return swingDuration; }
+    public float primaryCooldownRemaining() { return hammerCooldown; }
+    public int actionFacing() { return hammerX < 0 ? -1 : 1; }
     public boolean guarding() { return guarding; }
     public float guardElapsed() { return guardElapsed; }
     public float guardHitElapsed() { return guard.hitDuration - guardHitRemaining; }
@@ -667,6 +673,21 @@ public final class DungeonEncounter {
 
     public interface Walkable {
         boolean contains(float x, float y);
+
+        default boolean clearLine(float x, float y, float targetX, float targetY) {
+            float dx = targetX - x, dy = targetY - y;
+            int samples = (int) Math.ceil(length(dx, dy) / 4f);
+            for (int i = 1; i < samples; i++) {
+                if (!contains(x + dx * i / samples, y + dy * i / samples)) return false;
+            }
+            return true;
+        }
+
+        default boolean enemyStep(float fromX, float fromY, float toX, float toY) {
+            return contains(toX, toY);
+        }
+
+        default boolean patrol(float enemyX, float enemyY, float playerX, float playerY) { return false; }
     }
 
     public static final class Rat {
@@ -690,6 +711,7 @@ public final class DungeonEncounter {
         public float x, y, aimX, aimY, zoneX, zoneY, windup, recovery, stagger, hurt, defeat;
         public float warningDuration, phaseTransition;
         public int facing, hp;
+        private int patrolFacing;
 
         public Rat(String assetId, float x, float y, int hp, int defense, float speed, EnemyAttack[] attacks, float attackLead) {
             this.assetId = assetId;
@@ -739,6 +761,7 @@ public final class DungeonEncounter {
             y = spawnY;
             hp = maxHealth;
             facing = -1;
+            patrolFacing = -1;
             windup = recovery = stagger = hurt = defeat = 0;
             attackCursor = 0;
             armorLoss = armorLossTime = 0;

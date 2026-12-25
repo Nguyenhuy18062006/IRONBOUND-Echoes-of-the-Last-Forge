@@ -1,0 +1,126 @@
+package gearsmith.game.scene;
+
+import com.badlogic.gdx.files.FileHandle;
+import com.badlogic.gdx.utils.JsonReader;
+import com.badlogic.gdx.utils.JsonValue;
+import gearsmith.game.combat.ClassActions;
+import gearsmith.game.combat.ClassSkill;
+import gearsmith.game.combat.DodgeAction;
+import gearsmith.game.combat.DungeonEncounter;
+import gearsmith.game.platformer.PlatformCombat;
+import gearsmith.game.platformer.PlatformMotion;
+import gearsmith.game.platformer.PlatformWorld;
+
+public final class R521CombatSmoke {
+    private static final JsonValue BASE = new JsonReader().parse(new FileHandle("frontend/assets/exploration/scenes.json"));
+    private static final JsonValue HEROES = new JsonReader().parse(new FileHandle("frontend/assets/r5/assets.json")).require("heroes");
+    private static final float STEP = PlatformMotion.STEP;
+
+    public static void main(String[] args) {
+        for (JsonValue hero : HEROES) {
+            Fixture fixture = new Fixture(hero, 800, 610);
+            combo(fixture);
+            for (int slot = 0; slot < 2; slot++) skill(hero, slot);
+        }
+        terrain();
+        System.out.println("PASS: chuỗi ba đòn của bốn lớp, tám kỹ năng, giới hạn tầng và tuần tra.");
+    }
+
+    private static void combo(Fixture f) {
+        f.step(true, false);
+        require(f.combat.swinging() && f.input.combo() == 1, "bắt đầu đòn thứ nhất");
+        f.step(true, false);
+        require(f.input.combo() == 1, "không ghi đệm ở startup");
+        for (int next = 2; next <= 3; next++) {
+            for (int i = 0; i < 140 && f.combat.primaryCooldownRemaining() > 0.1f; i++) f.step(false, false);
+            f.step(true, false);
+            for (int i = 0; i < 40 && f.input.combo() < next; i++) f.step(false, false);
+            require(f.input.combo() == next && f.combat.swinging(), "nối đòn thứ " + next);
+        }
+        for (int i = 0; i < 100; i++) f.step(false, false);
+        f.step(true, false);
+        require(f.input.combo() == 1, "hết cửa sổ thì về đòn đầu");
+    }
+
+    private static void skill(JsonValue hero, int slot) {
+        ClassSkill skill = new ClassSkill(hero.require("abilities").get(slot));
+        boolean riposte = skill.action == ClassSkill.Action.RIPOSTE;
+        Fixture f = new Fixture(hero, riposte ? 137 : 800, 610);
+        ClassActions abilities = f.input.skills();
+        abilities.request(slot, skill.unlockLevel - 1, f.school);
+        require(abilities.casting() == null, "khóa cấp " + skill.id);
+        if (riposte) {
+            abilities.request(slot, skill.unlockLevel, f.school);
+            require(abilities.casting() == null, "riposte cần parry");
+            for (int tick = 0; tick < 90 && !f.combat.parryHit(); tick++) {
+                DungeonEncounter.Rat rat = f.combat.rats()[0];
+                f.step(false, rat.windup > 0 && rat.windup <= 2 * STEP);
+            }
+            require(f.combat.parryHit(), "parry trước phản kích");
+        }
+        int ammo = f.combat.ammunition();
+        float stamina = f.dodge.stamina(), ember = abilities.ember();
+        abilities.request(slot, skill.unlockLevel, f.school);
+        require(abilities.casting() == skillFrom(abilities, slot), "bắt đầu kỹ năng " + skill.id);
+        for (int i = 0; i < 45 && abilities.committed() == null; i++) f.step(false, false);
+        require(abilities.committed() != null && abilities.cooldown(slot) == skill.cooldown, "release " + skill.id);
+        require(Math.abs(f.dodge.stamina() - (stamina - skill.stamina)) < 0.01f, "thể lực " + skill.id);
+        require(Math.abs(abilities.ember() - (ember - skill.ember)) < 0.01f, "Ember " + skill.id);
+        require(f.combat.ammunition() == ammo - skill.ammunition, "đạn " + skill.id);
+        if (skill.action == ClassSkill.Action.MINE) require(abilities.mines().iterator().hasNext(), "đặt thiết bị");
+        if (skill.action == ClassSkill.Action.MIST) require(abilities.currentThermalResistance() > 0, "vùng làm mát");
+        if (skill.action == ClassSkill.Action.SLIDE) require(f.motion.x() == 100 + skill.distance, "trượt bắn");
+    }
+
+    private static ClassSkill skillFrom(ClassActions abilities, int slot) { return abilities.definitions()[slot]; }
+
+    private static void terrain() {
+        Fixture f = new Fixture(HEROES.get(0), 535, 410);
+        DungeonEncounter.Rat rat = f.combat.rats()[0];
+        float start = rat.x;
+        boolean moved = false;
+        for (int i = 0; i < 900; i++) {
+            f.step(false, false);
+            moved |= rat.x != start;
+            require(rat.y == 410 && rat.x > 480 && rat.x < 580, "địch giữ bục lúc tuần tra");
+        }
+        require(moved, "tuần tra khi người chơi ở tầng khác");
+        require(!f.world.openPoint(200, 640), "đường ngắm bị chặn bởi khối đặc");
+        PlatformWorld obstruction = new PlatformWorld(300, 300, new PlatformWorld.Surface[] {
+            new PlatformWorld.Surface(132, 20, 1, 200, false)
+        }, new PlatformWorld.Ladder[0]);
+        require(!obstruction.clearLine(120, 40, 146, 40), "tia ngang không xuyên tường mỏng");
+        require(!obstruction.clearLine(120, 18, 146, 45), "tia chéo không xuyên tường mỏng");
+        require(obstruction.clearLine(120, 20, 146, 20), "tia lướt trên biên tường");
+    }
+
+    private static void require(boolean pass, String message) {
+        if (!pass) throw new AssertionError(message);
+    }
+
+    private static final class Fixture {
+        final PlatformWorld world = new PlatformWorld(1440, 720,
+            new PlatformWorld.Surface[] {new PlatformWorld.Surface(0, 610, 1440, 110, false),
+                new PlatformWorld.Surface(480, 410, 100, 28, true)}, new PlatformWorld.Ladder[0]);
+        final PlatformMotion motion;
+        final DungeonEncounter combat;
+        final PlatformCombat input;
+        final DodgeAction dodge;
+        final String school;
+
+        Fixture(JsonValue hero, float x, float y) {
+            JsonValue stats = hero.require("stats");
+            school = hero.require("weapon").getString("weaponSchool");
+            combat = ExplorationView.readCombat(BASE, new float[][] {{x, y}}, hero, school);
+            dodge = new DodgeAction(stats.getFloat("maxStamina"), 20, 0.45f, 20, 0.2f, 0.6f, 0.04f, 0.16f);
+            motion = new PlatformMotion(world, dodge, 100, 610);
+            ClassSkill[] definitions = {new ClassSkill(hero.require("abilities").get(0)), new ClassSkill(hero.require("abilities").get(1))};
+            input = new PlatformCombat(world, motion, combat, dodge, definitions, stats.getFloat("maxEmber"));
+        }
+
+        void step(boolean attack, boolean guard) {
+            motion.step(0, 0, false, false, false, false, 1);
+            input.step(motion, dodge, attack, false, false, guard, false);
+        }
+    }
+}

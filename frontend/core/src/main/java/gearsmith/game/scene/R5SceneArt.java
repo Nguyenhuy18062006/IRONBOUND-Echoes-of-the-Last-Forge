@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.JsonValue;
 import gearsmith.game.assets.R5Assets;
+import gearsmith.game.combat.ClassActions;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -261,13 +262,13 @@ final class R5SceneArt {
         frame.drawAt(batch, x, height - y + 8, frame.scaleForHeight(size), direction < 0);
     }
 
-    void gadgets(SpriteBatch batch, Exploration state) {
+    void gadgets(SpriteBatch batch, ClassActions state) {
         if (state.mistTime() > 0) {
             float radius = state.mistRadius();
             assets.cell("vfx.source.support", "cool_mist").fit(batch, state.mistX() - radius,
                 height - state.mistY() - radius / 3, radius * 2, radius, true);
         }
-        for (Exploration.Mine mine : state.mines()) {
+        for (ClassActions.Mine mine : state.mines()) {
             assets.cell("vfx.source.combat_clean", "pressure_mine").fit(batch, mine.x - 11, height - mine.y - 5, 22, 15, true);
         }
     }

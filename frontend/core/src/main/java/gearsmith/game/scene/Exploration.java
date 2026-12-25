@@ -2,6 +2,7 @@ package gearsmith.game.scene;
 
 import gearsmith.game.combat.DodgeAction;
 import gearsmith.game.combat.ClassSkill;
+import gearsmith.game.combat.ClassActions;
 import gearsmith.game.combat.RuneCast;
 import gearsmith.game.combat.DungeonEncounter;
 import gearsmith.game.progression.LevelProgression;
@@ -40,63 +41,42 @@ public final class Exploration {
     private String request;
     private String collectedInteraction;
     private boolean replay;
-    private ClassSkill[] skills = new ClassSkill[0];
-    private final float[] skillCooldowns = new float[2];
-    private final ArrayList<Mine> mines = new ArrayList<>();
-    private ClassSkill casting, committedSkill;
-    private float castTime, mistTime, mistX, mistY, mistRadius;
-    private int mistResistance;
+    private final ClassActions classActions;
     private float equippedThermalResistance;
-    private float ember, emberMax, emberBase;
+    private float emberBase;
 
     public void configureSkills(ClassSkill[] definitions, float maximum) {
-        skills = definitions;
-        ember = emberMax = emberBase = maximum;
-        Arrays.fill(skillCooldowns, 0);
+        emberBase = maximum;
+        classActions.configure(definitions, maximum);
     }
 
-    public ClassSkill[] skills() { return skills; }
-    public float skillCooldown(int index) { return skillCooldowns[index]; }
-    public float ember() { return ember; }
-    public float emberMax() { return emberMax; }
-    void restoreEmber(float amount) { ember = Math.min(emberMax, ember + amount); }
-    public ClassSkill casting() { return casting; }
-    public ClassSkill committedSkill() { return committedSkill; }
-    public float castProgress() { return Math.min(1, castTime / 0.39f); }
+    public ClassSkill[] skills() { return classActions.definitions(); }
+    public float skillCooldown(int index) { return classActions.cooldown(index); }
+    public float ember() { return classActions.ember(); }
+    public float emberMax() { return classActions.maximum(); }
+    void restoreEmber(float amount) { classActions.restoreEmber(amount); }
+    public ClassSkill casting() { return classActions.casting(); }
+    public ClassSkill committedSkill() { return classActions.committed(); }
+    public float castProgress() { return classActions.progress(); }
 
     void updateEmberCapacity(float base, boolean grantIncrease) {
         emberBase = base;
-        float cap = emberBase + progression.current().emberBonus;
-        if (grantIncrease) ember += Math.max(0, cap - emberMax);
-        emberMax = cap;
-        ember = Math.min(ember, cap);
+        classActions.capacity(emberBase + progression.current().emberBonus, grantIncrease);
     }
 
     void thermalResistance(float percent) { equippedThermalResistance = percent; }
 
-    float[] savedSkillPools() { return new float[] {ember, skillCooldowns[0], skillCooldowns[1]}; }
+    float[] savedSkillPools() { return classActions.snapshot(); }
 
-    void loadSkillPools(float[] pools) {
-        if (pools.length == 0) return;
-        ember = Math.min(emberMax, pools[0]);
-        skillCooldowns[0] = pools[1];
-        skillCooldowns[1] = pools[2];
-    }
+    void loadSkillPools(float[] pools) { classActions.restore(pools); }
 
     public void requestSkill(int slot, String school) {
-        if (!inDungeon() || combat.cleared() || casting != null || dodge.active() || slot >= skills.length) return;
-        ClassSkill skill = skills[slot];
-        if (progression.current().number < skill.unlockLevel || skillCooldowns[slot] > 0
-            || (skill.school != null && !skill.school.equals(school)) || !combat.canUse(skill)
-            || ember < skill.ember || dodge.stamina() < skill.stamina) return;
-        if (skill.action == ClassSkill.Action.MINE && mines.size() >= skill.mines) return;
-        casting = skill;
-        castTime = 0;
+        if (inDungeon()) classActions.request(slot, progression.current().number, school);
     }
 
     boolean castRune(RuneCast rune) {
-        if (!inDungeon() || combat.cleared() || combat.health() <= 0 || dodge.active() || casting != null
-            || combat.actionLocked() || combat.reloading() || !spendEmber(rune.ember)) return false;
+        if (!inDungeon() || combat.cleared() || combat.health() <= 0 || dodge.active() || casting() != null
+            || combat.actionLocked() || combat.reloading() || !classActions.spendEmber(rune.ember)) return false;
         if (combat.castRune(rune, x, y, aimX, aimY, this::canOccupy) && combat.hammerHit() && !replay) rewardDefeatedEnemies();
         return true;
     }
@@ -108,19 +88,19 @@ public final class Exploration {
         this.starterFlag = starterFlag;
         this.dodge = dodge;
         this.combat = combat;
-        combat.configureEmber(this::spendEmber);
+        classActions = new ClassActions(combat, dodge, new ClassActions.Motion() {
+            @Override public float x() { return x; }
+            @Override public float y() { return y; }
+            @Override public float aimX() { return aimX; }
+            @Override public float aimY() { return aimY; }
+            @Override public void slide(float distance) { moveInSteps(aimX, aimY, distance); }
+        }, this::canOccupy);
         this.progression = progression;
         this.enemyXp = enemyXp;
         this.objectiveXp = objectiveXp;
         this.interactionFlags = interactionFlags;
         this.movementScale = movementScale;
         reset();
-    }
-
-    private boolean spendEmber(double amount) {
-        if (ember < amount) return false;
-        ember -= (float) amount;
-        return true;
     }
 
     public void reset() {
@@ -142,9 +122,7 @@ public final class Exploration {
     }
 
     private void enter(Room destination, float spawnX, float spawnY) {
-        casting = committedSkill = null;
-        castTime = mistTime = 0;
-        mines.clear();
+        classActions.clearRoom();
         if ("camp".equals(destination.id)) checkpoint = destination.id;
         combat.activateEnemies(destination.enemies);
         room = destination;
@@ -160,12 +138,10 @@ public final class Exploration {
 
     public void step(float dt, float dx, float dy, boolean dodgePressed, boolean attackPressed,
                      boolean chargePressed, boolean chargeHeld, boolean guardHeld) {
-        committedSkill = null;
+        classActions.beginTick(dt);
         dodgeResult = DodgeAction.Result.NONE;
         if (combat.health() == 0) return;
-        for (int i = 0; i < skillCooldowns.length; i++) skillCooldowns[i] = Math.max(0, skillCooldowns[i] - dt);
-        mistTime = Math.max(0, mistTime - dt);
-        if (casting != null) {
+        if (casting() != null) {
             if (dodgePressed) dodgeResult = DodgeAction.Result.BUSY;
             dx = dy = 0;
             dodgePressed = attackPressed = chargePressed = chargeHeld = guardHeld = false;
@@ -208,15 +184,9 @@ public final class Exploration {
         moving = x != oldX || y != oldY;
         if (activeCombat) {
             int healthBefore = combat.health();
-            float mistDx = x - mistX, mistDy = y - mistY;
-            combat.thermalResistance(equippedThermalResistance
-                + (mistTime > 0 && mistDx * mistDx + mistDy * mistDy <= mistRadius * mistRadius ? mistResistance : 0));
+            combat.thermalResistance(equippedThermalResistance + classActions.currentThermalResistance());
             combat.step(dt, x, y, dodge, this::canOccupy);
-            if (combat.health() < healthBefore && castTime < 0.18f) casting = null;
-            if (combat.health() > 0) {
-                advanceSkill(dt);
-                advanceMines(dt);
-            }
+            classActions.finishTick(dt, healthBefore);
             if (inDungeon && combat.hammerHit() && !replay) rewardDefeatedEnemies();
         }
     }
@@ -234,64 +204,7 @@ public final class Exploration {
     float dodgeEndY() { return dodgeEndY; }
     int dodgeFacing() { return dodgeFacing; }
 
-    private void advanceSkill(float dt) {
-        if (casting == null) return;
-        float before = castTime;
-        castTime += dt;
-        if (before < 0.18f && castTime >= 0.18f) {
-            ClassSkill skill = casting;
-            if (!combat.canUse(skill) || !dodge.spend(skill.stamina)) { casting = null; return; }
-            ember -= skill.ember;
-            combat.spendSkillAmmo(skill);
-            for (int i = 0; i < skills.length; i++) if (skills[i] == skill) skillCooldowns[i] = skill.cooldown;
-            committedSkill = skill;
-            switch (skill.action) {
-                case GUARD: combat.skillGuard(skill.defense, skill.duration); break;
-                case SLIDE:
-                    moveInSteps(aimX, aimY, skill.distance);
-                    combat.skillShot(skill, x, y, aimX, aimY);
-                    break;
-                case PIERCE: combat.skillShot(skill, x, y, aimX, aimY); break;
-                case MINE: mines.add(new Mine(skill, x, y)); break;
-                case MIST:
-                    mistTime = skill.duration;
-                    mistRadius = skill.radius;
-                    mistResistance = skill.thermalResistance;
-                    mistX = x;
-                    mistY = y;
-                    break;
-                default: combat.skillStrike(skill, x, y, aimX, aimY, this::canOccupy); break;
-            }
-        }
-        if (castTime >= 0.39f) casting = null;
-    }
-
-    private void advanceMines(float dt) {
-        for (int i = mines.size() - 1; i >= 0; i--) {
-            Mine mine = mines.get(i);
-            mine.remaining -= dt;
-            if (mine.remaining <= 0 || combat.skillStrike(mine.skill, mine.x, mine.y, 0, 0, this::canOccupy)) mines.remove(i);
-        }
-    }
-
-    public Iterable<Mine> mines() { return mines; }
-    public float mistTime() { return mistTime; }
-    public float mistRadius() { return mistRadius; }
-    public float mistX() { return mistX; }
-    public float mistY() { return mistY; }
-
-    public static final class Mine {
-        public final float x, y;
-        private final ClassSkill skill;
-        private float remaining;
-
-        Mine(ClassSkill skill, float x, float y) {
-            this.skill = skill;
-            this.x = x;
-            this.y = y;
-            remaining = skill.duration;
-        }
-    }
+    ClassActions classActions() { return classActions; }
 
     private void rewardDefeatedEnemies() {
         LevelProgression.Level previous = progression.current();
@@ -416,7 +329,7 @@ public final class Exploration {
         applyLevel();
         combat.restorePools(combat.maxHealth(), ammunition);
         dodge.restoreStamina(dodge.maxStamina(), progression.current().staminaBonus);
-        ember = emberMax;
+        classActions.refill();
         replay = false;
         enter(destination, destination.spawnX, destination.spawnY);
     }
@@ -615,7 +528,7 @@ public final class Exploration {
         if (!"camp".equals(room.id) || combat.health() <= 0) return;
         combat.heal(combat.maxHealth());
         dodge.restoreStamina(dodge.maxStamina(), progression.current().staminaBonus);
-        ember = emberMax;
+        classActions.refill();
     }
 
     public static final class Room {

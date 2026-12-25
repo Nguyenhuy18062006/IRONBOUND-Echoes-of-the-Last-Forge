@@ -10,7 +10,6 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
-import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
 import com.badlogic.gdx.utils.viewport.FitViewport;
@@ -118,7 +117,10 @@ public final class ExplorationView {
         JsonValue mission = data.get("mission");
         JsonValue objective = mission.get("requiredObjectives").get(0);
         questTitle = mission.getString("titleVi");
-        DungeonEncounter encounter = readCombat(data.get("actions"), data.get("combat"), spawns, hero);
+        float[][] feet = new float[spawns.size][];
+        int spawnIndex = 0;
+        for (JsonValue spawn : spawns) feet[spawnIndex++] = spawn.require("foot").asFloatArray();
+        DungeonEncounter encounter = readCombat(data, feet, hero, nativeSchool);
         JsonValue progress = data.get("progression");
         Map<String, Integer> enemyXp = new HashMap<>();
         Map<String, Integer> objectiveXp = new HashMap<>();
@@ -200,7 +202,7 @@ public final class ExplorationView {
         }
     }
 
-    private static DungeonEncounter.Rat readEnemy(JsonValue profile, float x, float y, DungeonEncounter encounter) {
+    static DungeonEncounter.Rat readEnemy(JsonValue profile, float x, float y, DungeonEncounter encounter) {
         JsonValue attacks = profile.require("attacks");
         EnemyAttack[] result = new EnemyAttack[attacks.size];
         int index = 0;
@@ -257,18 +259,19 @@ public final class ExplorationView {
         return new LevelProgression(table);
     }
 
-    private DungeonEncounter readCombat(JsonValue actions, JsonValue profiles, JsonValue spawns, JsonValue hero) {
+    static DungeonEncounter readCombat(JsonValue data, float[][] feet, JsonValue hero, String nativeSchool) {
+        JsonValue actions = data.require("actions"), profiles = data.require("combat"), sprites = data.require("assets");
         JsonValue stats = hero == null ? profiles.get("smith") : hero.require("stats");
         JsonValue primary = hero == null ? actions.get("smithPrimary") : hero.require("primaryAttack");
         JsonValue contacts = actions.get("contactFrames");
-        JsonValue attack = art.get("hero.attack").animations.get("attack");
+        JsonValue attack = sprites.require("hero.attack").require("animations").require("attack");
         DungeonEncounter.Hammer hammer = new DungeonEncounter.Hammer(stats.getInt("attack"),
             primary.getInt("maxTargets", primary.getInt("maxTargetsPerProjectile", 1)),
             primary.getFloat("rangePx"), primary.getFloat("cooldownMs") / 1000f,
             duration(attack), contacts.getInt("hero.attack") / attack.getFloat("fps"),
             primary.getFloat("attackMultiplier", primary.getFloat("attackMultiplierPerProjectile", 1)), stats.getFloat("critChancePct") / 100f,
             stats.getFloat("critDamageMultiplier"));
-        JsonValue stances = art.get("hero.guard_parry_heavy").animations;
+        JsonValue stances = sprites.require("hero.guard_parry_heavy").require("animations");
         JsonValue charge = actions.get("heavy");
         JsonValue release = stances.get("heavy_release");
         JsonValue multipliers = charge.get("damageMultiplierRange");
@@ -288,22 +291,19 @@ public final class ExplorationView {
         JsonValue rat = profiles.get("rat");
         JsonValue lunge = rat.get("attacks").get(0);
         JsonValue hitZone = lunge.get("hitZone");
-        JsonValue ratAttack = art.get("enemy.rat").animations.get("attack");
+        JsonValue ratAttack = sprites.require("enemy.rat").require("animations").require("attack");
         float lead = contacts.getInt("enemy.rat") / ratAttack.getFloat("fps");
         DungeonEncounter.Lunge enemy = new DungeonEncounter.Lunge(rat.getInt("maxHp"), rat.getInt("defense"),
             lunge.getInt("rawDamage"), rat.getFloat("moveSpeedPxPerSec"), lunge.getFloat("telegraphMs") / 1000f,
             duration(ratAttack) - lead + lunge.getFloat("recoveryMs") / 1000f,
             hitZone.getFloat("lengthPx"), hitZone.getFloat("widthPx"), lead);
-        float[][] feet = new float[spawns.size][];
-        int index = 0;
-        for (JsonValue spawn : spawns) feet[index++] = spawn.get("foot").asFloatArray();
         DungeonEncounter encounter = new DungeonEncounter(hammer, heavy, guard, parry, enemy, stats.getInt("maxHp"),
             stats.getInt("defense"), feet);
-        if ("firearm".equals(weaponSchool) || "alchemy".equals(weaponSchool)) {
+        if ("firearm".equals(nativeSchool) || "alchemy".equals(nativeSchool)) {
             JsonValue resource = hero.require("resource");
             float range = primary.getFloat("rangePx");
             // Vận tốc trình diễn của đạn và bình dựa trên tầm bắn và nhịp đòn; không lấy từ kích thước sprite.
-            float travel = primary.getFloat("cooldownMs") / ("firearm".equals(weaponSchool) ? 4000 : 1500);
+            float travel = primary.getFloat("cooldownMs") / ("firearm".equals(nativeSchool) ? 4000 : 1500);
             encounter.useProjectileWeapon(new DungeonEncounter.ProjectileWeapon(primary.getInt("projectiles", 1),
                 primary.getInt("ammoCost", 0), resource.getInt("capacity", 0), range / travel,
                 primary.getFloat("splashRadiusPx", 0), actions.require("smithPrimary").getFloat("rangePx"),
@@ -718,8 +718,11 @@ public final class ExplorationView {
         weaponSchool = school;
         if (nativeSchool.equals(school)) { exploration.combat.nativeWeapon(); return; }
         JsonValue profile = campaign.require("sharedProfiles").require("shared." + school);
+        configureSharedWeapon(exploration.combat, profile, activeHero.require("stats"));
+    }
+
+    static void configureSharedWeapon(DungeonEncounter encounter, JsonValue profile, JsonValue stats) {
         JsonValue primary = profile.require("primary"), secondary = profile.require("secondary");
-        JsonValue stats = activeHero.require("stats");
         float range = primary.getFloat("rangePx"), cooldown = primary.getFloat("cooldownMs") / 1000;
         DungeonEncounter.Hammer swing = new DungeonEncounter.Hammer(stats.getInt("attack"), primary.getInt("maxTargets"), range,
             cooldown, 0.38f, 0.19f, primary.getFloat("attackMultiplier"), stats.getFloat("critChancePct") / 100,
@@ -728,7 +731,7 @@ public final class ExplorationView {
         float multiplier = secondary.getFloat("attackMultiplier");
         DungeonEncounter.Heavy heavy = new DungeonEncounter.Heavy(charge, charge, secondary.getFloat("staminaCost", 0),
             multiplier, multiplier, 0.42f, 0.14f);
-        exploration.combat.sharedWeapon(swing, heavy, secondary.getFloat("rangePx"), secondary.getFloat("radiusPx", 0),
+        encounter.sharedWeapon(swing, heavy, secondary.getFloat("rangePx"), secondary.getFloat("radiusPx", 0),
             secondary.getFloat("cooldownMs") / 1000, secondary.getFloat("emberCost", 0), secondary.getInt("maxTargets"), range / (cooldown / 2));
     }
 
@@ -1232,7 +1235,7 @@ public final class ExplorationView {
         }
         if (!playerDrawn) drawPlayer(batch, animation);
         if (sceneArt != null && exploration.inDungeon()) {
-            sceneArt.gadgets(batch, exploration);
+            sceneArt.gadgets(batch, exploration.classActions());
             if (runeVisualRemaining > 0) sceneArt.impact(batch, runeVisual, exploration.x, exploration.y,
                 0.32f - runeVisualRemaining, exploration.facing);
             for (DungeonEncounter.Projectile projectile : exploration.combat.projectiles()) {
@@ -1361,37 +1364,7 @@ public final class ExplorationView {
             warnings.setColor(1, 0.64f, 0.24f, 0.42f);
             warnings.circle(tutorial.warningX(), height - tutorial.warningY(), OpeningTutorial.WARNING_RADIUS, 32);
         }
-        for (int i = 0; i < count; i++) {
-            DungeonEncounter.Rat enemy = visibleRats[i];
-            if (enemy.windup <= 0 || enemy.hp == 0) continue;
-            EnemyAttack attack = enemy.attack;
-            float x = enemy.zoneX, y = height - enemy.zoneY;
-            float angle = -(float) Math.toDegrees(Math.atan2(enemy.aimY, enemy.aimX));
-            float opacity = 0.28f + 0.24f * (1 - enemy.windup / enemy.warningDuration);
-            warnings.setColor(1, attack.blockable ? 0.52f : 0.17f, 0.08f, opacity);
-            switch (attack.shape) {
-                case LANE:
-                    warnings.rect(x, y - attack.width / 2, 0, attack.width / 2, attack.range, attack.width, 1, 1, angle);
-                    break;
-                case CONE: warnings.arc(x, y, attack.range, angle - attack.spread / 2, attack.spread, 20); break;
-                case CIRCLE: warnings.circle(x, y, attack.range, 32); break;
-                case RING:
-                    for (int segment = 0; segment < 40; segment++) {
-                        float degrees = segment * 9;
-                        float startX = MathUtils.cosDeg(degrees);
-                        float startY = MathUtils.sinDeg(degrees);
-                        float endX = MathUtils.cosDeg(degrees + 9);
-                        float endY = MathUtils.sinDeg(degrees + 9);
-                        float ax = x + startX * attack.innerRadius, ay = y + startY * attack.innerRadius;
-                        float bx = x + endX * attack.innerRadius, by = y + endY * attack.innerRadius;
-                        float cx = x + endX * attack.range, cy = y + endY * attack.range;
-                        warnings.triangle(ax, ay, bx, by, cx, cy);
-                        warnings.triangle(ax, ay, cx, cy, x + startX * attack.range, y + startY * attack.range);
-                    }
-                    break;
-                default: break;
-            }
-        }
+        for (int i = 0; i < count; i++) CombatWarnings.draw(warnings, visibleRats[i], height);
         warnings.end();
     }
 
