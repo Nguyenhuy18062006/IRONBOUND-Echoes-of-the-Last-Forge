@@ -1,0 +1,171 @@
+import gearsmith.game.combat.DodgeAction;
+import gearsmith.game.platformer.PlatformCamera;
+import gearsmith.game.platformer.PlatformMotion;
+import gearsmith.game.platformer.PlatformWorld;
+
+public final class R521MotionSmoke {
+    private static final float STEP = PlatformMotion.STEP;
+    private static final PlatformWorld.Surface FLOOR = new PlatformWorld.Surface(0, 610, 1440, 110, false);
+    private static final PlatformWorld.Surface LEDGE = new PlatformWorld.Surface(85, 510, 110, 28, true);
+    private static final PlatformWorld.Surface MID = new PlatformWorld.Surface(240, 410, 410, 28, true);
+    private static final PlatformWorld.Surface WALL = new PlatformWorld.Surface(390, 460, 15, 150, false);
+    private static final PlatformWorld.Surface CEILING = new PlatformWorld.Surface(220, 450, 120, 32, false);
+    private static final PlatformWorld.Ladder LADDER = new PlatformWorld.Ladder(445, 38, 410, 610);
+
+    public static void main(String[] args) {
+        dash();
+        jump();
+        ladder();
+        replay();
+    }
+
+    private static void dash() {
+        DodgeAction dodge = dodge();
+        PlatformMotion actor = new PlatformMotion(world(FLOOR), dodge, 100, 610);
+        actor.step(1, 0, false, false, false, true, 1);
+        near(actor.x(), 111.337, 0.01, "dash bắt đầu ngay tick đầu");
+        float firstSpeed = actor.velocityX();
+        int ticks = 1;
+        int immune = 0;
+        while (dodge.active()) {
+            if (dodge.invulnerable()) immune++;
+            actor.step(1, 0, false, false, false, true, 1);
+            ticks++;
+        }
+        near(actor.x() - 100, 205, 0.02, "quãng đường dash");
+        near(ticks * STEP, 0.2, 0.0001, "thời lượng dash");
+        near(dodge.stamina(), 80, 0.001, "phí dash");
+        check(immune == 19, "số tick trong cửa sổ miễn nhiễm 40–200 ms");
+        System.out.printf("Dash: %.2f px, %.1f ms, %.1f px/s tick đầu, %d tick miễn nhiễm%n",
+            actor.x() - 100, ticks * STEP * 1000, firstSpeed, immune);
+
+        dodge = dodge();
+        actor = new PlatformMotion(world(FLOOR, WALL), dodge, 300, 610);
+        for (int i = 0; i < 24; i++) actor.step(1, 0, false, false, false, i == 0, 1);
+        near(actor.x(), 390 - PlatformMotion.RADIUS, 0.001, "dash dừng trước tường mỏng");
+
+        dodge = dodge();
+        actor = new PlatformMotion(world(FLOOR), dodge, 100, 610);
+        actor.step(0, 0, true, true, false, false, 1);
+        for (int i = 0; i < 10; i++) actor.step(0, 0, false, true, false, false, 1);
+        actor.step(1, 0, false, true, false, true, 1);
+        check(actor.airDash(), "dash trên không");
+        for (int i = 0; i < 70; i++) {
+            actor.step(0, 0, false, false, false, true, 1);
+            if (!actor.grounded() && !dodge.active()) {
+                check(actor.dodgeResult() == DodgeAction.Result.BUSY, "chặn dash lần hai khi đang bay");
+            }
+            if (actor.grounded()) break;
+        }
+        check(actor.grounded(), "tiếp đất sau dash");
+        for (int i = 0; i < 72; i++) actor.step(0, 0, false, false, false, false, 1);
+        actor.step(0, 0, false, false, false, true, 1);
+        check(actor.dodgeResult() == DodgeAction.Result.STARTED, "tiếp đất khôi phục lượt dash");
+    }
+
+    private static void jump() {
+        PlatformMotion actor = new PlatformMotion(world(FLOOR), dodge(), 100, 610);
+        float high = 610;
+        for (int i = 0; i < 110; i++) {
+            actor.step(0, 0, i == 0, true, false, false, 1);
+            high = Math.min(high, actor.y());
+        }
+        near(610 - high, 132.55, 0.04, "độ cao khi giữ nhảy");
+        actor = new PlatformMotion(world(FLOOR), dodge(), 100, 610);
+        float low = 610;
+        for (int i = 0; i < 110; i++) {
+            actor.step(0, 0, i == 0, i < 3, false, false, 1);
+            low = Math.min(low, actor.y());
+        }
+        check(610 - low < 50, "nhả sớm tạo nhảy thấp");
+        System.out.printf("Bước nhảy: giữ %.2f px, nhả sớm %.2f px%n", 610 - high, 610 - low);
+
+        actor = new PlatformMotion(world(FLOOR, LEDGE), dodge(), 130, 610);
+        for (int i = 0; i < 100; i++) actor.step(0, 0, i == 0, true, false, false, 1);
+        near(actor.y(), 510, 0.001, "nhảy xuyên từ dưới và đáp trên bục một chiều");
+        actor.step(0, 0, false, false, true, false, 1);
+        for (int i = 0; i < 50; i++) actor.step(0, 0, false, false, false, false, 1);
+        near(actor.y(), 610, 0.001, "rơi chủ động xuyên đúng bục");
+
+        actor = new PlatformMotion(world(FLOOR, CEILING), dodge(), 265, 610);
+        for (int i = 0; i < 20; i++) {
+            actor.step(0, 0, i == 0, true, false, false, 1);
+            check(actor.y() >= CEILING.bottom + PlatformMotion.BODY_HEIGHT, "không xuyên trần");
+        }
+        actor = new PlatformMotion(world(FLOOR, LEDGE), dodge(), 190, 510);
+        while (actor.grounded()) actor.step(1, 0, false, false, false, false, 1);
+        for (int i = 0; i < 6; i++) actor.step(1, 0, false, false, false, false, 1);
+        actor.step(1, 0, true, true, false, false, 1);
+        check(actor.launched(), "coyote sau khi rời mép");
+
+        actor = new PlatformMotion(world(FLOOR), dodge(), 130, 510);
+        while (actor.y() < 590) actor.step(0, 0, false, false, false, false, 1);
+        actor.step(0, 0, true, true, false, false, 1);
+        for (int i = 0; i < 10 && !actor.launched(); i++) actor.step(0, 0, false, true, false, false, 1);
+        check(actor.launched(), "nhảy đệm trước khi chạm sàn");
+    }
+
+    private static void ladder() {
+        PlatformMotion actor = new PlatformMotion(world(FLOOR, MID), dodge(), 480, 610);
+        actor.step(0, -1, false, false, false, false, 1);
+        near(actor.y(), 610, 0.001, "W ở ngoài thang");
+        actor = new PlatformMotion(world(FLOOR, MID), dodge(), 440, 610);
+        for (int i = 0; i < 188; i++) actor.step(0, -1, false, false, false, false, 1);
+        check(actor.grounded(), "đứng ở đỉnh thang");
+        near(actor.x(), 445, 0.001, "bám trục thang");
+        near(actor.y(), 410, 0.001, "lên thang");
+        for (int i = 0; i < 188; i++) actor.step(0, 1, false, false, false, false, 1);
+        near(actor.y(), 610, 0.001, "xuống thang");
+    }
+
+    private static void replay() {
+        float[] expected = trace(60);
+        for (int hz : new int[] {30, 144}) {
+            float[] observed = trace(hz);
+            for (int i = 0; i < observed.length; i++) near(observed[i], expected[i], 0.001, "replay " + hz + " Hz");
+        }
+        System.out.println("Replay 30/60/144 Hz: vị trí, camera và thể lực trùng nhau trên 480 tick.");
+    }
+
+    private static float[] trace(int hz) {
+        PlatformWorld world = world(FLOOR, MID, LEDGE, WALL);
+        DodgeAction dodge = dodge();
+        PlatformMotion actor = new PlatformMotion(world, dodge, 81, 610);
+        PlatformCamera camera = new PlatformCamera(960, 540);
+        camera.reset(world, actor.x(), actor.y());
+        double accumulator = 0;
+        int tick = 0;
+        float[] result = new float[480 * 5];
+        while (tick < 480) {
+            accumulator += 1.0 / hz;
+            while (accumulator >= 1.0 / 120 && tick < 480) {
+                actor.step(tick < 265 ? 1 : -1, 0, tick == 14 || tick == 140, tick < 63 || tick >= 140,
+                    tick == 115, tick == 160 || tick == 280, 1.05f);
+                camera.step(world, actor.x(), actor.y(), actor.velocityX());
+                result[5 * tick] = actor.x();
+                result[5 * tick + 1] = actor.y();
+                result[5 * tick + 2] = camera.renderX(1);
+                result[5 * tick + 3] = camera.renderY(1);
+                result[5 * tick + 4] = dodge.stamina();
+                check(camera.renderX(1) >= 480 && camera.renderX(1) <= 960, "camera giữ biên ngang");
+                check(camera.renderY(1) >= 270 && camera.renderY(1) <= 450, "camera giữ biên dọc");
+                tick++;
+                accumulator -= 1.0 / 120;
+            }
+        }
+        return result;
+    }
+
+    private static DodgeAction dodge() { return new DodgeAction(100, 20, 0.45f, 20, 0.2f, 0.6f, 0.04f, 0.16f); }
+    private static PlatformWorld world(PlatformWorld.Surface... surfaces) {
+        return new PlatformWorld(1440, 720, surfaces, new PlatformWorld.Ladder[] {LADDER});
+    }
+
+    private static void near(double value, double expected, double tolerance, String message) {
+        check(Math.abs(value - expected) <= tolerance, message + " (" + value + ", cần " + expected + ")");
+    }
+
+    private static void check(boolean condition, String message) {
+        if (!condition) throw new AssertionError(message);
+    }
+}
