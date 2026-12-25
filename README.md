@@ -13,7 +13,7 @@ Menu thử cho phép chọn lớp trước khi vào Trại. Nút Chơi thử và
 Cần JDK đầy đủ có `jpackage`. Bản thử hiện được kiểm tra với JDK 26.0.1 và Gradle Wrapper 9.4.1. Lần đầu cần kết nối để Wrapper và Gradle tải phụ thuộc. Java dùng chung nhắm tới Java 8 để tương thích GWT.
 
 ```powershell
-git clone --branch r5/platformer-overhaul https://github.com/Nguyenhuy18062006/IRONBOUND-Echoes-of-the-Last-Forge.git
+git clone --branch r521/architecture-refactor https://github.com/Nguyenhuy18062006/IRONBOUND-Echoes-of-the-Last-Forge.git
 cd IRONBOUND-Echoes-of-the-Last-Forge
 .\gradlew.bat :lwjgl3:installDist :lwjgl3:stagePlatformerPreview :html:standalone
 ```
@@ -75,6 +75,7 @@ Mở [bản thử Web cục bộ](http://localhost:8091/preview.html), rồi ch�
 ## Tài liệu cho reviewer
 
 - [Kiến trúc và ranh giới module](docs/ARCHITECTURE.md)
+- [Kiểm toán tại dccc25a](docs/audit/CURRENT_ARCHITECTURE.md), [nợ kỹ thuật](docs/audit/TECHNICAL_DEBT.md) và [kế hoạch refactor](docs/REFACTOR_PLAN_R521.md)
 - [Tiến độ và giới hạn hiện tại](PROGRESS_R521.md)
 - [QA, ảnh đã chụp và cách chạy lại](QA_R521.md)
 - [Cốt truyện](docs/STORY.md), [thiết kế](docs/GDD.md) và [nguồn quy tắc canonical](docs/R5_MASTER_CHECKLIST.md)

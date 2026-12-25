@@ -14,6 +14,7 @@ import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import gearsmith.game.assets.R5Assets;
+import gearsmith.game.config.R5GameplayData;
 import gearsmith.game.audio.R5Audio;
 import gearsmith.game.combat.DodgeAction;
 import gearsmith.game.combat.ClassSkill;
@@ -24,7 +25,7 @@ import gearsmith.game.progression.LevelProgression;
 import gearsmith.game.progression.ForgeService;
 import gearsmith.game.progression.GearLedger;
 import gearsmith.game.save.CampaignSave;
-import gearsmith.game.ui.R5Hud;
+import gearsmith.game.presentation.hud.R5Hud;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -120,14 +121,14 @@ public final class ExplorationView {
         float[][] feet = new float[spawns.size][];
         int spawnIndex = 0;
         for (JsonValue spawn : spawns) feet[spawnIndex++] = spawn.require("foot").asFloatArray();
-        DungeonEncounter encounter = readCombat(data, feet, hero, nativeSchool);
+        DungeonEncounter encounter = R5GameplayData.readCombat(data, feet, hero, nativeSchool);
         JsonValue progress = data.get("progression");
         Map<String, Integer> enemyXp = new HashMap<>();
         Map<String, Integer> objectiveXp = new HashMap<>();
         Map<String, String> interactionFlags = new HashMap<>();
         enemyXp.put("enemy.rat", progress.getInt("ratXp"));
         if (campaign != null) {
-            for (JsonValue xp : campaign.require("enemyXp")) enemyXp.put(xp.name, xp.asInt());
+            enemyXp.putAll(R5GameplayData.readRewards(campaign.require("enemyXp")));
             for (JsonValue xp : campaign.require("objectiveXp")) objectiveXp.put(xp.name, xp.getInt("xp"));
             for (JsonValue grant : campaign.require("interactions")) interactionFlags.put(grant.name, grant.getString("setsFlag", null));
             for (JsonValue flag : campaign.require("interactionFlags")) interactionFlags.put(flag.name, flag.isNull() ? null : flag.asString());
@@ -171,7 +172,7 @@ public final class ExplorationView {
                 String id = spawn.getString("asset");
                 room.spawnIds[index] = spawn.getString("id", room.id + "/" + id + "/" + foot.getInt(0) + "," + foot.getInt(1));
                 if (!"dungeon_entry".equals(room.id)) {
-                    room.enemies[index] = readEnemy(campaign.require("enemies").require(id), foot.getFloat(0), foot.getFloat(1), encounter);
+                    room.enemies[index] = R5GameplayData.readEnemy(campaign.require("enemies").require(id), foot.getFloat(0), foot.getFloat(1), encounter);
                 }
                 index++;
             }
@@ -179,7 +180,7 @@ public final class ExplorationView {
         }
         JsonValue stats = hero == null ? data.require("combat").require("smith") : hero.require("stats");
         exploration = new Exploration(rooms, objective.getString("flag"), readDodge(data.get("actions"), stats), encounter,
-            readProgression(progress.get("levels")), enemyXp, objectiveXp, interactionFlags,
+            R5GameplayData.readProgression(progress.get("levels")), enemyXp, objectiveXp, interactionFlags,
             1 + stats.getFloat("moveSpeedPct", 0) / 100);
         visibleRats = new DungeonEncounter.Rat[Math.max(maxVisible, 6)];
         font = new BitmapFont(Gdx.files.internal("exploration/vietnamese.fnt"));
@@ -200,116 +201,6 @@ public final class ExplorationView {
                 Gdx.app.error("ExplorationView", "Không tải được hiệu ứng âm thanh " + cue.name, error);
             }
         }
-    }
-
-    static DungeonEncounter.Rat readEnemy(JsonValue profile, float x, float y, DungeonEncounter encounter) {
-        JsonValue attacks = profile.require("attacks");
-        EnemyAttack[] result = new EnemyAttack[attacks.size];
-        int index = 0;
-        String asset = profile.getString("enemyAssetId");
-        for (JsonValue attack : attacks) {
-            JsonValue zone = attack.require("hitZone");
-            EnemyAttack.Shape shape;
-            switch (zone.getString("shape")) {
-                case "lane": shape = EnemyAttack.Shape.LANE; break;
-                case "cone": shape = EnemyAttack.Shape.CONE; break;
-                case "circle": shape = EnemyAttack.Shape.CIRCLE; break;
-                case "ring": shape = EnemyAttack.Shape.RING; break;
-                default: throw new IllegalArgumentException("Không nhận diện được vùng đòn " + attack.getString("id"));
-            }
-            float range = zone.getFloat("radiusPx", zone.getFloat("lengthPx", zone.getFloat("outerRadiusPx", 0)));
-            String attackId = attack.getString("id");
-            JsonValue status = attack.get("status");
-            result[index++] = new EnemyAttack(attackId, shape, attack.getInt("rawDamage"),
-                attack.getFloat("telegraphMs") / 1000, "enemy.rat".equals(asset) ? encounter.attackRecovery() : attack.getFloat("recoveryMs") / 1000,
-                range, zone.getFloat("widthPx", 0), zone.getFloat("angleDeg", 0), zone.getFloat("innerRadiusPx", 0),
-                "telegraphed_target".equals(zone.getString("origin")), "blockable".equals(attack.getString("guardRule")),
-                status == null ? 0 : status.getFloat("percent") / 100, status == null ? 0 : status.getFloat("durationSec"),
-                "final.double".equals(attackId) ? 0.55f : 0, "thermal".equals(attack.getString("damageType")));
-        }
-        DungeonEncounter.Rat enemy = new DungeonEncounter.Rat(asset, x, y, profile.getInt("maxHp"), profile.getInt("defense"),
-            profile.getFloat("moveSpeedPxPerSec"), result, encounter.attackLead());
-        JsonValue phases = profile.get("phases");
-        if (phases != null) {
-            float[] minimumHp = new float[phases.size];
-            EnemyAttack[][] actionsByPhase = new EnemyAttack[phases.size][];
-            index = 0;
-            for (JsonValue phase : phases) {
-                minimumHp[index] = phase.getFloat("hpPctMinExclusive");
-                String[] ids = phase.require("attackIds").asStringArray();
-                EnemyAttack[] actions = new EnemyAttack[ids.length];
-                for (int i = 0; i < ids.length; i++) {
-                    for (EnemyAttack attack : result) if (ids[i].equals(attack.id)) actions[i] = attack;
-                }
-                actionsByPhase[index++] = actions;
-            }
-            enemy.configurePhases(minimumHp, actionsByPhase);
-        }
-        return enemy;
-    }
-
-    static LevelProgression readProgression(JsonValue levels) {
-        LevelProgression.Level[] table = new LevelProgression.Level[levels.size];
-        int index = 0;
-        for (JsonValue level : levels) {
-            JsonValue bonus = level.get("bonusStats");
-            table[index++] = new LevelProgression.Level(level.getInt("level"), level.getInt("totalXpRequired"),
-                bonus.getInt("maxHp"), bonus.getInt("maxStamina"), bonus.getInt("attack"), bonus.getInt("defense"), bonus.getInt("maxEmber", 0));
-        }
-        return new LevelProgression(table);
-    }
-
-    static DungeonEncounter readCombat(JsonValue data, float[][] feet, JsonValue hero, String nativeSchool) {
-        JsonValue actions = data.require("actions"), profiles = data.require("combat"), sprites = data.require("assets");
-        JsonValue stats = hero == null ? profiles.get("smith") : hero.require("stats");
-        JsonValue primary = hero == null ? actions.get("smithPrimary") : hero.require("primaryAttack");
-        JsonValue contacts = actions.get("contactFrames");
-        JsonValue attack = sprites.require("hero.attack").require("animations").require("attack");
-        DungeonEncounter.Hammer hammer = new DungeonEncounter.Hammer(stats.getInt("attack"),
-            primary.getInt("maxTargets", primary.getInt("maxTargetsPerProjectile", 1)),
-            primary.getFloat("rangePx"), primary.getFloat("cooldownMs") / 1000f,
-            duration(attack), contacts.getInt("hero.attack") / attack.getFloat("fps"),
-            primary.getFloat("attackMultiplier", primary.getFloat("attackMultiplierPerProjectile", 1)), stats.getFloat("critChancePct") / 100f,
-            stats.getFloat("critDamageMultiplier"));
-        JsonValue stances = sprites.require("hero.guard_parry_heavy").require("animations");
-        JsonValue charge = actions.get("heavy");
-        JsonValue release = stances.get("heavy_release");
-        JsonValue multipliers = charge.get("damageMultiplierRange");
-        DungeonEncounter.Heavy heavy = new DungeonEncounter.Heavy(charge.getFloat("minChargeMs") / 1000f,
-            charge.getFloat("maxChargeMs") / 1000f, charge.getFloat("staminaCost"),
-            multipliers.getFloat(0), multipliers.getFloat(1), duration(release),
-            charge.getInt("contactFrameIndex") / release.getFloat("fps"));
-        JsonValue blocking = actions.get("guard");
-        DungeonEncounter.Guard guard = new DungeonEncounter.Guard(blocking.getFloat("staminaCostPerBlockedHit"),
-            blocking.getFloat("damageMitigationRatio"), duration(stances.get("guard_hit")),
-            blocking.getBoolean("frontOnly"), blocking.getBoolean("breakWhenNoStamina"));
-        JsonValue parryRule = actions.get("parry");
-        JsonValue counter = stances.get(parryRule.getString("animation"));
-        DungeonEncounter.Parry parry = new DungeonEncounter.Parry(parryRule.getFloat("windowMsFromGuardInput") / 1000f,
-            parryRule.getFloat("staminaCost"), parryRule.getFloat("successStaggerMs") / 1000f, duration(counter),
-            parryRule.getInt("contactFrameIndex") / counter.getFloat("fps"));
-        JsonValue rat = profiles.get("rat");
-        JsonValue lunge = rat.get("attacks").get(0);
-        JsonValue hitZone = lunge.get("hitZone");
-        JsonValue ratAttack = sprites.require("enemy.rat").require("animations").require("attack");
-        float lead = contacts.getInt("enemy.rat") / ratAttack.getFloat("fps");
-        DungeonEncounter.Lunge enemy = new DungeonEncounter.Lunge(rat.getInt("maxHp"), rat.getInt("defense"),
-            lunge.getInt("rawDamage"), rat.getFloat("moveSpeedPxPerSec"), lunge.getFloat("telegraphMs") / 1000f,
-            duration(ratAttack) - lead + lunge.getFloat("recoveryMs") / 1000f,
-            hitZone.getFloat("lengthPx"), hitZone.getFloat("widthPx"), lead);
-        DungeonEncounter encounter = new DungeonEncounter(hammer, heavy, guard, parry, enemy, stats.getInt("maxHp"),
-            stats.getInt("defense"), feet);
-        if ("firearm".equals(nativeSchool) || "alchemy".equals(nativeSchool)) {
-            JsonValue resource = hero.require("resource");
-            float range = primary.getFloat("rangePx");
-            // Vận tốc trình diễn của đạn và bình dựa trên tầm bắn và nhịp đòn; không lấy từ kích thước sprite.
-            float travel = primary.getFloat("cooldownMs") / ("firearm".equals(nativeSchool) ? 4000 : 1500);
-            encounter.useProjectileWeapon(new DungeonEncounter.ProjectileWeapon(primary.getInt("projectiles", 1),
-                primary.getInt("ammoCost", 0), resource.getInt("capacity", 0), range / travel,
-                primary.getFloat("splashRadiusPx", 0), actions.require("smithPrimary").getFloat("rangePx"),
-                resource.getFloat("reloadMs", 0) / 1000f));
-        }
-        return encounter;
     }
 
     private static float duration(JsonValue clip) {
@@ -516,7 +407,7 @@ public final class ExplorationView {
             for (int i = 0; i < group.getInt("count"); i++) {
                 float x = floor.atX(0.55f + 0.08f * (index % 4));
                 float y = floor.atY((index + 1f) / (count + 1f));
-                enemies[index++] = readEnemy(profile, x, y, exploration.combat);
+                enemies[index++] = R5GameplayData.readEnemy(profile, x, y, exploration.combat);
             }
         }
         return enemies;
@@ -718,21 +609,7 @@ public final class ExplorationView {
         weaponSchool = school;
         if (nativeSchool.equals(school)) { exploration.combat.nativeWeapon(); return; }
         JsonValue profile = campaign.require("sharedProfiles").require("shared." + school);
-        configureSharedWeapon(exploration.combat, profile, activeHero.require("stats"));
-    }
-
-    static void configureSharedWeapon(DungeonEncounter encounter, JsonValue profile, JsonValue stats) {
-        JsonValue primary = profile.require("primary"), secondary = profile.require("secondary");
-        float range = primary.getFloat("rangePx"), cooldown = primary.getFloat("cooldownMs") / 1000;
-        DungeonEncounter.Hammer swing = new DungeonEncounter.Hammer(stats.getInt("attack"), primary.getInt("maxTargets"), range,
-            cooldown, 0.38f, 0.19f, primary.getFloat("attackMultiplier"), stats.getFloat("critChancePct") / 100,
-            stats.getFloat("critDamageMultiplier"), primary.getFloat("staminaCost"));
-        float charge = secondary.getFloat("chargeMs") / 1000;
-        float multiplier = secondary.getFloat("attackMultiplier");
-        DungeonEncounter.Heavy heavy = new DungeonEncounter.Heavy(charge, charge, secondary.getFloat("staminaCost", 0),
-            multiplier, multiplier, 0.42f, 0.14f);
-        encounter.sharedWeapon(swing, heavy, secondary.getFloat("rangePx"), secondary.getFloat("radiusPx", 0),
-            secondary.getFloat("cooldownMs") / 1000, secondary.getFloat("emberCost", 0), secondary.getInt("maxTargets"), range / (cooldown / 2));
+        R5GameplayData.configureSharedWeapon(exploration.combat, profile, activeHero.require("stats"));
     }
 
     private boolean weaponBroken() {
@@ -1458,7 +1335,8 @@ public final class ExplorationView {
             hud.draw(batch, font, width, height, encounter.health(), encounter.maxHealth(), exploration.dodge.stamina(),
                 exploration.dodge.maxStamina(), exploration.progression, title, objective, hint,
                 encounter.ammunition(), encounter.magazineCapacity());
-            hud.skills(batch, font, width, height, exploration, activeRune(), activeRuneCooldown());
+            hud.skills(batch, font, width, height, exploration.classActions(), exploration.progression.current().number,
+                activeRune(), activeRuneCooldown());
             for (DungeonEncounter.Rat enemy : encounter.rats()) {
                 if (boss(enemy.assetId) && enemy.hp > 0) {
                     hud.boss(batch, font, width, height, title, enemy.hp, enemy.maxHealth);

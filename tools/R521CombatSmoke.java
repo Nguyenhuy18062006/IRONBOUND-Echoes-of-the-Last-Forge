@@ -7,6 +7,7 @@ import gearsmith.game.combat.ClassActions;
 import gearsmith.game.combat.ClassSkill;
 import gearsmith.game.combat.DodgeAction;
 import gearsmith.game.combat.DungeonEncounter;
+import gearsmith.game.config.R5GameplayData;
 import gearsmith.game.platformer.PlatformCombat;
 import gearsmith.game.platformer.PlatformMotion;
 import gearsmith.game.platformer.PlatformWorld;
@@ -111,7 +112,7 @@ public final class R521CombatSmoke {
         Fixture(JsonValue hero, float x, float y) {
             JsonValue stats = hero.require("stats");
             school = hero.require("weapon").getString("weaponSchool");
-            combat = ExplorationView.readCombat(BASE, new float[][] {{x, y}}, hero, school);
+            combat = R5GameplayData.readCombat(BASE, new float[][] {{x, y}}, hero, school);
             dodge = new DodgeAction(stats.getFloat("maxStamina"), 20, 0.45f, 20, 0.2f, 0.6f, 0.04f, 0.16f);
             motion = new PlatformMotion(world, dodge, 100, 610);
             ClassSkill[] definitions = {new ClassSkill(hero.require("abilities").get(0)), new ClassSkill(hero.require("abilities").get(1))};

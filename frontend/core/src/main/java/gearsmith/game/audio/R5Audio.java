@@ -5,21 +5,26 @@ import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.audio.Sound;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.JsonValue;
-import gearsmith.game.ui.GameSettings;
 import java.util.HashMap;
 import java.util.Map;
 
 public final class R5Audio implements Disposable {
-    private final GameSettings settings;
+    public enum Bus { MASTER, MUSIC, EFFECTS, AMBIENCE }
+
+    public interface Mix {
+        float gain(Bus bus);
+    }
+
+    private final Mix mix;
     private final JsonValue manifest;
     private final float fadeSeconds;
-    private final Layer music = new Layer(GameSettings.Volume.MUSIC);
-    private final Layer ambience = new Layer(GameSettings.Volume.AMBIENCE);
+    private final Layer music = new Layer(Bus.MUSIC);
+    private final Layer ambience = new Layer(Bus.AMBIENCE);
     private final Map<String, Sound> sounds = new HashMap<>();
 
-    public R5Audio(JsonValue manifest, GameSettings settings) {
+    public R5Audio(JsonValue manifest, Mix mix) {
         this.manifest = manifest;
-        this.settings = settings;
+        this.mix = mix;
         fadeSeconds = manifest.getFloat("crossfadeSeconds");
     }
 
@@ -38,8 +43,7 @@ public final class R5Audio implements Disposable {
         String id = manifest.require("events").getString(event, null);
         if (id == null) return;
         JsonValue track = track(id);
-        float level = "telegraph".equals(track.getString("bus")) ? settings.gain(GameSettings.Volume.MASTER)
-            : settings.gain(GameSettings.Volume.EFFECTS);
+        float level = "telegraph".equals(track.getString("bus")) ? mix.gain(Bus.MASTER) : mix.gain(Bus.EFFECTS);
         if (level <= 0) return;
         if (!sounds.containsKey(id)) {
             Sound sound = null;
@@ -72,10 +76,10 @@ public final class R5Audio implements Disposable {
     }
 
     private final class Layer {
-        private final GameSettings.Volume bus;
+        private final Bus bus;
         private Loop current, outgoing;
 
-        Layer(GameSettings.Volume bus) {
+        Layer(Bus bus) {
             this.bus = bus;
         }
 
@@ -107,7 +111,7 @@ public final class R5Audio implements Disposable {
 
         void update(float dt) {
             float change = dt / fadeSeconds;
-            float volume = settings.gain(bus);
+            float volume = mix.gain(bus);
             if (current != null) current.fade(Math.min(1, current.fade + change), volume);
             if (outgoing != null) {
                 outgoing.fade(Math.max(0, outgoing.fade - change), volume);

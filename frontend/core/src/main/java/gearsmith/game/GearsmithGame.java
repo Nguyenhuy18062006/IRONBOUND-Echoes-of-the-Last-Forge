@@ -50,7 +50,7 @@ public final class GearsmithGame extends ApplicationAdapter {
     private static final String[] DEVELOPER_OPTIONS = {"Chơi thử R5.2.1", "Tiếp tục", "Cài đặt", "Thoát"};
     private static final String[] PAUSE_OPTIONS = {"Chơi tiếp", "Cài đặt", "Về menu", "Thoát"};
     private static final String[] VOLUME_LABELS = {"Âm lượng tổng", "Nhạc", "Hiệu ứng", "Âm nền"};
-    private static final GameSettings.Volume[] VOLUME_BUSES = GameSettings.Volume.values();
+    private static final R5Audio.Bus[] VOLUME_BUSES = R5Audio.Bus.values();
 
     private final boolean developerMode;
     private final boolean platformerPreview;
@@ -120,11 +120,11 @@ public final class GearsmithGame extends ApplicationAdapter {
         batch = new SpriteBatch();
         font = new BitmapFont(Gdx.files.internal("exploration/vietnamese.fnt"));
         font.getRegion().getTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        settings = new GameSettings();
         if (!platformerPreview) {
             assets = new R5Assets();
             menuArt = new R5MenuArt(assets, WIDTH, HEIGHT);
-            settings = new GameSettings();
-            audio = new R5Audio(assets.manifest().require("audio"), settings);
+            audio = new R5Audio(assets.manifest().require("audio"), settings::gain);
             if (!developerMode) {
                 saves = platformSaveStore == null ? new PreferenceSaveStore() : platformSaveStore;
                 readSave();
@@ -144,7 +144,7 @@ public final class GearsmithGame extends ApplicationAdapter {
         Gdx.input.setCatchKey(Input.Keys.F1, true);
         Gdx.input.setCatchKey(Input.Keys.LEFT, true);
         Gdx.input.setCatchKey(Input.Keys.RIGHT, true);
-        if (settings != null) settings.restoreDisplay();
+        if (!platformerPreview) settings.restoreDisplay();
         if (platformerPreview) openPlatformerRoom(true);
     }
 
@@ -285,7 +285,7 @@ public final class GearsmithGame extends ApplicationAdapter {
         if (platformerRoom == null || platformerRoom.isCamp() != camp) {
             String hero = platformerRoom == null ? "hero.smith" : platformerRoom.heroId();
             if (platformerRoom != null) platformerRoom.dispose();
-            platformerRoom = new PlatformerView(font, pixel, platformerPreview, camp);
+            platformerRoom = new PlatformerView(font, pixel, platformerPreview, camp, settings::gain);
             platformerRoom.selectHero(hero);
             platformerRoom.resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         } else platformerRoom.reset();

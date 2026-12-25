@@ -12,6 +12,7 @@ import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
 import com.badlogic.gdx.utils.viewport.FitViewport;
+import gearsmith.game.application.PlatformSession;
 import gearsmith.game.assets.R521Assets;
 import gearsmith.game.assets.R5Assets;
 import gearsmith.game.audio.R5Audio;
@@ -19,12 +20,12 @@ import gearsmith.game.combat.DodgeAction;
 import gearsmith.game.combat.ClassActions;
 import gearsmith.game.combat.ClassSkill;
 import gearsmith.game.combat.DungeonEncounter;
+import gearsmith.game.config.R5GameplayData;
 import gearsmith.game.platformer.PlatformCamera;
 import gearsmith.game.platformer.PlatformCombat;
 import gearsmith.game.platformer.PlatformMotion;
 import gearsmith.game.platformer.PlatformWorld;
 import gearsmith.game.progression.LevelProgression;
-import gearsmith.game.ui.GameSettings;
 import gearsmith.game.scene.PlatformerBindings.Action;
 
 /** Cảnh kiểm tra riêng trước khi chuyển sơ đồ của chiến dịch. */
@@ -48,7 +49,7 @@ public final class PlatformerView implements Disposable {
     private static final Color HUD_XP = Color.valueOf("6d539d");
     private final R521Assets art = new R521Assets();
     private final R5Assets baseArt = new R5Assets();
-    private final R5Audio audio = new R5Audio(baseArt.manifest().require("audio"), new GameSettings());
+    private final R5Audio audio;
     private final ShapeRenderer debug = new ShapeRenderer();
     private final FitViewport viewport = new FitViewport(WIDTH, HEIGHT);
     private final PlatformCamera camera = new PlatformCamera(WIDTH, HEIGHT);
@@ -72,7 +73,6 @@ public final class PlatformerView implements Disposable {
     private final int[] trailFacing = new int[TRAIL_FRAMES];
     private final boolean[] trailAir = new boolean[TRAIL_FRAMES];
     private final float[][] enemyFeet;
-    private final int[] enemyHealth;
     private final float[] enemyX, enemyMotionTime;
     private final float[] hitTime, hitX, hitY;
     private final float spawnX, spawnY;
@@ -83,22 +83,22 @@ public final class PlatformerView implements Disposable {
     private PlatformCombat combatInputs;
     private DungeonEncounter encounter;
     private LevelProgression progression;
-    private float baseEmber;
+    private PlatformSession session;
     private R5SceneArt baseScene;
     private String weaponSchool;
     private int hero, family, enemyType, nextTrail, dashTicks, hitstopTicks, testLevel = 1, pendingSkill = -1, lastFacing;
-    private float speedScale;
     private float accumulator, poseTime, dustTime, dustX, dustY, guardEffect, muzzleTime, defeatTime;
     private boolean parried, reduceShake, reduceFlash, showHelp;
     private float shakeTime, shakeStrength, visualTime;
     private boolean showCollision, jumpPending, dropPending, dashPending, primaryPending, secondaryPending, reloadPending;
     private String pose;
 
-    public PlatformerView(BitmapFont font, Texture pixel, boolean standalone, boolean camp) {
+    public PlatformerView(BitmapFont font, Texture pixel, boolean standalone, boolean camp, R5Audio.Mix mix) {
         this.font = font;
         this.pixel = pixel;
         this.standalone = standalone;
         this.camp = camp;
+        audio = new R5Audio(baseArt.manifest().require("audio"), mix);
         hudPanel = baseArt.cell("ui.panel", "cell_0");
         hudMeter = baseArt.cell("ui.meter", "cell_0");
         portraitFrame = baseArt.cell("ui.portrait_frame", "cell_0");
@@ -149,7 +149,6 @@ public final class PlatformerView implements Disposable {
         world = new PlatformWorld(extent[0], extent[1], collision, ladders);
         JsonValue spawns = layout.require("enemySpawns");
         enemyFeet = new float[spawns.size][];
-        enemyHealth = new int[spawns.size];
         enemyX = new float[spawns.size];
         enemyMotionTime = new float[spawns.size];
         hitX = new float[spawns.size];
@@ -183,21 +182,21 @@ public final class PlatformerView implements Disposable {
         JsonValue stats = heroData.require("stats");
         String nativeSchool = heroData.require("weapon").getString("weaponSchool");
         weaponSchool = family == 0 ? nativeSchool : FAMILIES[family];
-        encounter = ExplorationView.readCombat(baseData, enemyFeet, heroData, nativeSchool);
+        encounter = R5GameplayData.readCombat(baseData, enemyFeet, heroData, nativeSchool);
         if (!camp && enemyType != 0) {
             String asset = "enemy." + ENEMIES[enemyType];
             JsonValue definition = baseArt.manifest().require("campaign").require("enemies").require(asset);
             encounter.activateEnemies(new DungeonEncounter.Rat[] {
-                ExplorationView.readEnemy(definition, enemyFeet[0][0], enemyFeet[0][1], encounter)
+                R5GameplayData.readEnemy(definition, enemyFeet[0][0], enemyFeet[0][1], encounter)
             });
         }
         if (family != 0) {
             JsonValue profile = baseArt.manifest().require("campaign").require("sharedProfiles").require("shared." + weaponSchool);
-            ExplorationView.configureSharedWeapon(encounter, profile, stats);
+            R5GameplayData.configureSharedWeapon(encounter, profile, stats);
         }
         if (baseScene != null) baseScene.dispose();
         baseScene = new R5SceneArt(baseArt, (int) world.height, heroData.getString("id"), HERO_HEIGHT);
-        speedScale = 1 + stats.getFloat("moveSpeedPct", 0) / 100;
+        float speedScale = 1 + stats.getFloat("moveSpeedPct", 0) / 100;
         JsonValue stamina = actions.require("stamina"), rule = actions.require("dodge");
         dodge = new DodgeAction(stats.getFloat("maxStamina"), stamina.getFloat("regenPerSec"),
             stamina.getFloat("regenDelayMs") / 1000, rule.getFloat("staminaCost"), PlatformMotion.DASH_SECONDS,
@@ -208,9 +207,12 @@ public final class PlatformerView implements Disposable {
         ClassSkill[] skills = new ClassSkill[abilities.size];
         int skillIndex = 0;
         for (JsonValue skill : abilities) skills[skillIndex++] = new ClassSkill(skill);
-        baseEmber = stats.getFloat("maxEmber");
+        float baseEmber = stats.getFloat("maxEmber");
         combatInputs = new PlatformCombat(world, motion, encounter, dodge, skills, baseEmber);
-        progression = ExplorationView.readProgression(baseData.require("progression").require("levels"));
+        progression = R5GameplayData.readProgression(baseData.require("progression").require("levels"));
+        session = new PlatformSession(motion, dodge, encounter, combatInputs, progression,
+            R5GameplayData.readRewards(baseArt.manifest().require("campaign").require("enemyXp")), weaponSchool,
+            speedScale, baseEmber, camp);
         camera.reset(world, spawnX, spawnY);
         accumulator = poseTime = defeatTime = 0;
         hitstopTicks = 0;
@@ -321,19 +323,8 @@ public final class PlatformerView implements Disposable {
     }
 
     private void tick(int horizontal, int climb, boolean jumpHeld, boolean secondaryHeld, boolean guard) {
-        if (encounter.health() > 0) {
-            if (!camp && pendingSkill >= 0 && !motion.climbing()) {
-                combatInputs.skills().request(pendingSkill, Math.max(progression.current().number, testLevel), weaponSchool);
-            }
-            boolean casting = combatInputs.skills().casting() != null;
-            boolean locked = encounter.actionLocked() || casting;
-            if (casting) {
-                horizontal = climb = 0;
-                jumpPending = dropPending = false;
-            }
-            motion.step(horizontal, climb, jumpPending, jumpHeld, dropPending, dashPending && !locked,
-                speedScale * encounter.movementFactor() * (guard ? 0.36f : locked ? 0.63f : 1));
-        }
+        session.move(horizontal, climb, jumpPending, jumpHeld, dropPending, dashPending, guard, pendingSkill, testLevel);
+        boolean pauseClimbPose = climb == 0 || combatInputs.skills().casting() != null;
         jumpPending = dropPending = dashPending = false;
         pendingSkill = -1;
         camera.step(world, motion.x(), motion.y(), motion.velocityX());
@@ -364,7 +355,7 @@ public final class PlatformerView implements Disposable {
         if (!camp) updateCombat(secondaryHeld, guard);
         else primaryPending = secondaryPending = reloadPending = false;
         String next = motionPose();
-        float animationStep = motion.climbing() && climb == 0 ? 0 : STEP;
+        float animationStep = motion.climbing() && pauseClimbPose ? 0 : STEP;
         poseTime = next.equals(pose) ? poseTime + animationStep : 0;
         pose = next;
         lastFacing = motion.facing();
@@ -383,14 +374,10 @@ public final class PlatformerView implements Disposable {
 
     private void updateCombat(boolean secondaryHeld, boolean guard) {
         DungeonEncounter.Rat[] rats = encounter.rats();
-        for (int i = 0; i < rats.length; i++) {
-            enemyHealth[i] = rats[i].hp;
-            hitTime[i] += STEP;
-        }
-        int before = encounter.health();
-        combatInputs.step(motion, dodge, primaryPending && !motion.climbing(), secondaryPending && !motion.climbing(),
-            secondaryHeld, guard && !motion.climbing(), reloadPending);
+        for (int i = 0; i < rats.length; i++) hitTime[i] += STEP;
+        session.resolveCombat(primaryPending, secondaryPending, secondaryHeld, guard, reloadPending);
         primaryPending = secondaryPending = reloadPending = false;
+        int before = session.healthBeforeCombat(), after = session.healthAfterCombat();
         if (before == 0) return;
         if (encounter.enemyWarning() != null) audio.play(encounter.enemyWarning() + ".telegraph");
         if (encounter.enemyImpact() != null) audio.play(encounter.enemyImpact() + ".active");
@@ -406,16 +393,15 @@ public final class PlatformerView implements Disposable {
             guardEffect = 0;
             parried = encounter.parryHit();
             audio.play(encounter.parryHit() ? "combat.parry" : "combat.guard");
-        } else if (encounter.health() < before) audio.play(encounter.health() == 0 ? "death.commit" : "combat.hurt");
+        } else if (after < before) audio.play(after == 0 ? "death.commit" : "combat.hurt");
         for (int i = 0; i < rats.length; i++) {
             DungeonEncounter.Rat rat = rats[i];
             enemyMotionTime[i] = rat.x == enemyX[i] ? 0 : enemyMotionTime[i] + STEP;
             enemyX[i] = rat.x;
-            if (rat.hp < enemyHealth[i]) {
+            if (session.enemyTookDamage(i)) {
                 hitTime[i] = 0;
                 hitX[i] = rat.x;
                 hitY[i] = rat.y;
-                if (rat.hp == 0) awardEnemyXp(rat, i);
             }
         }
         if (encounter.hammerHit()) {
@@ -426,18 +412,6 @@ public final class PlatformerView implements Disposable {
             if ("hammer".equals(weaponSchool)) audio.play("combat.hit.hammer");
             if ("blade".equals(weaponSchool)) audio.play("combat.attack.sword");
             if ("alchemy".equals(weaponSchool)) audio.play("combat.hit.flask");
-        }
-    }
-
-    private void awardEnemyXp(DungeonEncounter.Rat enemy, int index) {
-        JsonValue rewards = baseArt.manifest().require("campaign").require("enemyXp");
-        LevelProgression.Level before = progression.current();
-        progression.awardOnce(enemy.assetId + "/" + index, rewards.getInt(enemy.assetId));
-        LevelProgression.Level after = progression.current();
-        if (before != after) {
-            encounter.applyLevelBonuses(after.hpBonus, after.attackBonus, after.defenseBonus);
-            dodge.applyLevelBonus(after.staminaBonus);
-            combatInputs.skills().capacity(baseEmber + after.emberBonus, true);
         }
     }
 

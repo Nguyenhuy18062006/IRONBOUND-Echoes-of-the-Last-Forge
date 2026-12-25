@@ -30,13 +30,15 @@ Desktop và Web biên dịch cùng `GearsmithGame`, `PlatformMotion`, `DungeonEn
 | Package | Trách nhiệm |
 | --- | --- |
 | `gearsmith.game` | `GearsmithGame` điều phối màn hình, vòng render và giao dịch lưu. `CellarRun` và `DeveloperRoom` thuộc phòng thử F2 lịch sử. |
+| `gearsmith.game.application` | `PlatformSession` điều phối input đã chuẩn hóa, vật lý, combat và thưởng EXP ở hai cảnh thử. Package này dùng Java và kiểu gameplay. |
+| `gearsmith.game.config` | `R5GameplayData` chuyển JSON canonical thành encounter, profile địch, vũ khí dùng chung và bảng thưởng cho hai luồng hiện hành. |
 | `gearsmith.game.platformer` | `PlatformWorld` lưu solid, one-way, thang và truy vấn hình học. `PlatformMotion` mô phỏng chạy, nhảy, rơi, thang và lướt ở 120 Hz. `PlatformCamera` theo nhân vật và nội suy. `PlatformCombat` nối bộ đệm input, đòn nối và truy vấn địa hình với combat dùng chung. |
 | `gearsmith.game.combat` | `DungeonEncounter` giữ HP, thời điểm gây sát thương, đạn, guard/parry, AI, phase và kết quả trúng. `EnemyAttack` mô tả vùng đòn. `DodgeAction` giữ stamina và i-frame. `ClassActions`, `ClassSkill` và `RuneCast` giữ dữ liệu và thời điểm thi triển. |
 | `gearsmith.game.scene` | `PlatformerView` nối hai cảnh mẫu, input, atlas, camera, âm thanh và HUD. `Exploration` giữ luồng chiến dịch R5, cổng và tương tác. `ExplorationView` xử lý dữ liệu, inventory, bounty, nhiệm vụ, save và trình bày chiến dịch hiện hành. `R5SceneArt`, `CombatWarnings`, `OpeningTutorial` và `BountyRun` đảm nhiệm trình bày hoặc luồng riêng. |
 | `gearsmith.game.assets` | `R5Assets` đọc nhóm ảnh UI, nền, props và art R5.1 dùng lại. `R521Assets` đọc asset ID, clip, atlas page, rect, pivot và tỉ lệ cố định từ atlas bàn giao. |
 | `gearsmith.game.progression` | `LevelProgression` sở hữu EXP và thưởng một lần. `GearLedger` quản lý trạng thái trang bị, kho, độ bền và dữ liệu forge. `ForgeService` thực thi giá, xác suất, bảo hộ và pity. |
 | `gearsmith.game.save` | DTO và kiểm tra JSON `CampaignSave`, cổng `SaveStore`, triển khai Preferences cho Web. Desktop dùng `DesktopSaveStore` ghi qua tệp tạm và thay thế nguyên tử. Phòng thử R5.2.1 không khởi tạo cổng save chiến dịch. |
-| `gearsmith.game.ui`, `gearsmith.game.audio` | Menu, chọn lớp, cinematic, HUD, journal, bản đồ, túi đồ và lò rèn. Audio nhận ID sự kiện, quản lý loop, crossfade và âm lượng. |
+| `gearsmith.game.ui`, `gearsmith.game.presentation.hud`, `gearsmith.game.audio` | Menu, chọn lớp, cinematic, journal, bản đồ, túi đồ và lò rèn. HUD R5 nhận dữ liệu hiển thị. Audio nhận ID sự kiện và hàm tra âm lượng để quản lý loop và crossfade. |
 | `gearsmith.desktop`, `gearsmith.web`, `gearsmith.server` | Tích hợp nền tảng ở ngoài gameplay. Server chỉ nhận và truy vấn bảng điểm thử nghiệm. |
 
 ## Vòng game ở hai cảnh platformer
@@ -45,11 +47,11 @@ Desktop và Web biên dịch cùng `GearsmithGame`, `PlatformMotion`, `DungeonEn
 flowchart TD
     A["Đọc input và thời gian render"] --> B["Tích lũy thời gian và giữ input một lần"]
     B --> C["Tick 1/120 giây"]
-    C --> D["Vật lý nhân vật và sweep va chạm"]
-    D --> E["Combat, đạn, AI và cập nhật trạng thái"]
-    E --> F["Sự kiện trúng, VFX, âm thanh và EXP"]
-    F --> G["Camera theo tọa độ chân"]
-    G --> H{"Còn tick trong tích lũy?"}
+    C --> D["PlatformSession.move · vật lý và va chạm"]
+    D --> G["Camera theo tọa độ chân"]
+    G --> E["PlatformSession.resolveCombat · AI, đạn và EXP"]
+    E --> F["Trình bày kết quả trúng, pose, VFX và âm thanh"]
+    F --> H{"Còn tick trong tích lũy?"}
     H -->|Có| C
     H -->|Hết| I["Nội suy và vẽ màn 960 × 540"]
 ```
@@ -58,9 +60,25 @@ flowchart TD
 
 Các cảnh thử sử dụng `camp` và `dungeon_entry` từ overlay. Hệ thống nhiệm vụ, hội thoại, tương tác và chuyển cảnh chính thức vẫn nằm trong campaign R5. `ExplorationView` của chiến dịch giữ mô hình độ sâu cũ cho tới khi từng cảnh được chuyển. Lịch sử tọa độ 640 × 360, nhịp né bằng Space và atlas legacy nằm trong Git và nguồn R4.
 
+## New Game và Continue hiện tại
+
+```mermaid
+flowchart TD
+    M["Main Menu"] -->|New Game| I["Xác nhận nếu có save · intro · chọn lớp"]
+    I --> A["Awakening"]
+    A --> N["Khởi tạo Trại R5 · ghi cờ mở đầu · lưu"]
+    M -->|Continue| V["SaveStore · đọc và kiểm tra CampaignSave"]
+    V --> R["Dựng đúng lớp · phục hồi checkpoint và trạng thái"]
+    N --> C["Campaign dùng ExplorationView"]
+    R -->|Còn sống| C
+    R -->|Đã gục| D["Màn hình hồi sinh"]
+    R -->|Đã chọn kết thúc| E["Epilogue"]
+    M -->|Developer Mode| P["Lựa chọn lớp · hai cảnh platformer · phiên riêng"]
+```
+
 ## Kết quả rà soát
 
-- Gradle không có vòng phụ thuộc giữa các module. Quét import giữa các package Java phát hiện một thành phần liên thông mạnh gồm `scene`, `ui` và `audio`. `scene` gọi HUD và audio, `ui` đọc `ExplorationView` để lấy thao tác túi đồ, rèn và journal, còn `R5Audio` đọc `GameSettings` từ `ui`. Đây là vòng phụ thuộc package, không phải vòng khởi tạo JVM đã quan sát.
+- Gradle có đồ thị phụ thuộc một chiều giữa các module. Ở mốc kiểm toán, `scene`, `ui` và `audio` tạo thành một vòng import Java. Hiện HUD nhận trạng thái kỹ năng qua tham số và audio nhận `Mix` từ bootstrap. `scene` không còn import `ui`, `audio` không còn import `ui`. Túi đồ, lò rèn và journal vẫn gọi `ExplorationView`.
 - `ExplorationView` khoảng 1.608 dòng, `DungeonEncounter` 914, `GearsmithGame` khoảng 900 và `PlatformerView` gần 800 khi rà soát. Điểm gây khó kiểm thử là phương thức render đồng thời xử lý nhiều giao dịch, input, đồng hồ, UI và audio. Số dòng giúp xác định nơi đọc kỹ.
 - `Exploration` và `PlatformCombat` hiện sở hữu hai đường ghép vật lý với cùng combat. `ExplorationView` và `PlatformerView` cũng dùng hai vòng tích lũy và xử lý hiệu ứng khác nhau. Hình học bộ đệm, `DungeonEncounter`, `ClassActions`, `GearLedger`, `ForgeService` và `LevelProgression` là các phần có thể tái sử dụng.
 - AI và projectile hiện nằm cùng `DungeonEncounter`. Hệ thống hoạt ảnh chưa sở hữu luật damage, nhưng timing gốc combat vẫn được đọc một phần từ cấu hình clip. Loại bỏ liên kết bằng dữ liệu timing canonical chỉ sau khi có ca đối chiếu startup, active và recovery.
@@ -70,7 +88,7 @@ Các cảnh thử sử dụng `camp` và `dungeon_entry` từ overlay. Hệ th�
 ## Ranh giới đích sau khi nghiệm thu slice
 
 1. Giữ bốn Gradle module hiện có. Trong `:core`, dùng một bộ mô phỏng 120 Hz nhận input đã chuẩn hóa. Renderer, audio và UI đọc snapshot cùng sự kiện combat. Không di chuyển hàng loạt package vì mục đích hình thức.
-2. Khi chuyển camp sang campaign, trích một DTO về trạng thái phòng, các cổng `SaveStore` và giao dịch quest/interaction dùng chung. UI chỉ nhận dữ liệu mình hiển thị hoặc gọi lệnh gameplay rõ tên. Chuyển `GameSettings` sau một cổng âm lượng nhỏ nếu cần phá vòng `scene → audio → ui`.
+2. Khi chuyển Trại sang mô phỏng platformer của chiến dịch, trích trạng thái phòng và dùng chung cổng `SaveStore`, giao dịch nhiệm vụ và tương tác. UI nhận trạng thái hiển thị và gọi lệnh gameplay rõ tên.
 3. Đưa từng scene qua kiểm tra va chạm, highlight vùng đòn, gắn ID canonical, lưu checkpoint và xác nhận Web/Desktop. Sau khi campaign không còn caller thì cô lập renderer độ sâu và công cụ R4 thành luồng lưu trữ lịch sử.
 4. Chỉ cân nhắc tách `:simulation` thuần Java khỏi `:core` khi parser, snapshot và các phụ thuộc libGDX đã tách ổn định. `:backend` và SQL giữ vai trò riêng theo lộ trình online.
 

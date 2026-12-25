@@ -4,21 +4,21 @@ import com.badlogic.gdx.Application;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Graphics;
 import com.badlogic.gdx.Preferences;
+import gearsmith.game.audio.R5Audio.Bus;
 
 public final class GameSettings {
-    public enum Volume { MASTER, MUSIC, EFFECTS, AMBIENCE }
 
     private static final int[] WIDTHS = {960, 1280, 1920};
     private static final int[] HEIGHTS = {540, 720, 1080};
     private static final String[] KEYS = {"master", "music", "effects", "ambience"};
     private final Preferences preferences = Gdx.app.getPreferences("ironbound-r5-settings");
-    private final int[] levels = new int[Volume.values().length];
+    private final int[] levels = new int[Bus.values().length];
     private int resolution;
     private boolean fullscreen;
     private boolean subtitles;
 
     public GameSettings() {
-        for (Volume bus : Volume.values()) {
+        for (Bus bus : Bus.values()) {
             int index = bus.ordinal();
             levels[index] = Math.max(0, Math.min(10, preferences.getInteger(KEYS[index], 10)));
         }
@@ -37,16 +37,16 @@ public final class GameSettings {
         return desktop() ? Gdx.graphics.getWidth() + " x " + Gdx.graphics.getHeight() : "Theo cửa sổ trình duyệt";
     }
 
-    public int percent(Volume bus) { return 10 * levels[bus.ordinal()]; }
+    public int percent(Bus bus) { return 10 * levels[bus.ordinal()]; }
 
     public boolean subtitles() { return subtitles; }
 
-    public float gain(Volume bus) {
-        float master = levels[Volume.MASTER.ordinal()] / 10f;
-        return bus == Volume.MASTER ? master : master * levels[bus.ordinal()] / 10f;
+    public float gain(Bus bus) {
+        float master = levels[Bus.MASTER.ordinal()] / 10f;
+        return bus == Bus.MASTER ? master : master * levels[bus.ordinal()] / 10f;
     }
 
-    public void adjust(Volume bus, int direction) {
+    public void adjust(Bus bus, int direction) {
         int index = bus.ordinal();
         levels[index] = Math.max(0, Math.min(10, levels[index] + direction));
         preferences.putInteger(KEYS[index], levels[index]).flush();

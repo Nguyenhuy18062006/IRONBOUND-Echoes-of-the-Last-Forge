@@ -11,6 +11,7 @@ import com.badlogic.gdx.utils.JsonValue;
 import com.badlogic.gdx.utils.JsonWriter;
 import gearsmith.desktop.DesktopSaveStore;
 import gearsmith.game.GearsmithGame;
+import gearsmith.game.audio.R5Audio.Bus;
 import gearsmith.game.assets.R5Assets;
 import gearsmith.game.progression.GearLedger;
 import gearsmith.game.save.CampaignSave;
@@ -106,16 +107,16 @@ public final class R5UiSmoke extends ApplicationAdapter {
             case 4: key = Input.Keys.ENTER; break;
             case 5: screen("SETTINGS"); key = Input.Keys.LEFT; break;
             case 6:
-                require(new GameSettings().percent(GameSettings.Volume.MASTER) == 90, "master volume persists");
+                require(new GameSettings().percent(Bus.MASTER) == 90, "master volume persists");
                 capture("settings");
                 key = Input.Keys.DOWN;
                 break;
             case 7: key = Input.Keys.LEFT; break;
             case 8:
                 GameSettings fresh = new GameSettings();
-                require(fresh.percent(GameSettings.Volume.MUSIC) == 90, "music volume persists");
-                require(Math.abs(fresh.gain(GameSettings.Volume.MUSIC) - 0.81f) < 0.0001f, "master and music gains combine");
-                require(fresh.percent(GameSettings.Volume.AMBIENCE) == 100, "ambience is independent of music");
+                require(fresh.percent(Bus.MUSIC) == 90, "music volume persists");
+                require(Math.abs(fresh.gain(Bus.MUSIC) - 0.81f) < 0.0001f, "master and music gains combine");
+                require(fresh.percent(Bus.AMBIENCE) == 100, "ambience is independent of music");
                 key = Input.Keys.ESCAPE;
                 break;
             case 9: screen("MENU"); key = Input.Keys.ENTER; break;

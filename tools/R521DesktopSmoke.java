@@ -103,6 +103,7 @@ public final class R521DesktopSmoke extends ApplicationAdapter {
         if (phase == 13) {
             if (phaseFrame < 10) held = Input.Keys.W;
             else held = Input.Keys.SPACE;
+            if (phaseFrame < hero) pressed = Input.Keys.F5;
             if (phaseFrame == 10) pressed = Input.Keys.SPACE;
         }
         if (phase == 14) held = Input.Keys.D;
@@ -110,7 +111,7 @@ public final class R521DesktopSmoke extends ApplicationAdapter {
             int[] remap = {Input.Keys.TAB, Input.Keys.ENTER, Input.Keys.D, Input.Keys.G, Input.Keys.BACKSPACE, Input.Keys.ESCAPE};
             pressed = remap[phaseFrame];
         }
-        if (phase == 1 && phaseFrame < hero) pressed = Input.Keys.F5;
+        if (phase == 1 && !directPreview && phaseFrame < hero) pressed = Input.Keys.F5;
         if (phase == 2 && phaseFrame < weapon) pressed = Input.Keys.F6;
         if (phase == 3) {
             if (phaseFrame == 0) pressed = Input.Keys.SPACE;
@@ -159,7 +160,7 @@ public final class R521DesktopSmoke extends ApplicationAdapter {
         PlatformMotion motion = (PlatformMotion) get(view, "motion");
         DungeonEncounter encounter = (DungeonEncounter) get(view, "encounter");
         if (phase == 13) {
-            if (phaseFrame == 0) capture("camp");
+            if (phaseFrame == hero) capture("camp");
             if (phaseFrame == 9) require(motion.y() == 610, "W không đổi chiều sâu ở Trại");
             if (phaseFrame == 24) {
                 require(motion.y() < 565, "Space nhảy bằng tọa độ thật ở Trại");

@@ -1,4 +1,4 @@
-package gearsmith.game.ui;
+package gearsmith.game.presentation.hud;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
@@ -7,7 +7,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.Align;
 import gearsmith.game.assets.R5Assets;
 import gearsmith.game.progression.LevelProgression;
-import gearsmith.game.scene.Exploration;
+import gearsmith.game.combat.ClassActions;
 import gearsmith.game.combat.ClassSkill;
 
 public final class R5Hud {
@@ -68,21 +68,22 @@ public final class R5Hud {
         }
     }
 
-    public void skills(SpriteBatch batch, BitmapFont font, int width, int height, Exploration state, String rune, float runeCooldown) {
+    public void skills(SpriteBatch batch, BitmapFont font, int width, int height, ClassActions state, int level,
+                       String rune, float runeCooldown) {
         font.getData().setScale(0.60f);
-        bar(batch, font, "Ember " + (int) state.ember() + "/" + (int) state.emberMax(),
-            state.ember() / Math.max(1, state.emberMax()), height - 64, Color.TEAL);
-        ClassSkill[] skills = state.skills();
+        bar(batch, font, "Ember " + (int) state.ember() + "/" + (int) state.maximum(),
+            state.ember() / Math.max(1, state.maximum()), height - 64, Color.TEAL);
+        ClassSkill[] skills = state.definitions();
         for (int i = 0; i < skills.length; i++) {
             float x = width / 2f - 44 + 44 * i;
             ClassSkill skill = skills[i];
-            boolean unlocked = state.progression.current().number >= skill.unlockLevel;
+            boolean unlocked = level >= skill.unlockLevel;
             assets.cell("ui.slots", "normal").fit(batch, x, 39, 41, 35, true);
             if (!unlocked) batch.setColor(0.44f, 0.44f, 0.44f, 1);
             assets.cell("ui.class_skills", skill.id).fit(batch, x + 8, 44, 25, 23, true);
             batch.setColor(Color.WHITE);
             font.setColor(GOLD);
-            float cooldown = state.skillCooldown(i);
+            float cooldown = state.cooldown(i);
             String label = !unlocked ? "Lv " + skill.unlockLevel : cooldown > 0 ? (int) Math.ceil(cooldown) + "s" : Integer.toString(i + 1);
             font.draw(batch, label, x, 46, 41, Align.center, false);
         }
