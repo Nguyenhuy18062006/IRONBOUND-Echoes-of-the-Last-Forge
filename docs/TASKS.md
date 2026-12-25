@@ -39,3 +39,10 @@ Công nghệ backend và deployment theo [ROADMAP.md](ROADMAP.md).
 - [x] Đi qua tuyến Chương I–V bằng smoke Desktop với HP địch và XP có kiểm soát. Kiểm tra nhánh phụ, hậu truyện Tái sinh, credits và Continue.
 - [ ] Kiểm thử đầy đủ thiết lập, cinematic, chọn lớp và tutorial theo [tiến độ R5](../PROGRESS_R5.md).
 - [ ] Hoàn thiện chuỗi nhiệm vụ, combat, RPG và đóng gói Windows theo [tiến độ R5](../PROGRESS_R5.md).
+
+## Platformer R5.2.1
+
+- [x] Sao lưu bản lưu, bản Windows và các sửa đổi cục bộ. Kiểm tra hai gói tài nguyên và đối chiếu hợp đồng.
+- [ ] Nghiệm thu di chuyển, animation, combat và AI cả bốn lớp ở phòng thử lối vào Hầm.
+- [ ] Chuyển 19 cảnh sau khi phòng thử đạt yêu cầu, tiếp theo kiểm thử chiến dịch và bản Windows.
+- Xem [tiến độ](../PROGRESS_R521.md) và [kết quả kiểm thử](../QA_R521.md).
