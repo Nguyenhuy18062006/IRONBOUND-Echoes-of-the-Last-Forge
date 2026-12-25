@@ -17,10 +17,10 @@ import java.util.UUID;
 
 /** Playback input thật qua adapter LWJGL3, với save và thiết lập riêng. */
 public final class R521DesktopSmoke extends ApplicationAdapter {
-    private final GearsmithGame game = new GearsmithGame(true, null);
+    private final GearsmithGame game;
     private final int hero, weapon;
     private final String output;
-    private final boolean record, enemyPreview;
+    private final boolean record, enemyPreview, directPreview, menuPreview, campTour;
     private Process encoder;
     private java.io.OutputStream video;
     private byte[] pixels;
@@ -36,8 +36,12 @@ public final class R521DesktopSmoke extends ApplicationAdapter {
         this.hero = hero;
         this.weapon = weapon;
         this.output = output;
-        record = "--record".equals(mode);
+        record = "--record".equals(mode) || "--direct-record".equals(mode);
         enemyPreview = "--enemies".equals(mode);
+        campTour = "--camp-tour".equals(mode);
+        directPreview = "--direct".equals(mode) || "--direct-record".equals(mode) || campTour;
+        menuPreview = "--menu".equals(mode);
+        game = directPreview ? GearsmithGame.platformerPreview() : new GearsmithGame(true, null);
     }
 
     public static void main(String[] args) {
@@ -54,7 +58,15 @@ public final class R521DesktopSmoke extends ApplicationAdapter {
 
     @Override
     public void create() {
+        Gdx.app.setLogLevel(com.badlogic.gdx.Application.LOG_DEBUG);
         game.create();
+        if (directPreview) {
+            require("PLATFORMER_ROOM".equals(get(game, "screen").toString()), "Preview mở thẳng phòng thử");
+            require(get(game, "saves") == null, "Preview tách khỏi save chiến dịch");
+            require((boolean) get(get(game, "platformerRoom"), "camp"), "EXE mở ngay Trại Tro Tàn nhìn ngang");
+            phase = campTour ? 14 : 13;
+        }
+        if (menuPreview) phase = 12;
         Input original = Gdx.input;
         Gdx.input = (Input) Proxy.newProxyInstance(Input.class.getClassLoader(), new Class<?>[] {Input.class},
             (proxy, method, args) -> {
@@ -84,6 +96,16 @@ public final class R521DesktopSmoke extends ApplicationAdapter {
         require(frame++ < 1500, "Hết thời gian tại bước " + phase);
         pressed = held = secondHeld = -1;
         if (phase == 0) pressed = Input.Keys.F3;
+        if (phase == 12 && phaseFrame == 1) pressed = Input.Keys.F2;
+        if (phase == 12 && (phaseFrame == 2 || phaseFrame == 4)) pressed = Input.Keys.ENTER;
+        if (phase == 12 && phaseFrame == 3) pressed = Input.Keys.RIGHT;
+        if (phase == 12 && phaseFrame == 6) pressed = Input.Keys.F3;
+        if (phase == 13) {
+            if (phaseFrame < 10) held = Input.Keys.W;
+            else held = Input.Keys.SPACE;
+            if (phaseFrame == 10) pressed = Input.Keys.SPACE;
+        }
+        if (phase == 14) held = Input.Keys.D;
         if (phase == 11) {
             int[] remap = {Input.Keys.TAB, Input.Keys.ENTER, Input.Keys.D, Input.Keys.G, Input.Keys.BACKSPACE, Input.Keys.ESCAPE};
             pressed = remap[phaseFrame];
@@ -106,11 +128,62 @@ public final class R521DesktopSmoke extends ApplicationAdapter {
         if (phase == 9 && phaseFrame % 24 == 0) pressed = Input.Keys.F;
         if (phase == 10) pressed = Input.Keys.ESCAPE;
         game.render();
+        if (phase == 12) {
+            if (phaseFrame == 0) capture("main-menu");
+            if (phaseFrame == 1) {
+                require("MENU".equals(get(game, "screen").toString()) && get(game, "developerRoom") == null,
+                    "F2 không mở phòng legacy trong bản R5.2.1");
+            }
+            if (phaseFrame == 3) {
+                require("CLASS_SELECTION".equals(get(game, "screen").toString()), "Chơi thử mở màn chọn lớp R5");
+                capture("class-selection");
+            }
+            if (phaseFrame == 4) {
+                require("PLATFORMER_ROOM".equals(get(game, "screen").toString()), "Chọn lớp mở cảnh platformer");
+                require((int) get(get(game, "platformerRoom"), "hero") == 1, "Lớp được chọn đi vào phòng thử");
+                require((boolean) get(get(game, "platformerRoom"), "camp"), "Chọn lớp mở Trại Tro Tàn nhìn ngang");
+                require(get(game, "exploration") == null && get(game, "saves") == null, "Không khởi tạo cảnh legacy");
+            }
+            if (phaseFrame == 5) capture("camp");
+            if (phaseFrame == 6) {
+                require(!(boolean) get(get(game, "platformerRoom"), "camp"), "F3 chuyển từ trại tới Hầm");
+                capture("layered-map");
+                phase = 2;
+                phaseFrame = -1;
+            }
+            phaseFrame++;
+            return;
+        }
         Object view = get(game, "platformerRoom");
         require(view != null, "F3 phải mở phòng thử");
         PlatformMotion motion = (PlatformMotion) get(view, "motion");
         DungeonEncounter encounter = (DungeonEncounter) get(view, "encounter");
-        if (record && phase >= 3 && phase <= 9) writeVideoFrame();
+        if (phase == 13) {
+            if (phaseFrame == 0) capture("camp");
+            if (phaseFrame == 9) require(motion.y() == 610, "W không đổi chiều sâu ở Trại");
+            if (phaseFrame == 24) {
+                require(motion.y() < 565, "Space nhảy bằng tọa độ thật ở Trại");
+                capture("camp-jump");
+                phase = 0;
+                phaseFrame = -1;
+            }
+            phaseFrame++;
+            return;
+        }
+        if (phase == 14) {
+            if (motion.x() >= 940 && !primaryHit) {
+                capture("camp-market");
+                primaryHit = true;
+            }
+            if (motion.x() >= 1640) {
+                capture("camp-gate");
+                require(motion.y() == 610 && encounter.rats().length == 0, "Đường ngang chính và vùng an toàn ở Trại");
+                System.out.println("PASS khảo sát Trại Tro Tàn, camera theo trục ngang tới cổng.");
+                Gdx.app.exit();
+            }
+            return;
+        }
+        if (record && (phase == 13 || phase >= 3 && phase <= 9)) writeVideoFrame();
         switch (phase) {
             case 0:
                 require("PLATFORMER_ROOM".equals(get(game, "screen").toString()), "Màn phòng thử");
@@ -193,7 +266,7 @@ public final class R521DesktopSmoke extends ApplicationAdapter {
                 } else require(encounter.health() > 0 && phaseFrame < 280, "Đòn phải gây sát thương ở cùng tầng");
                 break;
             case 10:
-                require("MENU".equals(get(game, "screen").toString()), "Esc trở lại menu");
+                if (!directPreview) require("MENU".equals(get(game, "screen").toString()), "Esc trở lại menu");
                 require(primaryHit && attacks > 0, "Đòn đánh qua input Gameplay");
                 System.out.printf("PASS lớp=%d vũ khí=%d đỉnhY=%.2f dash=%.2f địchHP=%d/%d%n",
                     hero, weapon, lowest, dashDistance, encounter.rats()[0].hp, encounter.rats()[0].maxHealth);

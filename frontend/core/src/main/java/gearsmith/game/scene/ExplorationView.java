@@ -248,7 +248,7 @@ public final class ExplorationView {
         return enemy;
     }
 
-    private static LevelProgression readProgression(JsonValue levels) {
+    static LevelProgression readProgression(JsonValue levels) {
         LevelProgression.Level[] table = new LevelProgression.Level[levels.size];
         int index = 0;
         for (JsonValue level : levels) {

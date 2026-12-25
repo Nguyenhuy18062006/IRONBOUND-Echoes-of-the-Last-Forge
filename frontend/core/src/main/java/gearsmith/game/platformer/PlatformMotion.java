@@ -7,7 +7,7 @@ public final class PlatformMotion {
     public static final float STEP = 1f / 120f;
     public static final float DASH_SECONDS = 0.20f;
     public static final float RADIUS = 17f;
-    public static final float BODY_HEIGHT = 72f;
+    public static final float BODY_HEIGHT = 96f;
     private static final float RUN_SPEED = 250f;
     private static final float GRAVITY = 1450f;
     private static final float JUMP_SPEED = 620f;

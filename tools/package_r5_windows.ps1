@@ -1,13 +1,12 @@
 ﻿param(
-    [string] $Destination = 'build/r5-windows'
+    [string] $Destination = 'build/windows-release',
+    [string] $RuntimeImage
 )
 
 $ErrorActionPreference = 'Stop'
 $project = Split-Path -Parent $PSScriptRoot
 $jpackage = (Get-Command jpackage.exe -ErrorAction Stop).Source
-$handoff = Join-Path $project 'frontend/art-source/release-r5/IRONBOUND_R5_1_0_HANDOFF'
-$manifest = Get-Content -Raw -Encoding UTF8 (Join-Path $handoff 'R5_Art_Manifest.json') | ConvertFrom-Json
-$icon = Join-Path $handoff $manifest.appIdentity.icoPath
+$icon = Join-Path $project 'frontend/lwjgl3/src/main/resources/icons/IRONBOUND.ico'
 if (-not (Test-Path -LiteralPath $icon -PathType Leaf)) {
     throw "Thiếu biểu tượng ICO trong bộ bàn giao R5: $icon"
 }
@@ -15,18 +14,21 @@ if (-not (Test-Path -LiteralPath $icon -PathType Leaf)) {
 Push-Location $project
 try {
     $destinationPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
-    $existingImage = Join-Path $destinationPath 'IRONBOUND'
+    $name = 'IRONBOUND-R521'
+    $existingImage = Join-Path $destinationPath $name
     if (Test-Path -LiteralPath $existingImage) {
         throw "Đã có bản IRONBOUND tại $existingImage. Chọn -Destination khác để giữ bản hiện tại."
     }
-    & .\gradlew.bat --offline :lwjgl3:stageWindowsPlayer
-    if ($LASTEXITCODE -ne 0) { throw 'Gradle không tạo được bộ thư viện người chơi.' }
-    $inputPath = (Resolve-Path 'frontend/lwjgl3/build/windows-player/input').Path
-    & $jpackage --type app-image --input $inputPath --dest $destinationPath --name IRONBOUND `
-        --app-version 5.1.0 --main-jar ironbound-player.jar --main-class gearsmith.desktop.PlayerLauncher `
-        --java-options '--enable-native-access=ALL-UNNAMED' --icon $icon
+    & .\gradlew.bat --offline :lwjgl3:stagePlatformerPreview
+    if ($LASTEXITCODE -ne 0) { throw 'Gradle không tạo được bộ thư viện platformer.' }
+    $inputPath = (Resolve-Path 'frontend/lwjgl3/build/windows-platformer/input').Path
+    $runtime = @()
+    if ($RuntimeImage) { $runtime = @('--runtime-image', (Resolve-Path -LiteralPath $RuntimeImage).Path) }
+    & $jpackage --type app-image --input $inputPath --dest $destinationPath --name $name `
+        --app-version 5.2.1 --main-jar ironbound-r521-preview.jar --main-class gearsmith.desktop.DesktopLauncher `
+        --arguments '--platformer-preview' --java-options '--enable-native-access=ALL-UNNAMED' --icon $icon @runtime
     if ($LASTEXITCODE -ne 0) { throw 'jpackage không tạo được ứng dụng Windows.' }
-    Get-Item -LiteralPath (Join-Path $destinationPath 'IRONBOUND/IRONBOUND.exe')
+    Get-Item -LiteralPath (Join-Path $existingImage "$name.exe")
 } finally {
     Pop-Location
 }

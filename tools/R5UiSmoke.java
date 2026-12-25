@@ -72,6 +72,7 @@ public final class R5UiSmoke extends ApplicationAdapter {
 
     @Override
     public void create() {
+        if (Boolean.getBoolean("ironbound.textureAudit")) Gdx.app.setLogLevel(com.badlogic.gdx.Application.LOG_DEBUG);
         game.create();
         Input input = Gdx.input;
         Gdx.input = (Input) Proxy.newProxyInstance(Input.class.getClassLoader(), new Class<?>[] {Input.class},

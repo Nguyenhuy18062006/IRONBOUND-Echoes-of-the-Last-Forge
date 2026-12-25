@@ -17,8 +17,6 @@ public final class R521Assets implements Disposable {
     private final Map<String, Texture> textures = new HashMap<>();
     private final Map<String, Frame[]> frames = new HashMap<>();
 
-    public float heroHeight() { return manifest.getFloat("heroHeight"); }
-
     public Texture background(String id) { return texture(definitions.require(id).getString("path")); }
 
     public JsonValue sharedBinding(String hero, String family, String action) {
@@ -64,7 +62,9 @@ public final class R521Assets implements Disposable {
     private Texture texture(String path) {
         Texture result = textures.get(path);
         if (result == null) {
-            result = new Texture(root.child(path));
+            FileHandle file = root.child(path);
+            result = new Texture(file);
+            Gdx.app.debug("IRONBOUND texture", file.path());
             result.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
             textures.put(path, result);
         }
@@ -116,6 +116,14 @@ public final class R521Assets implements Disposable {
             int sourceHeight = Math.min(bottom - top, Math.max(1, Math.round(segmentHeight * visibleWidth / ladderWidth)));
             batch.draw(texture, centerX - ladderWidth / 2, upperY - segmentHeight, ladderWidth, segmentHeight,
                 x + left, y + top, visibleWidth, sourceHeight, false, false);
+        }
+
+        public void supportAt(SpriteBatch batch, float centerX, float baseY, float visualHeight) {
+            int visibleWidth = right - left;
+            int visibleHeight = bottom - top;
+            float drawWidth = visibleWidth * visualHeight / visibleHeight;
+            batch.draw(texture, centerX - drawWidth / 2, baseY, drawWidth, visualHeight,
+                x + left, y + top, visibleWidth, visibleHeight, false, false);
         }
     }
 }

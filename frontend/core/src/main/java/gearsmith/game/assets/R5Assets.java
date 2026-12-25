@@ -57,7 +57,9 @@ public final class R5Assets implements Disposable {
     private Texture texture(String path) {
         Texture texture = textures.get(path);
         if (texture == null) {
-            texture = new Texture(root.child(path));
+            FileHandle file = root.child(path);
+            texture = new Texture(file);
+            Gdx.app.debug("IRONBOUND texture", file.path());
             texture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
             textures.put(path, texture);
         }

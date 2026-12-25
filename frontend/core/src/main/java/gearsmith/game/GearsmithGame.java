@@ -44,19 +44,16 @@ public final class GearsmithGame extends ApplicationAdapter {
         ENDINGS, EPILOGUE, CREDITS, JOURNAL, CAMPAIGN, DEVELOPER_ROOM, PLATFORMER_ROOM }
 
     private static final int WIDTH = 960, HEIGHT = 540;
-    private static final Color INK = Color.valueOf("100e0de8");
     private static final Color COPPER = Color.valueOf("d7a562");
     private static final Color IVORY = Color.valueOf("f6e8ca");
-    private static final Color DISABLED = Color.valueOf("98928a");
-    private static final Color SELECTED = Color.valueOf("3d2917");
-    private static final String[] MAIN_OPTIONS = {"New Game", "Continue", "Settings", "Exit"};
     private static final String[] R5_OPTIONS = {"Chơi mới", "Tiếp tục", "Cài đặt", "Thoát"};
+    private static final String[] DEVELOPER_OPTIONS = {"Chơi thử R5.2.1", "Tiếp tục", "Cài đặt", "Thoát"};
     private static final String[] PAUSE_OPTIONS = {"Chơi tiếp", "Cài đặt", "Về menu", "Thoát"};
     private static final String[] VOLUME_LABELS = {"Âm lượng tổng", "Nhạc", "Hiệu ứng", "Âm nền"};
     private static final GameSettings.Volume[] VOLUME_BUSES = GameSettings.Volume.values();
-    private static final int OPTION_X = 72, OPTION_WIDTH = 314, ROW_HEIGHT = 42, ROW_STEP = 53, FIRST_ROW = 272;
 
     private final boolean developerMode;
+    private final boolean platformerPreview;
     private final RunListener listener;
     private final SaveStore platformSaveStore;
     private final FitViewport viewport = new FitViewport(WIDTH, HEIGHT);
@@ -64,7 +61,7 @@ public final class GearsmithGame extends ApplicationAdapter {
     private final Rectangle dialogButton = new Rectangle();
     private SpriteBatch batch;
     private BitmapFont font;
-    private Texture backdrop, pixel;
+    private Texture pixel;
     private R5Assets assets;
     private R5MenuArt menuArt;
     private GameSettings settings;
@@ -81,7 +78,6 @@ public final class GearsmithGame extends ApplicationAdapter {
     private Screen dialogReturn = Screen.MENU;
     private int selection;
     private int hovered = -1, pressed = -1;
-    private boolean audioEnabled = true;
     private String notice = "";
     private String saveNotice = "";
     private String introFlag;
@@ -105,9 +101,18 @@ public final class GearsmithGame extends ApplicationAdapter {
     }
 
     public GearsmithGame(boolean developerMode, RunListener listener, SaveStore saveStore) {
+        this(developerMode, listener, saveStore, false);
+    }
+
+    private GearsmithGame(boolean developerMode, RunListener listener, SaveStore saveStore, boolean platformerPreview) {
         this.developerMode = developerMode;
         this.listener = listener;
         this.platformSaveStore = saveStore;
+        this.platformerPreview = platformerPreview;
+    }
+
+    public static GearsmithGame platformerPreview() {
+        return new GearsmithGame(true, null, null, true);
     }
 
     @Override
@@ -115,21 +120,22 @@ public final class GearsmithGame extends ApplicationAdapter {
         batch = new SpriteBatch();
         font = new BitmapFont(Gdx.files.internal("exploration/vietnamese.fnt"));
         font.getRegion().getTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
-        if (developerMode) backdrop = new Texture(Gdx.files.internal("exploration/main-menu.png"));
-        else {
+        if (!platformerPreview) {
             assets = new R5Assets();
             menuArt = new R5MenuArt(assets, WIDTH, HEIGHT);
             settings = new GameSettings();
             audio = new R5Audio(assets.manifest().require("audio"), settings);
-            saves = platformSaveStore == null ? new PreferenceSaveStore() : platformSaveStore;
-            readSave();
+            if (!developerMode) {
+                saves = platformSaveStore == null ? new PreferenceSaveStore() : platformSaveStore;
+                readSave();
+            }
         }
         Pixmap dot = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
         dot.setColor(Color.WHITE);
         dot.fill();
         pixel = new Texture(dot);
         dot.dispose();
-        if (assets != null) cinematic = new CinematicView(assets, pixel, menuArt, settings, WIDTH, HEIGHT);
+        if (!developerMode) cinematic = new CinematicView(assets, pixel, menuArt, settings, WIDTH, HEIGHT);
         Gdx.input.setCatchKey(Input.Keys.SPACE, true);
         Gdx.input.setCatchKey(Input.Keys.UP, true);
         Gdx.input.setCatchKey(Input.Keys.DOWN, true);
@@ -139,6 +145,7 @@ public final class GearsmithGame extends ApplicationAdapter {
         Gdx.input.setCatchKey(Input.Keys.LEFT, true);
         Gdx.input.setCatchKey(Input.Keys.RIGHT, true);
         if (settings != null) settings.restoreDisplay();
+        if (platformerPreview) openPlatformerRoom(true);
     }
 
     @Override
@@ -198,6 +205,14 @@ public final class GearsmithGame extends ApplicationAdapter {
                 renderOpening(0);
                 return;
             }
+            if (screen == Screen.CLASS_SELECTION) {
+                drawOpening();
+                return;
+            }
+            if (screen == Screen.PLATFORMER_ROOM) {
+                drawPlatformer(dt);
+                return;
+            }
         }
         if (screen == Screen.CAMPAIGN) {
             if (!escapeCampaign) {
@@ -228,8 +243,14 @@ public final class GearsmithGame extends ApplicationAdapter {
             } else show(Screen.PAUSE);
         } else if (screen == Screen.PLATFORMER_ROOM) {
             if (platformerRoom.controlsOpen() || !Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
-                ScreenUtils.clear(0.04f, 0.03f, 0.03f, 1);
-                platformerRoom.render(batch, dt);
+                if (!platformerRoom.controlsOpen() && Gdx.input.isKeyJustPressed(Input.Keys.F3)) {
+                    openPlatformerRoom(!platformerRoom.isCamp());
+                }
+                drawPlatformer(dt);
+                return;
+            }
+            if (platformerPreview) {
+                Gdx.app.exit();
                 return;
             }
             openMenu();
@@ -247,6 +268,11 @@ public final class GearsmithGame extends ApplicationAdapter {
         show(Screen.MENU);
     }
 
+    private void drawPlatformer(float dt) {
+        ScreenUtils.clear(0.04f, 0.03f, 0.03f, 1);
+        platformerRoom.render(batch, dt);
+    }
+
     private void show(Screen next) {
         screen = next;
         selection = 0;
@@ -255,16 +281,23 @@ public final class GearsmithGame extends ApplicationAdapter {
         notice = "";
     }
 
+    private void openPlatformerRoom(boolean camp) {
+        if (platformerRoom == null || platformerRoom.isCamp() != camp) {
+            String hero = platformerRoom == null ? "hero.smith" : platformerRoom.heroId();
+            if (platformerRoom != null) platformerRoom.dispose();
+            platformerRoom = new PlatformerView(font, pixel, platformerPreview, camp);
+            platformerRoom.selectHero(hero);
+            platformerRoom.resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        } else platformerRoom.reset();
+        show(Screen.PLATFORMER_ROOM);
+    }
+
     private void updateMenu() {
         if (screen == Screen.MENU && developerMode && Gdx.input.isKeyJustPressed(Input.Keys.F3)) {
-            if (platformerRoom == null) {
-                platformerRoom = new PlatformerView(font, pixel);
-                platformerRoom.resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-            } else platformerRoom.reset();
-            screen = Screen.PLATFORMER_ROOM;
+            openPlatformerRoom(false);
             return;
         }
-        if (screen == Screen.MENU && developerMode && Gdx.input.isKeyJustPressed(Input.Keys.F2)) {
+        if (screen == Screen.MENU && developerMode && listener != null && Gdx.input.isKeyJustPressed(Input.Keys.F2)) {
             if (developerRoom == null) {
                 developerRoom = new DeveloperRoom(listener);
                 developerRoom.create();
@@ -314,7 +347,7 @@ public final class GearsmithGame extends ApplicationAdapter {
     }
 
     private int optionCount() {
-        if (screen == Screen.SETTINGS) return developerMode ? 2 : 8;
+        if (screen == Screen.SETTINGS) return 8;
         if (screen == Screen.CONFIRM_EXIT || screen == Screen.CONFIRM_NEW) return 2;
         if (screen == Screen.DEATH) return 3;
         if (screen == Screen.ROUTES || screen == Screen.ENDINGS || screen == Screen.BOUNTIES || screen == Screen.BOUNTY_VARIANTS) {
@@ -322,20 +355,16 @@ public final class GearsmithGame extends ApplicationAdapter {
         }
         if (screen == Screen.COMPANION) return companion.require("choices").size + 2;
         if (screen == Screen.CREDITS || screen == Screen.BOUNTY_RESULT || screen == Screen.COMPANION_RESULT) return 1;
-        return MAIN_OPTIONS.length;
+        return R5_OPTIONS.length;
     }
 
     private boolean containsOption(int index) {
-        if (menuArt != null) {
-            Rectangle button = screen == Screen.MENU ? menuArt.button(index) : menuArt.dialogButton(index, dialogButton);
-            return button.contains(pointer);
-        }
-        int y = FIRST_ROW - index * ROW_STEP;
-        return pointer.x >= OPTION_X && pointer.x <= OPTION_X + OPTION_WIDTH && pointer.y >= y && pointer.y <= y + ROW_HEIGHT;
+        Rectangle button = screen == Screen.MENU ? menuArt.button(index) : menuArt.dialogButton(index, dialogButton);
+        return button.contains(pointer);
     }
 
     private boolean enabledOption(int index) {
-        if (screen == Screen.SETTINGS) return developerMode || canExit() || (index != 4 && index != 5);
+        if (screen == Screen.SETTINGS) return canExit() || (index != 4 && index != 5);
         if (screen == Screen.MENU) return (index != 1 || saved != null) && (index != 3 || canExit());
         if (screen == Screen.ROUTES) return index == choices.size() || exploration.canTravel(choices.get(index));
         return screen != Screen.PAUSE || index != 3 || canExit();
@@ -504,37 +533,15 @@ public final class GearsmithGame extends ApplicationAdapter {
     }
 
     private void activate(int direction) {
-        if (audio != null) {
-            audio.play("ui.select");
-            if (screen == Screen.MENU && selection == 0) {
-                if (hasSaveFile) {
-                    dialogReturn = Screen.MENU;
-                    show(Screen.CONFIRM_NEW);
-                } else startIntro();
-            } else activateR5Option(direction);
-            return;
-        }
-        if (screen == Screen.SETTINGS) {
-            if (selection == 0) {
-                audioEnabled = !audioEnabled;
-                if (exploration != null) exploration.setAudioEnabled(audioEnabled);
-            } else {
-                openMenu();
-            }
-        } else if (selection == 0) {
-            if (exploration == null) {
-                exploration = new ExplorationView(pixel, null, null, null);
-                exploration.resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-            }
-            exploration.setAudioEnabled(audioEnabled);
-            exploration.begin();
-            screen = Screen.CAMPAIGN;
-        } else if (selection == 2) {
-            screen = Screen.SETTINGS;
-            selection = 0;
-        } else if (selection == 3 && canExit()) {
-            Gdx.app.exit();
-        }
+        audio.play("ui.select");
+        if (screen != Screen.MENU || selection != 0) activateR5Option(direction);
+        else if (developerMode) {
+            classes = new R5ClassSelection(assets, menuArt, WIDTH, HEIGHT);
+            show(Screen.CLASS_SELECTION);
+        } else if (hasSaveFile) {
+            dialogReturn = Screen.MENU;
+            show(Screen.CONFIRM_NEW);
+        } else startIntro();
     }
 
     private void startIntro() {
@@ -555,6 +562,12 @@ public final class GearsmithGame extends ApplicationAdapter {
             if (Gdx.input.isKeyJustPressed(Input.Keys.LEFT) || Gdx.input.isKeyJustPressed(Input.Keys.A)) classes.move(-1);
             if (Gdx.input.isKeyJustPressed(Input.Keys.RIGHT) || Gdx.input.isKeyJustPressed(Input.Keys.D)) classes.move(1);
             if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER) || (click && classes.overConfirm(pointer))) {
+                if (developerMode) {
+                    openPlatformerRoom(true);
+                    platformerRoom.selectHero(classes.selected().getString("id"));
+                    drawPlatformer(dt);
+                    return;
+                }
                 cinematic.start("awakening");
                 show(Screen.AWAKENING);
             } else if (click) classes.selectAt(pointer);
@@ -574,6 +587,10 @@ public final class GearsmithGame extends ApplicationAdapter {
                 return;
             }
         }
+        drawOpening();
+    }
+
+    private void drawOpening() {
         viewport.apply();
         ScreenUtils.clear(0.03f, 0.022f, 0.02f, 1);
         batch.setProjectionMatrix(viewport.getCamera().combined);
@@ -825,34 +842,15 @@ public final class GearsmithGame extends ApplicationAdapter {
         ScreenUtils.clear(0.04f, 0.035f, 0.03f, 1);
         batch.setProjectionMatrix(viewport.getCamera().combined);
         batch.begin();
-        if (menuArt != null) {
-            menuArt.backdrop(batch);
-            if (screen == Screen.MENU) {
-                for (int i = 0; i < R5_OPTIONS.length; i++) {
-                    menuArt.button(batch, font, i, R5_OPTIONS[i], enabledOption(i), selection == i, hovered == i, pressed == i);
-                }
-                if (!saveNotice.isEmpty()) text(saveNotice, 132, 134, 0.9f, IVORY);
-            } else drawDialog(settings);
-            menuArt.frame(batch);
-            batch.end();
-            return;
-        }
-        batch.draw(backdrop, 0, 0, WIDTH, HEIGHT);
-        rect(48, 60, 366, 416, INK);
-        rect(48, 474, 366, 2, COPPER);
-        text("IRONBOUND", 72, 443, 2.9f, IVORY);
-        text(settings ? "Settings" : "Echoes of the Last Forge", 74, 376, 1.24f, COPPER);
-
-        if (settings) {
-            option(0, audioEnabled ? "Master audio: On" : "Master audio: Off", true);
-            option(1, "Back", true);
-            text("Âm thanh áp dụng trong phiên chơi hiện tại.", 73, 140, 0.92f, IVORY);
-        } else {
-            for (int i = 0; i < MAIN_OPTIONS.length; i++) option(i, MAIN_OPTIONS[i], i != 1 && (i != 3 || canExit()));
-            if (selection == 3 && !canExit()) text("Đóng tab để thoát trên Web.", 74, 91, 0.88f, DISABLED);
-            else text("Continue chưa khả dụng trong bản này.", 74, 91, 0.88f, DISABLED);
-            if (developerMode) text("F2 Phòng chiến đấu    F3 Kiểm thử platformer R5.2.1", 58, 38, 0.95f, COPPER);
-        }
+        menuArt.backdrop(batch);
+        if (screen == Screen.MENU) {
+            String[] labels = developerMode ? DEVELOPER_OPTIONS : R5_OPTIONS;
+            for (int i = 0; i < labels.length; i++) {
+                menuArt.button(batch, font, i, labels[i], enabledOption(i), selection == i, hovered == i, pressed == i);
+            }
+            if (!saveNotice.isEmpty()) text(saveNotice, 132, 134, 0.9f, IVORY);
+        } else drawDialog(settings);
+        menuArt.frame(batch);
         batch.end();
     }
 
@@ -896,25 +894,10 @@ public final class GearsmithGame extends ApplicationAdapter {
         }
     }
 
-    private void option(int index, String name, boolean enabled) {
-        int y = FIRST_ROW - index * ROW_STEP;
-        if (selection == index) {
-            rect(OPTION_X, y, OPTION_WIDTH, ROW_HEIGHT, SELECTED);
-            rect(OPTION_X, y, 3, ROW_HEIGHT, COPPER);
-        }
-        text(name, OPTION_X + 14, y + 32, 1.15f, enabled ? IVORY : DISABLED);
-    }
-
     private void text(String value, int x, int y, float scale, Color color) {
         font.getData().setScale(scale);
         font.setColor(color);
         font.draw(batch, value, x, y);
-    }
-
-    private void rect(int x, int y, int width, int height, Color color) {
-        batch.setColor(color);
-        batch.draw(pixel, x, y, width, height);
-        batch.setColor(Color.WHITE);
     }
 
     @Override
@@ -922,7 +905,6 @@ public final class GearsmithGame extends ApplicationAdapter {
         if (exploration != null) exploration.dispose();
         if (developerRoom != null) developerRoom.dispose();
         if (platformerRoom != null) platformerRoom.dispose();
-        if (backdrop != null) backdrop.dispose();
         if (audio != null) audio.dispose();
         if (assets != null) assets.dispose();
         pixel.dispose();

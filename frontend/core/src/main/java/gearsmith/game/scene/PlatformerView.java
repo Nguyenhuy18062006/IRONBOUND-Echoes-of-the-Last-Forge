@@ -23,6 +23,7 @@ import gearsmith.game.platformer.PlatformCamera;
 import gearsmith.game.platformer.PlatformCombat;
 import gearsmith.game.platformer.PlatformMotion;
 import gearsmith.game.platformer.PlatformWorld;
+import gearsmith.game.progression.LevelProgression;
 import gearsmith.game.ui.GameSettings;
 import gearsmith.game.scene.PlatformerBindings.Action;
 
@@ -30,6 +31,8 @@ import gearsmith.game.scene.PlatformerBindings.Action;
 public final class PlatformerView implements Disposable {
     private static final int WIDTH = 960, HEIGHT = 540;
     private static final float STEP = PlatformMotion.STEP;
+    private static final float HERO_HEIGHT = 116f;
+    private static final float NPC_HEIGHT = 108f;
     private static final String[] HEROES = {"smith", "runebound", "rogue", "gadgeteer"};
     private static final String[] NAMES = {"Smith", "Runebound Warrior", "Rogue Gunner", "Gadgeteer"};
     private static final String[] RUN_SETS = {"r52.walk_smith", "r52.clean_runebound", "r52.walk_rogue", "r52.clean_gadgeteer"};
@@ -37,8 +40,12 @@ public final class PlatformerView implements Disposable {
     private static final String[] WEAPONS = {"Vũ khí lớp", "Cung", "Trượng"};
     private static final String[] ENEMIES = {"rat", "clockwork_guard", "root_scuttler", "cinder_driller",
         "archive_warden", "jailer", "grove_sentinel", "furnace_overseer", "final_forge_guardian"};
-    private static final float[] ENEMY_HEIGHT = {26, 94, 41, 96, 98, 164, 164, 164, 213};
+    private static final float[] ENEMY_HEIGHT = {34, 122, 54, 126, 129, 201, 205, 211, 247};
     private static final int TRAIL_FRAMES = 5;
+    private static final Color HUD_GOLD = Color.valueOf("ffe0b2");
+    private static final Color HUD_HEALTH = Color.valueOf("bc4742");
+    private static final Color HUD_STAMINA = Color.valueOf("4a9b67");
+    private static final Color HUD_XP = Color.valueOf("6d539d");
     private final R521Assets art = new R521Assets();
     private final R5Assets baseArt = new R5Assets();
     private final R5Audio audio = new R5Audio(baseArt.manifest().require("audio"), new GameSettings());
@@ -56,6 +63,10 @@ public final class PlatformerView implements Disposable {
     private final Texture background;
     private final BitmapFont font;
     private final Texture pixel;
+    private final boolean standalone;
+    private final boolean camp;
+    private final R5Assets.Frame hudPanel, hudMeter, portraitFrame;
+    private final R5Assets.Frame ambienceArt;
     private final float[] trailX = new float[TRAIL_FRAMES], trailY = new float[TRAIL_FRAMES];
     private final float[] trailAge = new float[TRAIL_FRAMES], trailPose = new float[TRAIL_FRAMES];
     private final int[] trailFacing = new int[TRAIL_FRAMES];
@@ -66,52 +77,64 @@ public final class PlatformerView implements Disposable {
     private final float[] hitTime, hitX, hitY;
     private final float spawnX, spawnY;
     private final String terrain;
+    private final Exploration.Prop[] props;
     private PlatformMotion motion;
     private DodgeAction dodge;
     private PlatformCombat combatInputs;
     private DungeonEncounter encounter;
+    private LevelProgression progression;
+    private float baseEmber;
     private R5SceneArt baseScene;
     private String weaponSchool;
     private int hero, family, enemyType, nextTrail, dashTicks, hitstopTicks, testLevel = 1, pendingSkill = -1, lastFacing;
     private float speedScale;
     private float accumulator, poseTime, dustTime, dustX, dustY, guardEffect, muzzleTime, defeatTime;
-    private boolean parried, reduceShake, reduceFlash;
-    private float shakeTime, shakeStrength;
+    private boolean parried, reduceShake, reduceFlash, showHelp;
+    private float shakeTime, shakeStrength, visualTime;
     private boolean showCollision, jumpPending, dropPending, dashPending, primaryPending, secondaryPending, reloadPending;
     private String pose;
 
-    public PlatformerView(BitmapFont font, Texture pixel) {
+    public PlatformerView(BitmapFont font, Texture pixel, boolean standalone, boolean camp) {
         this.font = font;
         this.pixel = pixel;
+        this.standalone = standalone;
+        this.camp = camp;
+        hudPanel = baseArt.cell("ui.panel", "cell_0");
+        hudMeter = baseArt.cell("ui.meter", "cell_0");
+        portraitFrame = baseArt.cell("ui.portrait_frame", "cell_0");
         JsonReader reader = new JsonReader();
         baseData = reader.parse(Gdx.files.internal("exploration/scenes.json"));
         actions = baseData.require("actions");
-        layout = reader.parse(Gdx.files.internal("r521/layouts.json")).require("scenes").require("dungeon_entry");
+        String scene = camp ? "camp" : "dungeon_entry";
+        layout = reader.parse(Gdx.files.internal("r521/layouts.json")).require("scenes").require(scene);
         terrain = layout.getString("terrainSet");
-        background = art.background(layout.getString("background"));
+        background = camp ? baseArt.picture("backgrounds", layout.getString("baseBackground"))
+            : art.background(layout.getString("background"));
+        JsonValue atmosphere = baseArt.manifest().require("scenes").require(scene).require("layerPlan").require("atmosphere");
+        ambienceArt = baseArt.cell(atmosphere.getString("assetId"), atmosphere.getString("cell"));
         float[] extent = layout.require("worldSize").asFloatArray();
         float[] spawn = layout.require("playerSpawn").require("foot").asFloatArray();
         spawnX = spawn[0];
         spawnY = spawn[1];
         JsonValue platforms = layout.require("platforms");
-        surfaces = new PlatformWorld.Surface[platforms.size];
+        surfaces = new PlatformWorld.Surface[platforms.size + (camp ? 1 : 0)];
         int index = 0;
         for (JsonValue platform : platforms) {
             float[] rect = platform.require("rect").asFloatArray();
             surfaces[index++] = new PlatformWorld.Surface(rect[0], platform.getFloat("surfaceY"), rect[2],
                 rect[3], "oneWay".equals(platform.getString("collision")));
         }
-        JsonValue props = layout.require("props");
+        if (camp) surfaces[index] = new PlatformWorld.Surface(865, 512, 225, 28, true);
+        JsonValue propLayout = layout.require("props");
+        props = readProps(scene, propLayout);
         int obstacleCount = 0;
-        for (JsonValue prop : props) if ("dungeon.container".equals(prop.getString("asset"))) obstacleCount++;
+        for (Exploration.Prop prop : props) if ("dungeon.container".equals(prop.asset)) obstacleCount++;
         obstacles = new PlatformWorld.Surface[obstacleCount];
         index = 0;
-        for (JsonValue prop : props) {
-            if (!"dungeon.container".equals(prop.getString("asset"))) continue;
-            JsonValue foot = prop.require("foot");
-            float width = "barrel_1".equals(prop.getString("id")) ? 22 : 27;
-            obstacles[index++] = new PlatformWorld.Surface(foot.getFloat(0) - width / 2, foot.getFloat(1) - 27,
-                width, 27, false);
+        for (Exploration.Prop prop : props) {
+            if (!"dungeon.container".equals(prop.asset)) continue;
+            float width = "barrel_1".equals(prop.id) ? 22 : 27;
+            obstacles[index++] = new PlatformWorld.Surface(prop.x - width / 2, prop.y - 27, width, 27, false);
         }
         JsonValue ladderData = layout.require("ladders");
         ladders = new PlatformWorld.Ladder[ladderData.size];
@@ -137,13 +160,31 @@ public final class PlatformerView implements Disposable {
         reset();
     }
 
+    private Exploration.Prop[] readProps(String scene, JsonValue proposed) {
+        JsonValue canonical = null;
+        for (JsonValue room : baseArt.manifest().require("campaign").require("rooms")) {
+            if (scene.equals(room.getString("id"))) canonical = room.require("props");
+        }
+        if (canonical == null) throw new IllegalArgumentException("Thiếu cảnh canonical " + scene);
+        Exploration.Prop[] result = new Exploration.Prop[proposed.size];
+        int index = 0;
+        for (JsonValue position : proposed) {
+            JsonValue prop = canonical.get(position.getInt("canonicalIndex"));
+            JsonValue foot = position.require("foot");
+            String cell = prop.getString("cell", null);
+            result[index++] = new Exploration.Prop(position.getString("id"), prop.getString("asset"), cell,
+                prop.getString("interaction", null), foot.getFloat(0), foot.getFloat(1), null, false, null, new String[0]);
+        }
+        return result;
+    }
+
     public void reset() {
         JsonValue heroData = baseArt.manifest().require("heroes").get(hero);
         JsonValue stats = heroData.require("stats");
         String nativeSchool = heroData.require("weapon").getString("weaponSchool");
         weaponSchool = family == 0 ? nativeSchool : FAMILIES[family];
         encounter = ExplorationView.readCombat(baseData, enemyFeet, heroData, nativeSchool);
-        if (enemyType != 0) {
+        if (!camp && enemyType != 0) {
             String asset = "enemy." + ENEMIES[enemyType];
             JsonValue definition = baseArt.manifest().require("campaign").require("enemies").require(asset);
             encounter.activateEnemies(new DungeonEncounter.Rat[] {
@@ -155,7 +196,7 @@ public final class PlatformerView implements Disposable {
             ExplorationView.configureSharedWeapon(encounter, profile, stats);
         }
         if (baseScene != null) baseScene.dispose();
-        baseScene = new R5SceneArt(baseArt, (int) world.height, heroData.getString("id"));
+        baseScene = new R5SceneArt(baseArt, (int) world.height, heroData.getString("id"), HERO_HEIGHT);
         speedScale = 1 + stats.getFloat("moveSpeedPct", 0) / 100;
         JsonValue stamina = actions.require("stamina"), rule = actions.require("dodge");
         dodge = new DodgeAction(stats.getFloat("maxStamina"), stamina.getFloat("regenPerSec"),
@@ -167,7 +208,9 @@ public final class PlatformerView implements Disposable {
         ClassSkill[] skills = new ClassSkill[abilities.size];
         int skillIndex = 0;
         for (JsonValue skill : abilities) skills[skillIndex++] = new ClassSkill(skill);
-        combatInputs = new PlatformCombat(world, motion, encounter, dodge, skills, stats.getFloat("maxEmber"));
+        baseEmber = stats.getFloat("maxEmber");
+        combatInputs = new PlatformCombat(world, motion, encounter, dodge, skills, baseEmber);
+        progression = ExplorationView.readProgression(baseData.require("progression").require("levels"));
         camera.reset(world, spawnX, spawnY);
         accumulator = poseTime = defeatTime = 0;
         hitstopTicks = 0;
@@ -186,11 +229,28 @@ public final class PlatformerView implements Disposable {
         }
     }
 
+    public void selectHero(String id) {
+        for (int i = 0; i < HEROES.length; i++) {
+            if (id.equals("hero." + HEROES[i])) {
+                if (hero != i) {
+                    hero = i;
+                    reset();
+                }
+                return;
+            }
+        }
+        throw new IllegalArgumentException("Lớp phòng thử không hợp lệ: " + id);
+    }
+
+    public String heroId() { return "hero." + HEROES[hero]; }
+    public boolean isCamp() { return camp; }
+
     public void resize(int width, int height) { viewport.update(width, height, true); }
     public boolean controlsOpen() { return controls.open(); }
 
     public void render(SpriteBatch batch, float dt) {
         boolean configuring = controls.update();
+        if (!configuring && Gdx.input.isKeyJustPressed(Input.Keys.F1)) showHelp = !showHelp;
         if (!configuring && Gdx.input.isKeyJustPressed(Input.Keys.F4)) showCollision = !showCollision;
         if (!configuring && Gdx.input.isKeyJustPressed(Input.Keys.F5)) {
             hero = (hero + 1) % HEROES.length;
@@ -203,7 +263,7 @@ public final class PlatformerView implements Disposable {
         if (!configuring && Gdx.input.isKeyJustPressed(Input.Keys.F7)) reset();
         if (!configuring && Gdx.input.isKeyJustPressed(Input.Keys.F8)) reduceShake = !reduceShake;
         if (!configuring && Gdx.input.isKeyJustPressed(Input.Keys.F9)) reduceFlash = !reduceFlash;
-        if (!configuring && Gdx.input.isKeyJustPressed(Input.Keys.F10)) {
+        if (!camp && !configuring && Gdx.input.isKeyJustPressed(Input.Keys.F10)) {
             enemyType = (enemyType + 1) % ENEMIES.length;
             reset();
         }
@@ -235,6 +295,7 @@ public final class PlatformerView implements Disposable {
 
     private void advance(float dt) {
         if (Gdx.input.isKeyJustPressed(Input.Keys.L)) testLevel = testLevel == 1 ? 3 : testLevel == 3 ? 7 : 1;
+        visualTime += dt;
         int horizontal = controls.axis(Action.LEFT, Action.RIGHT);
         int climb = controls.axis(Action.UP, Action.DOWN);
         boolean jumpHeld = controls.held(Action.JUMP);
@@ -261,7 +322,9 @@ public final class PlatformerView implements Disposable {
 
     private void tick(int horizontal, int climb, boolean jumpHeld, boolean secondaryHeld, boolean guard) {
         if (encounter.health() > 0) {
-            if (pendingSkill >= 0 && !motion.climbing()) combatInputs.skills().request(pendingSkill, testLevel, weaponSchool);
+            if (!camp && pendingSkill >= 0 && !motion.climbing()) {
+                combatInputs.skills().request(pendingSkill, Math.max(progression.current().number, testLevel), weaponSchool);
+            }
             boolean casting = combatInputs.skills().casting() != null;
             boolean locked = encounter.actionLocked() || casting;
             if (casting) {
@@ -298,7 +361,8 @@ public final class PlatformerView implements Disposable {
             dustX = motion.x();
             dustY = motion.y();
         }
-        updateCombat(secondaryHeld, guard);
+        if (!camp) updateCombat(secondaryHeld, guard);
+        else primaryPending = secondaryPending = reloadPending = false;
         String next = motionPose();
         float animationStep = motion.climbing() && climb == 0 ? 0 : STEP;
         poseTime = next.equals(pose) ? poseTime + animationStep : 0;
@@ -351,6 +415,7 @@ public final class PlatformerView implements Disposable {
                 hitTime[i] = 0;
                 hitX[i] = rat.x;
                 hitY[i] = rat.y;
+                if (rat.hp == 0) awardEnemyXp(rat, i);
             }
         }
         if (encounter.hammerHit()) {
@@ -364,13 +429,22 @@ public final class PlatformerView implements Disposable {
         }
     }
 
+    private void awardEnemyXp(DungeonEncounter.Rat enemy, int index) {
+        JsonValue rewards = baseArt.manifest().require("campaign").require("enemyXp");
+        LevelProgression.Level before = progression.current();
+        progression.awardOnce(enemy.assetId + "/" + index, rewards.getInt(enemy.assetId));
+        LevelProgression.Level after = progression.current();
+        if (before != after) {
+            encounter.applyLevelBonuses(after.hpBonus, after.attackBonus, after.defenseBonus);
+            dodge.applyLevelBonus(after.staminaBonus);
+            combatInputs.skills().capacity(baseEmber + after.emberBonus, true);
+        }
+    }
+
     private void drawWorld(SpriteBatch batch, float cameraX, float cameraY, float fraction) {
-        float scale = Math.max((WIDTH + 120f) / background.getWidth(), (HEIGHT + 64f) / background.getHeight());
-        float parallaxX = (cameraX - world.width / 2) * 0.19f;
-        float parallaxY = (cameraY - world.height / 2) * 0.18f;
-        batch.draw(background, cameraX - background.getWidth() * scale / 2 - parallaxX,
-            world.height - cameraY - background.getHeight() * scale / 2 + parallaxY,
-            background.getWidth() * scale, background.getHeight() * scale);
+        drawBackdrop(batch, cameraX, cameraY);
+        drawAtmosphere(batch, cameraX, cameraY);
+        drawSupports(batch);
         for (PlatformWorld.Surface surface : surfaces) drawSurface(batch, surface);
         R521Assets.Frame ladderTile = art.tile(terrain, "ladder");
         for (PlatformWorld.Ladder ladder : ladders) {
@@ -380,13 +454,9 @@ public final class PlatformerView implements Disposable {
                 ladderTile.ladderAt(batch, ladder.x, world.height - ladder.top - length * i, ladder.halfWidth * 2, length);
             }
         }
-        for (JsonValue prop : layout.require("props")) {
-            JsonValue foot = prop.require("foot");
-            String id = prop.getString("asset");
-            String cell = "item.lore".equals(id) ? "journal"
-                : "barrel_1".equals(prop.getString("id")) ? "barrel_closed" : "crate_closed";
-            R5Assets.Frame frame = baseArt.cell(id, cell);
-            frame.drawAt(batch, foot.getFloat(0), world.height - foot.getFloat(1), frame.scaleForHeight(32), false);
+        for (Exploration.Prop prop : props) {
+            if (prop.asset.startsWith("npc.")) baseScene.shadow(batch, prop.x, prop.y, 41, 11, 0.82f);
+            baseScene.prop(batch, prop, prop.cell, NPC_HEIGHT);
         }
         batch.end();
         Gdx.gl.glEnable(GL20.GL_BLEND);
@@ -411,6 +481,10 @@ public final class PlatformerView implements Disposable {
         }
         batch.setColor(Color.WHITE);
         float x = motion.renderX(fraction), y = motion.renderY(fraction);
+        float floor = world.floorBelow(x, y - 0.02f);
+        float gap = Math.max(0, floor - y);
+        float shadowWeight = Math.max(0, 1 - gap / 170);
+        if (shadowWeight > 0) baseScene.shadow(batch, x, floor + 2, 28 + 24 * shadowWeight, 11, shadowWeight);
         if (!drawCombatHero(batch, x, y)) drawHero(batch, pose, dodge.active() ? dodge.elapsed() : poseTime, x, y, motion.facing());
         if (dodge.active() && encounter.health() > 0) {
             batch.setColor(1, 1, 1, reduceFlash ? 0.32f : 0.73f);
@@ -446,6 +520,66 @@ public final class PlatformerView implements Disposable {
                 world.height - y, 90, motion.facing());
             batch.setColor(Color.WHITE);
         }
+    }
+
+    private void drawBackdrop(SpriteBatch batch, float cameraX, float cameraY) {
+        float cover = Math.max(WIDTH / (float) background.getWidth(), HEIGHT / (float) background.getHeight());
+        float scale = cover * (camp ? 1.08f : 1.10f);
+        float width = background.getWidth() * scale, height = background.getHeight() * scale;
+        float left = cameraX - WIDTH / 2f;
+        float bottom = world.height - cameraY - HEIGHT / 2f;
+        float horizontalPan = left / Math.max(1, world.width - WIDTH);
+        float verticalPan = (cameraY - HEIGHT / 2f) / Math.max(1, world.height - HEIGHT);
+        float y = bottom - (height - HEIGHT) * (1 - verticalPan);
+        if (camp) {
+            float horizon = world.height - surfaces[0].top - height * 0.29f;
+            y = Math.max(bottom + HEIGHT - height, Math.min(bottom, horizon));
+        }
+        batch.draw(background, left - (width - WIDTH) * horizontalPan, y, width, height);
+    }
+
+    private void drawAtmosphere(SpriteBatch batch, float cameraX, float cameraY) {
+        float drift = (float) Math.sin(visualTime * 0.38f) * 19;
+        batch.setColor(1, 1, 1, reduceFlash ? 0.08f : camp ? 0.19f : 0.16f);
+        ambienceArt.fit(batch, cameraX - 414 + drift, world.height - cameraY - 108, 470, 211, true);
+        batch.setColor(Color.WHITE);
+        if (!camp) return;
+        for (int i = 0; i < 15; i++) {
+            float age = (visualTime * (0.31f + (i % 3) * 0.07f) + i * 0.173f) % 1;
+            float alpha = age * (1 - age) * (reduceFlash ? 1 : 2.5f);
+            float x = 133 + i * 6 + (float) Math.sin(visualTime * 1.4f + i) * 14 * age;
+            float y = world.height - surfaces[0].top + 40 + 132 * age;
+            float size = (i % 3 == 0 ? 3 : 2) - age;
+            batch.setColor(1, 0.49f + age * 0.18f, 0.17f, alpha);
+            batch.draw(pixel, x, y, size, size);
+        }
+        batch.setColor(Color.WHITE);
+    }
+
+    private void drawSupports(SpriteBatch batch) {
+        R521Assets.Frame pillar = art.tile(terrain, "pillar");
+        R521Assets.Frame chain = art.tile(terrain, "chain");
+        batch.setColor(0.68f, 0.70f, 0.75f, 0.94f);
+        for (PlatformWorld.Surface surface : surfaces) {
+            if (!surface.oneWay) continue;
+            float width = surface.right - surface.left;
+            int count = width < 140 ? 1 : 2;
+            for (int i = 0; i < count; i++) {
+                float x = count == 1 ? surface.left + width / 2 : i == 0 ? surface.left + 25 : surface.right - 25;
+                if (camp || count == 1) {
+                    float floor = world.floorBelow(x, surface.top + 1);
+                    pillar.supportAt(batch, x, world.height - floor, floor - surface.top - 8);
+                } else {
+                    float height = surface.top - 10;
+                    int pieces = (int) Math.ceil(height / 96);
+                    float length = height / pieces;
+                    for (int segment = 0; segment < pieces; segment++) {
+                        chain.supportAt(batch, x, world.height - surface.top + 10 + segment * length, length + 2);
+                    }
+                }
+            }
+        }
+        batch.setColor(Color.WHITE);
     }
 
     private void drawEnemies(SpriteBatch batch) {
@@ -525,7 +659,7 @@ public final class PlatformerView implements Disposable {
                 ? hero < 2 && combatInputs.descending() ? "descending_attack" : "air_attack"
                 : "combo_" + Math.max(1, combatInputs.combo());
             art.drawClip(batch, "r52.combat_" + HEROES[hero], clip, time, duration,
-                x, world.height - y, art.heroHeight(), facing);
+                x, world.height - y, HERO_HEIGHT, facing);
         } else if (family != 0) {
             String binding = "attack".equals(action) ? combatInputs.airborne() ? "air_attack" : "primary_attack"
                 : action.startsWith("heavy") ? "secondary"
@@ -539,14 +673,19 @@ public final class PlatformerView implements Disposable {
     }
 
     private void drawSurface(SpriteBatch batch, PlatformWorld.Surface surface) {
-        int tiles = Math.max(1, (int) Math.ceil((surface.right - surface.left) / (surface.oneWay ? 108 : 151)));
+        int tiles = Math.max(1, (int) Math.ceil((surface.right - surface.left) / (surface.oneWay ? 122 : 177)));
         float tileWidth = (surface.right - surface.left) / tiles;
         for (int i = 0; i < tiles; i++) {
             String tile = !surface.oneWay ? "solid_block" : tiles == 1 ? "one_way"
                 : i == 0 ? "platform_left" : i == tiles - 1 ? "platform_right" : "platform_middle";
-            art.tile(terrain, tile).tileAt(batch, surface.left + i * tileWidth, world.height - surface.top,
-                tileWidth, surface.bottom - surface.top);
+            float leftOverlap = i == 0 ? 0 : 3;
+            float rightOverlap = i == tiles - 1 ? 0 : 3;
+            float tint = surface.oneWay ? 1 : 0.92f + (i * 7 % 5) * 0.018f;
+            batch.setColor(tint, tint, tint, 1);
+            art.tile(terrain, tile).tileAt(batch, surface.left + i * tileWidth - leftOverlap, world.height - surface.top,
+                tileWidth + leftOverlap + rightOverlap, surface.bottom - surface.top);
         }
+        batch.setColor(Color.WHITE);
     }
 
     private void drawHero(SpriteBatch batch, String action, float time, float x, float y, int facing) {
@@ -567,12 +706,15 @@ public final class PlatformerView implements Disposable {
             JsonValue binding = art.sharedBinding(id, FAMILIES[family], action);
             asset = binding.getString("asset");
             clip = binding.getString("clip");
+        } else if ("idle".equals(action) && (hero == 0 || hero == 2)) {
+            asset = RUN_SETS[hero];
+            clip = "idle";
         } else if ("idle".equals(action)) {
             String group = "hero." + id + "/native";
             JsonValue idle = baseArt.action(group, "idle");
             int frame = (int) (time * 7) % idle.require("frames").size;
             R5Assets.Frame first = baseArt.frame(idle, 0);
-            baseArt.frame(idle, frame).drawAt(batch, x, world.height - y, first.scaleForHeight(art.heroHeight()),
+            baseArt.frame(idle, frame).drawAt(batch, x, world.height - y, first.scaleForHeight(HERO_HEIGHT),
                 baseArt.flipped(group, facing));
             return;
         } else if ("run".equals(action) || "walk".equals(action)) {
@@ -589,38 +731,88 @@ public final class PlatformerView implements Disposable {
             asset = "r52." + id;
             clip = "jump_launch".equals(action) ? "jump_launch_rise" : action;
         }
-        art.drawClip(batch, asset, clip, time, duration, x, world.height - y, art.heroHeight(), facing);
+        art.drawClip(batch, asset, clip, time, duration, x, world.height - y, HERO_HEIGHT, facing);
     }
 
     private void drawHud(SpriteBatch batch) {
-        batch.setColor(0.09f, 0.07f, 0.065f, 0.93f);
-        batch.draw(pixel, 18, 449, 451, 73);
-        batch.setColor(0.64f, 0.43f, 0.24f, 1);
-        batch.draw(pixel, 18, 449, 451, 2);
-        batch.setColor(0.41f, 0.65f, 0.48f, 1);
-        batch.draw(pixel, 30, 463, 180 * dodge.staminaFraction(), 5);
-        batch.setColor(Color.WHITE);
-        font.setColor(Color.valueOf("ffe0b2"));
-        font.draw(batch, "Lối vào Hầm ngục  ·  Phòng thử R5.2.1", 30, 510);
+        float scaleX = font.getData().scaleX, scaleY = font.getData().scaleY;
+        hudPanel.panel(batch, 12, 432, 315, 96, 55, 10);
+        portraitFrame.fit(batch, 18, 456, 63, 63, true);
+        baseArt.cell("ui.hero_portraits", HEROES[hero] + "_portrait").fit(batch, 28, 466, 43, 43, true);
+        font.getData().setScale(0.90f);
+        font.setColor(HUD_GOLD);
+        font.draw(batch, NAMES[hero] + "  /  " + WEAPONS[family], 89, 516);
+        font.getData().setScale(0.77f);
+        drawMeter(batch, 89, 484, HUD_HEALTH, encounter.health() / (float) encounter.maxHealth(),
+            "HP " + encounter.health() + "/" + encounter.maxHealth());
+        drawMeter(batch, 89, 465, HUD_STAMINA, dodge.staminaFraction(), "Thể lực " + Math.round(dodge.stamina()));
+        boolean capped = progression.atCap();
+        int threshold = progression.current().threshold;
+        float xpFill = capped ? 1 : (progression.experience() - threshold) / (float) (progression.nextThreshold() - threshold);
+        drawMeter(batch, 89, 446, HUD_XP, xpFill, "XP " + progression.experience() + "/" + progression.nextThreshold());
+        font.draw(batch, "Cấp " + progression.current().number, 251, 459);
+        if (encounter.magazineCapacity() > 0) {
+            font.draw(batch, "Đạn " + encounter.ammunition() + "/" + encounter.magazineCapacity(), 251, 497);
+        }
+        font.getData().setScale(0.86f);
+        hudPanel.panel(batch, 754, 492, 194, 36, 55, 8);
+        font.setColor(HUD_GOLD);
+        font.draw(batch, (camp ? "Trại Tro Tàn" : "Lối vào Hầm") + " · R5.2.1", 767, 515);
+        hudPanel.panel(batch, 12, 10, showHelp ? 690 : 490, showHelp ? 91 : 28, 55, 8);
         font.setColor(Color.WHITE);
-        font.draw(batch, NAMES[hero] + "  /  " + WEAPONS[family], 30, 488);
-        font.draw(batch, "HP " + encounter.health() + "/" + encounter.maxHealth() + "   Thể lực " + Math.round(dodge.stamina())
-            + (encounter.magazineCapacity() > 0 ? "   Đạn " + encounter.ammunition() : ""), 225, 477);
-        batch.setColor(0.07f, 0.065f, 0.06f, 0.9f);
-        batch.draw(pixel, 16, 9, 635, 84);
-        batch.setColor(Color.WHITE);
         font.draw(batch, controls.label(Action.LEFT) + "/" + controls.label(Action.RIGHT) + " Chạy   "
-            + controls.label(Action.JUMP) + " Nhảy   " + controls.label(Action.UP) + "/" + controls.label(Action.DOWN) + " Thang   "
-            + controls.label(Action.DOWN) + "+" + controls.label(Action.JUMP) + " Rơi   " + controls.label(Action.DASH) + " Lướt", 23, 86);
-        font.draw(batch, controls.label(Action.PRIMARY) + " Đánh   " + controls.label(Action.SECONDARY) + " Tích lực   "
-            + controls.label(Action.GUARD) + " Đỡ   " + controls.label(Action.RELOAD) + " Nạp   Chuột trái/phải Đánh/tích lực", 23, 65);
-        font.draw(batch, controls.label(Action.SKILL_ONE) + "/" + controls.label(Action.SKILL_TWO) + " Kỹ năng   L Cấp mở khóa thử " + testLevel
-            + "   Ember " + Math.round(combatInputs.skills().ember()), 23, 44);
-        font.draw(batch, "Tab Đổi phím   F4 Va chạm   F5 Lớp   F6 Vũ khí   F7 Đặt lại   Esc Về menu", 23, 24);
-        font.draw(batch, "F8 Rung " + (reduceShake ? "tắt" : "bật") + "   F9 Chớp " + (reduceFlash ? "giảm" : "bật"), 720, 42);
-        font.draw(batch, "F10 Địch   " + ENEMIES[enemyType].replace('_', ' '), 720, 24);
+            + controls.label(Action.JUMP) + " Nhảy   " + controls.label(Action.DASH)
+            + " Lướt   " + (camp ? "F3 Hầm thử" : "F3 Trại") + "   F1 Điều khiển", 23, showHelp ? 93 : 29);
+        if (showHelp) drawHelp(batch);
+        if (!camp) drawSkillSlots(batch);
         if (showCollision) font.draw(batch, Gdx.graphics.getFramesPerSecond() + " FPS  ·  " + pose
-            + "  ·  " + Math.round(motion.velocityX()) + " px/s", 680, 510);
+            + "  ·  " + Math.round(motion.velocityX()) + " px/s", 771, 482);
+        font.getData().setScale(scaleX, scaleY);
+    }
+
+    private void drawSkillSlots(SpriteBatch batch) {
+        ClassActions state = combatInputs.skills();
+        ClassSkill[] definitions = state.definitions();
+        R5Assets.Frame slot = baseArt.cell("ui.slots", "normal");
+        font.getData().setScale(0.62f);
+        for (int i = 0; i < definitions.length; i++) {
+            ClassSkill skill = definitions[i];
+            float x = 870 + i * 40;
+            slot.fit(batch, x, 12, 36, 35, true);
+            boolean weaponAllowed = skill.school == null || skill.school.equals(weaponSchool);
+            boolean usable = Math.max(progression.current().number, testLevel) >= skill.unlockLevel && weaponAllowed;
+            if (!usable) batch.setColor(0.48f, 0.48f, 0.48f, 1);
+            baseArt.cell("ui.class_skills", skill.id).fit(batch, x + 8, 22, 20, 19, true);
+            batch.setColor(Color.WHITE);
+            font.setColor(HUD_GOLD);
+            String label = !weaponAllowed ? "Vũ khí" : !usable ? "Cấp " + skill.unlockLevel : state.cooldown(i) > 0
+                ? (int) Math.ceil(state.cooldown(i)) + "s" : controls.label(i == 0 ? Action.SKILL_ONE : Action.SKILL_TWO);
+            font.draw(batch, label, x + 2, 22, 32, com.badlogic.gdx.utils.Align.center, false);
+        }
+        font.setColor(Color.WHITE);
+    }
+
+    private void drawMeter(SpriteBatch batch, float x, float y, Color color, float fill, String label) {
+        hudMeter.panel(batch, x, y, 154, 15, 37, 4);
+        batch.setColor(color);
+        batch.draw(pixel, x + 5, y + 3, 144 * fill, 9);
+        batch.setColor(Color.WHITE);
+        font.setColor(Color.WHITE);
+        font.draw(batch, label, x + 8, y + 13);
+    }
+
+    private void drawHelp(SpriteBatch batch) {
+        font.getData().setScale(0.76f);
+        font.draw(batch, "F5 Đổi lớp   F6 Vũ khí   F7 Đặt lại   F4 Va chạm", 23, 76);
+        font.draw(batch, controls.label(Action.UP) + "/" + controls.label(Action.DOWN) + " Leo thang   "
+            + controls.label(Action.DOWN) + "+" + controls.label(Action.JUMP) + " Rơi   Tab Đổi phím   "
+            + (standalone ? "Esc Thoát" : "Esc Về menu"), 23, 62);
+        font.draw(batch, controls.label(Action.PRIMARY) + " Đánh   " + controls.label(Action.SECONDARY) + " Tích lực   "
+            + controls.label(Action.GUARD) + " Đỡ   " + controls.label(Action.RELOAD) + " Nạp   "
+            + controls.label(Action.SKILL_ONE) + "/" + controls.label(Action.SKILL_TWO) + " Kỹ năng   L Cấp thử " + testLevel
+            + "   Ember " + Math.round(combatInputs.skills().ember()), 23, 46);
+        font.draw(batch, "F8 Rung " + (reduceShake ? "tắt" : "bật") + "   F9 Chớp "
+            + (reduceFlash ? "giảm" : "bật") + "   F10 Địch " + ENEMIES[enemyType].replace('_', ' '), 23, 30);
     }
 
     private void drawCollision(float fraction) {

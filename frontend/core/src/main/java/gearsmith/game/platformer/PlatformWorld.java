@@ -65,6 +65,14 @@ public final class PlatformWorld {
         return support(x, y, radius, null);
     }
 
+    public float floorBelow(float x, float y) {
+        float floor = height;
+        for (Surface surface : surfaces) {
+            if (x > surface.left && x < surface.right && surface.top >= y) floor = Math.min(floor, surface.top);
+        }
+        return floor;
+    }
+
     public boolean openPoint(float x, float y) {
         if (x < 0 || x > width || y < 0 || y > height) return false;
         for (Surface surface : surfaces) {

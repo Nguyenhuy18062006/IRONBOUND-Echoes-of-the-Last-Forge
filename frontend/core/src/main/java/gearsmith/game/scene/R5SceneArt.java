@@ -17,15 +17,20 @@ final class R5SceneArt {
     private final R5Assets assets;
     private final Texture shadow;
     private final int height;
-    private final float heroScale, ratScale;
+    private final float heroHeight, heroScale, ratScale;
     private final Map<String, Float> enemyScales = new HashMap<>();
     private final String hero;
 
     R5SceneArt(R5Assets assets, int height, String heroId) {
+        this(assets, height, heroId, 82);
+    }
+
+    R5SceneArt(R5Assets assets, int height, String heroId, float heroHeight) {
         this.assets = assets;
         this.height = height;
+        this.heroHeight = heroHeight;
         hero = heroId + "/native";
-        heroScale = assets.frame(assets.action(hero, "idle"), 0).scaleForHeight(82);
+        heroScale = assets.frame(assets.action(hero, "idle"), 0).scaleForHeight(heroHeight);
         // Tỉ lệ thân chuột 0,3 lần thân Smith. Cả hai dùng cùng tỉ lệ cho mọi pose trong atlas native.
         ratScale = (82 * 0.30f) / 133;
         Pixmap image = new Pixmap(32, 16, Pixmap.Format.RGBA8888);
@@ -80,6 +85,10 @@ final class R5SceneArt {
     }
 
     void prop(SpriteBatch batch, Exploration.Prop prop, String cell) {
+        prop(batch, prop, cell, 77);
+    }
+
+    void prop(SpriteBatch batch, Exploration.Prop prop, String cell, float npcHeight) {
         if (paintedInCamp(prop, cell)) return;
         R5Assets.Frame frame = propFrame(prop, cell);
         float target;
@@ -93,7 +102,7 @@ final class R5SceneArt {
             case "dungeon.trap":
             case "dungeon.grate": target = 19; break;
             case "item.lore": target = 17; break;
-            default: target = 77; break;
+            default: target = npcHeight; break;
         }
         frame.drawAt(batch, prop.x, height - prop.y, frame.scaleForHeight(target), false);
     }
@@ -118,7 +127,7 @@ final class R5SceneArt {
         }
         if (animation.startsWith("class.")) {
             String group = hero.substring(0, hero.indexOf('/')) + "/special_native";
-            clip(batch, group, animation, x, y, facing, progress, ticks, 82f / 246);
+            clip(batch, group, animation, x, y, facing, progress, ticks, heroHeight / 246);
             return;
         }
         if (!SMITH.equals(hero)) {
@@ -135,7 +144,7 @@ final class R5SceneArt {
                     pose(batch, hero, "guard_parry_sequence", frame, x, y, facing, heroScale);
                     return;
                 case "reload":
-                    clip(batch, "hero.rogue/support_native", animation, x, y, facing, progress, ticks, 82f / 288);
+                    clip(batch, "hero.rogue/support_native", animation, x, y, facing, progress, ticks, heroHeight / 288);
                     return;
                 default: break;
             }
@@ -154,18 +163,18 @@ final class R5SceneArt {
             default: break;
         }
         if (guardFrame >= 0) {
-            pose(batch, "hero.smith/special_native", "guard_sequence", guardFrame, x, y, facing, 82f / 240);
+            pose(batch, "hero.smith/special_native", "guard_sequence", guardFrame, x, y, facing, heroHeight / 240);
         } else if ("heavy_prepare".equals(animation)) {
-            pose(batch, group, "heavy_charge_sequence", Math.min(2, (int) (progress * 3)), x, y, facing, 82f / 268);
+            pose(batch, group, "heavy_charge_sequence", Math.min(2, (int) (progress * 3)), x, y, facing, heroHeight / 268);
         } else {
-            clip(batch, group, animation, x, y, facing, progress, ticks, SMITH.equals(group) ? heroScale : 82f / 240);
+            clip(batch, group, animation, x, y, facing, progress, ticks, SMITH.equals(group) ? heroScale : heroHeight / 240);
         }
     }
 
     private void sharedHero(SpriteBatch batch, String school, String animation, float x, float y, int facing, float progress, int ticks) {
         String family = hero.substring(0, hero.indexOf('/')) + "/" + school;
         String attack = family + "/shared_attack", defense = family + "/shared_defense";
-        float scale = assets.frame(assets.action(attack, "idle"), 0).scaleForHeight(82);
+        float scale = assets.frame(assets.action(attack, "idle"), 0).scaleForHeight(heroHeight);
         if (animation.startsWith("class.")) {
             clip(batch, defense, "guard_parry_sequence", x, y, facing, progress, ticks, scale);
             return;
@@ -293,9 +302,13 @@ final class R5SceneArt {
     }
 
     void shadow(SpriteBatch batch, float x, float y, float width, float depth) {
+        shadow(batch, x, y, width, depth, 1);
+    }
+
+    void shadow(SpriteBatch batch, float x, float y, float width, float depth, float opacity) {
         Color previous = batch.getColor();
         float packed = previous.toFloatBits();
-        batch.setColor(Color.WHITE);
+        batch.setColor(1, 1, 1, opacity);
         batch.draw(shadow, x - width / 2, height - y - depth / 2, width, depth);
         batch.setPackedColor(packed);
     }
