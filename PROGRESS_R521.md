@@ -55,3 +55,7 @@ Khi cần kiểm tra đường từ menu, chạy `frontend/lwjgl3/build/install/
 ## 30/12 · Trại và Hầm trong cùng phiên thử
 
 Bốn lớp đã qua ca chuyển phòng trong mô phỏng. Input LWJGL3 của Smith đi từ Trại sang Hầm, đánh gây sát thương, quay về Trại rồi trở lại đúng con địch bị thương. Sổ EXP dùng ID spawn tương thích chiến dịch. Địch có thể qua các đoạn sàn liền cùng độ cao. Lưu phiên platformer, replay bounty và cổng bốn lớp còn mở.
+
+## Binding mở rộng và sự kiện hiệu ứng
+
+Checkpoint session local là `6bba100`. Phòng thử đã đọc binding native từ JSON, hỗ trợ thời lượng khác nhau theo frame và socket theo pivot của frame. Hiệu ứng chạm, đỡ, parry, nhả đạn và bụi có thể gồm nhiều clip, chia lớp sau/trước nhân vật. Ca input 12 tổ hợp đi qua giao chiến rồi quay lại đúng địch bị thương. Bốn video native và ảnh hai lần chuyển phòng nằm ở `build/r521-checkpoint/presentation-*-*`. Cần tiếp tục đối chiếu contact, socket thật và đòn theo phase.

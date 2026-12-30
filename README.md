@@ -24,6 +24,8 @@ Tài nguyên runtime, manifest đã xử lý và icon Windows nằm trong repo. 
 
 ## Mở bản thử
 
+Atlas và clip mở rộng cho phòng thử dùng cấu hình `frontend/assets/r521/presentation.json`. Xem [quy ước binding, thời lượng frame và socket](docs/ARCHITECTURE.md) và [danh sách animation/VFX cần bổ sung](docs/MISSING_ANIMATION_VFX.md).
+
 ### Desktop Windows
 
 ```powershell

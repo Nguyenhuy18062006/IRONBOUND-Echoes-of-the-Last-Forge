@@ -7,13 +7,13 @@ dependencies {
 sourceSets {
     smoke {
         java.srcDir rootProject.file('tools')
-        java.include 'CombatSmoke.java', 'ForgeSmoke.java', 'R521MotionSmoke.java', 'R521CombatSmoke.java'
+        java.include 'CombatSmoke.java', 'ForgeSmoke.java', 'R521ArtSmoke.java', 'R521MotionSmoke.java', 'R521CombatSmoke.java'
         compileClasspath += sourceSets.main.output + configurations.compileClasspath
         runtimeClasspath += sourceSets.main.output + configurations.runtimeClasspath
     }
 }
 
-def regressionSuites = ['R521MotionSmoke', 'gearsmith.game.scene.R521CombatSmoke', 'gearsmith.game.CombatSmoke', 'ForgeSmoke']
+def regressionSuites = ['R521MotionSmoke', 'gearsmith.game.scene.R521CombatSmoke', 'gearsmith.game.CombatSmoke', 'ForgeSmoke', 'R521ArtSmoke']
 def smokeTasks = regressionSuites.collect { suite ->
     tasks.register(suite.tokenize('.').last().uncapitalize(), JavaExec) {
         dependsOn smokeClasses

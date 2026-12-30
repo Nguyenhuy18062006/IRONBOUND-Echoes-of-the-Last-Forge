@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "heroBindings": {
+    "smith/native": {
+      "run": {"asset": "r52.walk_smith", "clip": "run"},
+      "walk": {"asset": "r52.walk_smith", "clip": "walk"},
+      "idle": {"asset": "r52.walk_smith", "clip": "idle"},
+      "jump_launch": {"asset": "r52.smith", "clip": "jump_launch_rise"},
+      "climb": {"asset": "r52.smith", "clip": "climb"},
+      "fall_land": {"asset": "r52.smith", "clip": "fall_land"},
+      "turn": {"asset": "r52.combat_smith", "clip": "turn"},
+      "dash_ground": {"asset": "r52.polish_smith", "clip": "dash_ground_refined"},
+      "dash_air": {"asset": "r52.polish_smith", "clip": "dash_air_refined"},
+      "combo_1": {"asset": "r52.combat_smith", "clip": "combo_1"},
+      "combo_2": {"asset": "r52.combat_smith", "clip": "combo_2"},
+      "combo_3": {"asset": "r52.combat_smith", "clip": "combo_3"},
+      "air_attack": {"asset": "r52.combat_smith", "clip": "air_attack"},
+      "descending_attack": {"asset": "r52.combat_smith", "clip": "descending_attack"}
+    },
+    "runebound/native": {
+      "run": {"asset": "r52.clean_runebound", "clip": "run"},
+      "walk": {"asset": "r52.clean_runebound", "clip": "walk"},
+      "jump_launch": {"asset": "r52.runebound", "clip": "jump_launch_rise"},
+      "climb": {"asset": "r52.runebound", "clip": "climb"},
+      "fall_land": {"asset": "r52.runebound", "clip": "fall_land"},
+      "turn": {"asset": "r52.combat_runebound", "clip": "turn"},
+      "dash_ground": {"asset": "r52.polish_runebound", "clip": "dash_ground_refined"},
+      "dash_air": {"asset": "r52.polish_runebound", "clip": "dash_air_refined"},
+      "combo_1": {"asset": "r52.combat_runebound", "clip": "combo_1"},
+      "combo_2": {"asset": "r52.combat_runebound", "clip": "combo_2"},
+      "combo_3": {"asset": "r52.combat_runebound", "clip": "combo_3"},
+      "air_attack": {"asset": "r52.combat_runebound", "clip": "air_attack"},
+      "descending_attack": {"asset": "r52.combat_runebound", "clip": "descending_attack"}
+    },
+    "rogue/native": {
+      "run": {"asset": "r52.walk_rogue", "clip": "run"},
+      "walk": {"asset": "r52.walk_rogue", "clip": "walk"},
+      "idle": {"asset": "r52.walk_rogue", "clip": "idle"},
+      "jump_launch": {"asset": "r52.rogue", "clip": "jump_launch_rise"},
+      "climb": {"asset": "r52.rogue", "clip": "climb"},
+      "fall_land": {"asset": "r52.rogue", "clip": "fall_land"},
+      "turn": {"asset": "r52.combat_rogue", "clip": "turn"},
+      "dash_ground": {"asset": "r52.polish_rogue", "clip": "dash_ground_refined"},
+      "dash_air": {"asset": "r52.polish_rogue", "clip": "dash_air_refined"},
+      "combo_1": {"asset": "r52.combat_rogue", "clip": "combo_1"},
+      "combo_2": {"asset": "r52.combat_rogue", "clip": "combo_2"},
+      "combo_3": {"asset": "r52.combat_rogue", "clip": "combo_3"},
+      "air_attack": {"asset": "r52.combat_rogue", "clip": "air_attack"},
+      "descending_attack": {"asset": "r52.combat_rogue", "clip": "descending_attack"}
+    },
+    "gadgeteer/native": {
+      "run": {"asset": "r52.clean_gadgeteer", "clip": "run"},
+      "walk": {"asset": "r52.clean_gadgeteer", "clip": "walk"},
+      "jump_launch": {"asset": "r52.gadgeteer", "clip": "jump_launch_rise"},
+      "climb": {"asset": "r52.gadgeteer", "clip": "climb"},
+      "fall_land": {"asset": "r52.gadgeteer", "clip": "fall_land"},
+      "turn": {"asset": "r52.combat_gadgeteer", "clip": "turn"},
+      "dash_ground": {"asset": "r52.polish_gadgeteer", "clip": "dash_ground_refined"},
+      "dash_air": {"asset": "r52.polish_gadgeteer", "clip": "dash_air_refined"},
+      "combo_1": {"asset": "r52.combat_gadgeteer", "clip": "combo_1"},
+      "combo_2": {"asset": "r52.combat_gadgeteer", "clip": "combo_2"},
+      "combo_3": {"asset": "r52.combat_gadgeteer", "clip": "combo_3"},
+      "air_attack": {"asset": "r52.combat_gadgeteer", "clip": "air_attack"},
+      "descending_attack": {"asset": "r52.combat_gadgeteer", "clip": "descending_attack"}
+    }
+  },
+  "events": {
+    "HitConfirmed": {
+      "*": [{"asset": "r52.vfx_impact", "clip": "armored_sparks", "durationMs": 220, "height": 72, "offset": [0, 12], "layer": "front"}],
+      "hammer": [{"asset": "r52.vfx_impact", "clip": "hammer_impact", "durationMs": 220, "height": 72, "offset": [0, 12], "layer": "front"}],
+      "alchemy": [{"asset": "r52.hitfx", "clip": "gadgeteer_burst", "durationMs": 210, "height": 72, "offset": [0, 12], "layer": "front"}]
+    },
+    "HeavyHitConfirmed": {
+      "hammer": [{"asset": "r52.vfx_impact", "clip": "shockwave", "durationMs": 260, "height": 96, "offset": [0, 2], "layer": "back"}, {"asset": "r52.vfx_impact", "clip": "dust", "durationMs": 220, "height": 75, "offset": [0, 2], "layer": "front"}]
+    },
+    "ParryConfirmed": {
+      "*": [{"asset": "r52.vfx_impact", "clip": "parry", "durationMs": 180, "height": 75, "offset": [20, 42], "layer": "front"}]
+    },
+    "BlockConfirmed": {
+      "*": [{"asset": "r52.vfx_impact", "clip": "armored_sparks", "durationMs": 180, "height": 75, "offset": [20, 42], "layer": "front"}]
+    },
+    "ProjectileReleased": {
+      "firearm": [{"asset": "r52.vfx_elements", "clip": "muzzle", "durationMs": 160, "height": 58, "offset": [22, 29], "layer": "front", "socket": "muzzle"}],
+      "magic": [{"asset": "r52.vfx_elements", "clip": "glyph_cast", "durationMs": 160, "height": 58, "offset": [22, 29], "layer": "front", "socket": "release"}],
+      "alchemy": [{"asset": "r52.vfx_elements", "clip": "bomb", "durationMs": 160, "height": 58, "offset": [22, 29], "layer": "front", "socket": "release"}]
+    },
+    "Landed": {
+      "*": [{"asset": "r52.vfx_impact", "clip": "dust", "durationMs": 200, "height": 66, "offset": [0, 0], "layer": "back"}]
+    },
+    "FootDust": {
+      "*": [{"asset": "r52.vfx_impact", "clip": "dust", "durationMs": 200, "height": 66, "offset": [0, 0], "layer": "back"}]
+    }
+  }
+}

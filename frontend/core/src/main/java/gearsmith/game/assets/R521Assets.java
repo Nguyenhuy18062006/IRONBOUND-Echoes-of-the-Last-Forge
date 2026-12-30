@@ -11,16 +11,30 @@ import java.util.HashMap;
 import java.util.Map;
 
 public final class R521Assets implements Disposable {
-    private final FileHandle root = Gdx.files.internal("r521");
-    private final JsonValue manifest = new JsonReader().parse(root.child("art.json"));
-    private final JsonValue definitions = manifest.require("assets");
+    private final FileHandle root;
+    private final JsonValue manifest, definitions, presentation;
     private final Map<String, Texture> textures = new HashMap<>();
     private final Map<String, Frame[]> frames = new HashMap<>();
 
+    public R521Assets() { this(Gdx.files.internal("r521")); }
+
+    public R521Assets(FileHandle root) {
+        this.root = root;
+        manifest = new JsonReader().parse(root.child("art.json"));
+        definitions = manifest.require("assets");
+        presentation = new JsonReader().parse(root.child("presentation.json"));
+        if (presentation.getInt("schemaVersion") != 1) throw new IllegalArgumentException("presentation.schemaVersion");
+    }
+
     public Texture background(String id) { return texture(definitions.require(id).getString("path")); }
 
-    public JsonValue sharedBinding(String hero, String family, String action) {
-        return manifest.require("bindings").require("sharedWeapons").require(hero + "/" + family).require(action);
+    public JsonValue events() { return presentation.require("events"); }
+
+    public JsonValue heroBinding(String hero, String family, String action) {
+        JsonValue overrides = presentation.require("heroBindings").get(hero + "/" + family);
+        JsonValue binding = overrides == null ? null : overrides.get(action);
+        if (binding != null || "native".equals(family)) return binding;
+        return manifest.require("bindings").require("sharedWeapons").require(hero + "/" + family).get(action);
     }
 
     public JsonValue enemyBinding(String enemy, String action) {
@@ -31,14 +45,53 @@ public final class R521Assets implements Disposable {
                          float x, float y, float height, int facing) {
         JsonValue asset = definitions.require(id);
         JsonValue clip = asset.require("clips").require(name);
-        JsonValue indices = clip.require("frameIndices");
-        float frameTime = duration > 0 ? duration / indices.size : clip.getFloat("suggestedFrameMs") / 1000;
-        int index = (int) Math.max(0, time / frameTime);
-        if (duration <= 0 && clip.getBoolean("loop")) index %= indices.size;
-        else index = Math.min(index, indices.size - 1);
         boolean flip = "left".equals(asset.getString("facing")) == (facing > 0);
-        Frame frame = frame(id, asset, indices.getInt(index));
+        Frame frame = frame(id, asset, frameIndex(clip, time, duration));
         frame.drawAt(batch, x, y, height / asset.getFloat("standingHeight"), flip);
+    }
+
+    public static int frameIndex(JsonValue clip, float time, float duration) {
+        JsonValue indices = clip.require("frameIndices");
+        JsonValue times = clip.get("frameDurationsMs");
+        float total = times == null ? indices.size * clip.getFloat("suggestedFrameMs") : 0;
+        if (times != null) {
+            if (times.size != indices.size) throw new IllegalArgumentException("frameDurationsMs: " + clip.name);
+            for (JsonValue entry : times) {
+                if (!(entry.asFloat() > 0)) throw new IllegalArgumentException("frameDurationsMs: " + clip.name);
+                total += entry.asFloat();
+            }
+        }
+        float elapsed = Math.max(0, time) * (duration > 0 ? total / duration : 1000);
+        if (duration <= 0 && clip.getBoolean("loop")) elapsed %= total;
+        if (times == null) {
+            int slot = Math.min(indices.size - 1, (int) (elapsed / clip.getFloat("suggestedFrameMs")));
+            return indices.getInt(slot);
+        }
+        JsonValue frame = indices.child;
+        for (JsonValue entry : times) {
+            if (elapsed < entry.asFloat() || frame.next == null) break;
+            elapsed -= entry.asFloat();
+            frame = frame.next;
+        }
+        return frame.asInt();
+    }
+
+    public boolean socketOffset(JsonValue binding, String socket, float time, float duration,
+                                float height, int facing, float[] result) {
+        if (binding == null || socket == null) return false;
+        JsonValue asset = definitions.require(binding.getString("asset"));
+        JsonValue sockets = asset.get("frameSockets");
+        if (sockets == null) return false;
+        int index = frameIndex(asset.require("clips").require(binding.getString("clip")), time, duration);
+        JsonValue points = sockets.get(Integer.toString(index));
+        JsonValue point = points == null ? null : points.get(socket);
+        if (point == null) return false;
+        JsonValue frame = asset.require("frames").get(index);
+        float scale = height / asset.getFloat("standingHeight");
+        boolean flip = "left".equals(asset.getString("facing")) == (facing > 0);
+        result[0] = (point.getFloat(0) - frame.getFloat(5)) * scale * (flip ? -1 : 1);
+        result[1] = (frame.getFloat(6) - point.getFloat(1)) * scale;
+        return true;
     }
 
     public Frame tile(String id, String tile) {

@@ -49,6 +49,9 @@ def import_pack():
             "clips": {clip["id"]: clip for clip in asset.get("clips", [])},
             "cells": {cell["id"]: cell["frameIndex"] for cell in asset.get("cells", [])},
         }
+        sockets = {str(frame["index"]): frame["socketsPx"] for frame in frames if frame.get("socketsPx")}
+        if sockets:
+            assets[asset_id]["frameSockets"] = sockets
     for path, digest in pages.items():
         if hashlib.sha256((SOURCE / path).read_bytes()).hexdigest() != digest:
             raise ValueError(f"SHA-256 của texture sai: {path}")

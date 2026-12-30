@@ -13,3 +13,7 @@ Nhánh thực hiện là `r521/architecture-refactor`. Mốc lùi là `dccc25a92
 | 9–10 · Migration | Chuyển dữ liệu từng cảnh sau cổng nghiệm thu. Đóng gói người chơi từ Main Menu khi New Game/Continue platformer ổn định. | Năm chương, ba kết thúc, save cũ/mới, cổng level, loot, forge và Windows. |
 
 Giữ namespace hiện có và tách theo trách nhiệm có kiểm chứng. Mỗi thay đổi ổn định được build, kiểm tra và đẩy lên nhánh refactor theo từng commit. Trạng thái thực thi nằm trong [tiến độ](../PROGRESS_R521.md), kết quả ở [QA](../QA_R521.md).
+
+## Sau nghiệm thu chiến dịch và chức năng
+
+Đo dung lượng trước khi dọn. Kiểm tra caller, binding, manifest, nguồn duy nhất và bản sao ngoài project của từng ZIP dự kiến bỏ. Ghi đường dẫn, lý do xóa và dung lượng sau dọn. Rà vòng đời texture, dispose, cấp phát trong render và draw call bằng cùng cảnh/replay. Cổng kết thúc gồm clone sạch, build sạch Desktop/Web, chơi từ gói Windows chính thức duy nhất và commit cleanup riêng trên nhánh refactor.

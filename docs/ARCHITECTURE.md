@@ -107,4 +107,14 @@ Xem [báo cáo kiểm tra](../QA_R521.md) để chạy lại ca vật lý, kỹ 
 
 ## Chuyển phòng trong phiên thử
 
+### Binding animation và VFX
+
+`frontend/assets/r521/presentation.json` ánh xạ `heroBindings[lớp/họ][action]` tới `asset` và `clip`. Với cung và trượng, runtime tiếp tục tra binding bàn giao trong `art.json` khi chưa có override. Có thể thêm pose thi triển theo chính ID kỹ năng. Mỗi clip chấp nhận `frameDurationsMs` theo thứ tự `frameIndices`. Khi gameplay cung cấp thời lượng đòn, renderer co giãn toàn bộ timeline theo cùng tỉ lệ. Damage và release chạy ở tick mô phỏng.
+
+Trong đầu vào importer, `frames[i].socketsPx` ánh xạ tên socket tới cặp [x,y] từ góc trái trên của frame đã đóng gói. Runtime lưu thành `assets[id].frameSockets[index][socket]`. Renderer trừ pivot, áp dụng scale rồi lật X theo hướng gốc. Khi chưa có socket, hiệu ứng dùng `offset` theo pixel logic, X hướng về phía trước và Y hướng lên.
+
+`CombatEffects` nhận ID sự kiện và biến thể (họ vũ khí, lớp, ID đòn hoặc ID kỹ năng). `events[event][variant]` hoặc khóa mặc định `*` chọn một mảng thành phần, mỗi phần có asset, clip, thời lượng ms, chiều cao, offset, socket tùy chọn và lớp vẽ back/front. Hiệu ứng nhận tọa độ tại tick xảy ra sự kiện, giữ nguyên điểm chạm khi nhân vật rời đi và đọc tùy chọn giảm flash khi vẽ. Danh sách art cần bổ sung ở [MISSING_ANIMATION_VFX.md](MISSING_ANIMATION_VFX.md).
+
+### Trạng thái khi đi qua cửa
+
 F3 trao phiên đang chạy cho phòng đích. `PlatformSession.enterRoom` giữ encounter của người chơi, né, tiến trình và mảng địch theo phòng. Motion, liên kết input và camera dùng hình học của đích. Vật phóng thuộc phòng vừa rời. Vị trí và HP của địch được phục hồi khi quay lại. ID thưởng lấy từ spawn gốc qua `canonicalIndex`, dùng cùng quy tắc với save R5. Các lựa chọn F5–F7 thuộc bộ điều khiển thử và khởi tạo phiên mới. Việc đưa giao dịch kho, cờ nhiệm vụ và SaveStore vào đường platformer vẫn còn mở.
