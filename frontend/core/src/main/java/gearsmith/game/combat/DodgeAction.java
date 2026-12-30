@@ -71,6 +71,10 @@ public final class DodgeAction {
         return remaining > 0;
     }
 
+    public void endActiveDodge() {
+        remaining = 0;
+    }
+
     public float elapsed() {
         return duration - remaining;
     }

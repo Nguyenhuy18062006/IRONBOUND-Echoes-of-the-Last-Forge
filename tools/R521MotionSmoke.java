@@ -17,6 +17,13 @@ public final class R521MotionSmoke {
         jump();
         ladder();
         replay();
+        PlatformWorld.Surface left = new PlatformWorld.Surface(0, 610, 100, 10, false);
+        PlatformWorld.Surface middle = new PlatformWorld.Surface(100, 610, 12, 10, true);
+        PlatformWorld.Surface right = new PlatformWorld.Surface(112, 610, 150, 10, false);
+        PlatformWorld joined = world(right, middle, left);
+        check(joined.groundEnemyStep(90, 610, 160, 610) && joined.groundEnemyStep(160, 610, 100, 610),
+            "Quái qua các đoạn sàn liền ở cả hai hướng");
+        check(!world(left, right).groundEnemyStep(90, 610, 160, 610), "Quái dừng trước khe");
     }
 
     private static void dash() {

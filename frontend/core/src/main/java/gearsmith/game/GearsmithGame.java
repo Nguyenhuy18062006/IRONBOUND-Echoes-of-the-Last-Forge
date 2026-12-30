@@ -244,7 +244,7 @@ public final class GearsmithGame extends ApplicationAdapter {
         } else if (screen == Screen.PLATFORMER_ROOM) {
             if (platformerRoom.controlsOpen() || !Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
                 if (!platformerRoom.controlsOpen() && Gdx.input.isKeyJustPressed(Input.Keys.F3)) {
-                    openPlatformerRoom(!platformerRoom.isCamp());
+                    openPlatformerRoom(!platformerRoom.isCamp(), true);
                 }
                 drawPlatformer(dt);
                 return;
@@ -282,11 +282,17 @@ public final class GearsmithGame extends ApplicationAdapter {
     }
 
     private void openPlatformerRoom(boolean camp) {
+        openPlatformerRoom(camp, false);
+    }
+
+    private void openPlatformerRoom(boolean camp, boolean transferSession) {
         if (platformerRoom == null || platformerRoom.isCamp() != camp) {
-            String hero = platformerRoom == null ? "hero.smith" : platformerRoom.heroId();
-            if (platformerRoom != null) platformerRoom.dispose();
-            platformerRoom = new PlatformerView(font, pixel, platformerPreview, camp, settings::gain);
-            platformerRoom.selectHero(hero);
+            PlatformerView previous = platformerRoom;
+            platformerRoom = new PlatformerView(font, pixel, platformerPreview, camp, settings::gain, transferSession ? previous : null);
+            if (previous != null) {
+                if (!transferSession) platformerRoom.selectHero(previous.heroId());
+                previous.dispose();
+            }
             platformerRoom.resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         } else platformerRoom.reset();
         show(Screen.PLATFORMER_ROOM);

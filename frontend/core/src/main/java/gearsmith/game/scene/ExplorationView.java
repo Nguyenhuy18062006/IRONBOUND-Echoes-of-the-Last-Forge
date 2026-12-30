@@ -170,7 +170,7 @@ public final class ExplorationView {
             for (JsonValue spawn : spawnList) {
                 JsonValue foot = spawn.require("foot");
                 String id = spawn.getString("asset");
-                room.spawnIds[index] = spawn.getString("id", room.id + "/" + id + "/" + foot.getInt(0) + "," + foot.getInt(1));
+                room.spawnIds[index] = R5GameplayData.spawnId(room.id, spawn);
                 if (!"dungeon_entry".equals(room.id)) {
                     room.enemies[index] = R5GameplayData.readEnemy(campaign.require("enemies").require(id), foot.getFloat(0), foot.getFloat(1), encounter);
                 }

@@ -104,3 +104,7 @@ flowchart TD
 | `build`, `frontend/*/build`, `.gradle` | EXE, JAR, Web build, ảnh, replay, bản sao lưu làm việc và cache cục bộ. Chỉ bản mới trong `build/windows-release` dùng để mở game. |
 
 Xem [báo cáo kiểm tra](../QA_R521.md) để chạy lại ca vật lý, kỹ năng, đóng gói, WebGL và Desktop. Xem [lộ trình](ROADMAP.md) để đối chiếu thứ tự chuyển cảnh và mốc giữ tương thích save.
+
+## Chuyển phòng trong phiên thử
+
+F3 trao phiên đang chạy cho phòng đích. `PlatformSession.enterRoom` giữ encounter của người chơi, né, tiến trình và mảng địch theo phòng. Motion, liên kết input và camera dùng hình học của đích. Vật phóng thuộc phòng vừa rời. Vị trí và HP của địch được phục hồi khi quay lại. ID thưởng lấy từ spawn gốc qua `canonicalIndex`, dùng cùng quy tắc với save R5. Các lựa chọn F5–F7 thuộc bộ điều khiển thử và khởi tạo phiên mới. Việc đưa giao dịch kho, cờ nhiệm vụ và SaveStore vào đường platformer vẫn còn mở.

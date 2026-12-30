@@ -31,6 +31,7 @@ public final class R521DesktopSmoke extends ApplicationAdapter {
     private boolean primaryHit, observedDash;
     private float lowest = 610, dashDistance;
     private int starts, attacks;
+    private DungeonEncounter.Rat wounded;
 
     public R521DesktopSmoke(int hero, int weapon, String output, String mode) {
         this.hero = hero;
@@ -127,6 +128,7 @@ public final class R521DesktopSmoke extends ApplicationAdapter {
         }
         if (phase == 8) held = Input.Keys.D;
         if (phase == 9 && phaseFrame % 24 == 0) pressed = Input.Keys.F;
+        if (phase == 15 || phase == 16) pressed = Input.Keys.F3;
         if (phase == 10) pressed = Input.Keys.ESCAPE;
         game.render();
         if (phase == 12) {
@@ -263,8 +265,22 @@ public final class R521DesktopSmoke extends ApplicationAdapter {
                 if (encounter.rats()[0].hp < encounter.rats()[0].maxHealth) {
                     primaryHit = true;
                     capture("impact");
-                    advance();
+                    wounded = encounter.rats()[0];
+                    phase = 15;
+                    phaseFrame = -1;
                 } else require(encounter.health() > 0 && phaseFrame < 280, "Đòn phải gây sát thương ở cùng tầng");
+                break;
+            case 15:
+                require((boolean) get(view, "camp") && encounter.rats().length == 0, "Trại an toàn sau giao chiến");
+                capture("return-camp");
+                advance();
+                break;
+            case 16:
+                require(encounter.rats()[0] == wounded && wounded.hp < wounded.maxHealth, "Vết thương còn khi trở lại Hầm");
+                require((int) get(view, "hero") == hero && (int) get(view, "family") == weapon, "Giữ lớp và họ vũ khí");
+                capture("return-dungeon");
+                phase = 10;
+                phaseFrame = -1;
                 break;
             case 10:
                 if (!directPreview) require("MENU".equals(get(game, "screen").toString()), "Esc trở lại menu");

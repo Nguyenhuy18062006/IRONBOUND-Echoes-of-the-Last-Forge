@@ -51,3 +51,7 @@ Khi cần kiểm tra đường từ menu, chạy `frontend/lwjgl3/build/install/
 - Trại lấy nền R5.1 theo `baseBackground` của layout R5.2.1, đặt căn theo mặt sàn rồi cuộn phông ở tỉ lệ phủ viewport. Nhân vật thử cao 116 px, NPC 108 px ở 960×540. Kích thước sprite dùng một hệ số trên cả hai trục. Art bổ sung của Trại và Hầm gồm mố đỡ, xích, các đầu nối nền, bóng chân, tàn lửa và lớp không khí.
 - Đã chuyển vật lý và trình bày của hai cảnh mẫu. Trại còn chờ nối hội thoại, thương nhân, kho, bảng nhiệm vụ, bãi tập và cổng nhiệm vụ chính thức. Các cảnh sau lối vào Hầm, save/Continue platformer của chiến dịch và nghiệm thu đủ năm chương vẫn đang chờ.
 - [Kiểm toán kiến trúc](docs/ARCHITECTURE.md) ghi vai trò các module, vòng phụ thuộc package và ranh giới refactor. [QA](QA_R521.md) ghi asset thực tế, kiểm tra EXE và các tệp đã dọn.
+
+## 30/12 · Trại và Hầm trong cùng phiên thử
+
+Bốn lớp đã qua ca chuyển phòng trong mô phỏng. Input LWJGL3 của Smith đi từ Trại sang Hầm, đánh gây sát thương, quay về Trại rồi trở lại đúng con địch bị thương. Sổ EXP dùng ID spawn tương thích chiến dịch. Địch có thể qua các đoạn sàn liền cùng độ cao. Lưu phiên platformer, replay bounty và cổng bốn lớp còn mở.

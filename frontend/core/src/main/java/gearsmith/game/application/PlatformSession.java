@@ -4,9 +4,12 @@ import gearsmith.game.combat.DodgeAction;
 import gearsmith.game.combat.DungeonEncounter;
 import gearsmith.game.platformer.PlatformCombat;
 import gearsmith.game.platformer.PlatformMotion;
+import gearsmith.game.platformer.PlatformWorld;
 import gearsmith.game.progression.LevelProgression;
 
+import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Supplier;
 
 /** Điều phối một phiên platformer theo bước 120 Hz. */
 public final class PlatformSession {
@@ -16,6 +19,7 @@ public final class PlatformSession {
     private final PlatformCombat combat;
     private final LevelProgression progression;
     private final Map<String, Integer> enemyXp;
+    private final Map<String, DungeonEncounter.Rat[]> roomEnemies;
     private final String weaponSchool;
     private final float moveScale, baseEmber;
     private final boolean safeArea;
@@ -24,19 +28,51 @@ public final class PlatformSession {
 
     public PlatformSession(PlatformMotion motion, DodgeAction dodge, DungeonEncounter encounter, PlatformCombat combat,
                            LevelProgression progression, Map<String, Integer> enemyXp, String weaponSchool,
-                           float moveScale, float baseEmber, boolean safeArea) {
+                           float moveScale, float baseEmber, String roomId, boolean safeArea) {
+        this(motion, dodge, encounter, combat, progression, enemyXp, weaponSchool, moveScale, baseEmber, roomId,
+            safeArea, new HashMap<String, DungeonEncounter.Rat[]>());
+    }
+
+    private PlatformSession(PlatformMotion motion, DodgeAction dodge, DungeonEncounter encounter, PlatformCombat combat,
+                            LevelProgression progression, Map<String, Integer> enemyXp, String weaponSchool,
+                            float moveScale, float baseEmber, String roomId, boolean safeArea,
+                            Map<String, DungeonEncounter.Rat[]> roomEnemies) {
         this.motion = motion;
         this.dodge = dodge;
         this.encounter = encounter;
         this.combat = combat;
         this.progression = progression;
         this.enemyXp = enemyXp;
+        this.roomEnemies = roomEnemies;
+        roomEnemies.put(roomId, encounter.rats());
         this.weaponSchool = weaponSchool;
         this.moveScale = moveScale;
         this.baseEmber = baseEmber;
         this.safeArea = safeArea;
         enemyHealthBefore = new int[encounter.rats().length];
     }
+
+    public PlatformSession enterRoom(PlatformWorld world, String id, float x, float y, boolean safe,
+                                     Supplier<DungeonEncounter.Rat[]> spawnEnemies) {
+        DungeonEncounter.Rat[] enemies = roomEnemies.get(id);
+        if (enemies == null) enemies = spawnEnemies.get();
+        float[] skillPools = combat.skills().snapshot();
+        encounter.transferTo(enemies);
+        dodge.endActiveDodge();
+        PlatformMotion nextMotion = new PlatformMotion(world, dodge, x, y);
+        PlatformCombat nextCombat = new PlatformCombat(world, nextMotion, encounter, dodge,
+            combat.skills().definitions(), baseEmber);
+        nextCombat.skills().capacity(combat.skills().maximum(), false);
+        nextCombat.skills().restore(skillPools);
+        return new PlatformSession(nextMotion, dodge, encounter, nextCombat, progression, enemyXp, weaponSchool,
+            moveScale, baseEmber, id, safe, roomEnemies);
+    }
+
+    public PlatformMotion motion() { return motion; }
+    public DodgeAction dodge() { return dodge; }
+    public DungeonEncounter encounter() { return encounter; }
+    public PlatformCombat combat() { return combat; }
+    public LevelProgression progression() { return progression; }
 
     public void move(int horizontal, int climb, boolean jump, boolean jumpHeld, boolean drop, boolean dash,
                      boolean guard, int skillSlot, int testLevel) {
@@ -61,7 +97,7 @@ public final class PlatformSession {
         healthAfterCombat = encounter.health();
         for (int i = 0; i < enemies.length; i++) {
             DungeonEncounter.Rat enemy = enemies[i];
-            if (enemy.hp == 0 && enemyHealthBefore[i] > 0) awardEnemyXp(enemy.assetId, i);
+            if (enemy.hp == 0 && enemyHealthBefore[i] > 0) awardEnemyXp(enemy);
         }
     }
 
@@ -69,9 +105,9 @@ public final class PlatformSession {
     public int healthAfterCombat() { return healthAfterCombat; }
     public boolean enemyTookDamage(int index) { return encounter.rats()[index].hp < enemyHealthBefore[index]; }
 
-    private void awardEnemyXp(String asset, int index) {
+    private void awardEnemyXp(DungeonEncounter.Rat enemy) {
         LevelProgression.Level before = progression.current();
-        progression.awardOnce(asset + "/" + index, enemyXp.get(asset));
+        progression.awardOnce(enemy.spawnId, enemyXp.get(enemy.assetId));
         LevelProgression.Level after = progression.current();
         if (before == after) return;
         encounter.applyLevelBonuses(after.hpBonus, after.attackBonus, after.defenseBonus);

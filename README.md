@@ -8,6 +8,8 @@ Bản thử gồm Trại Tro Tàn và lối vào Hầm ngục. Hai cảnh dùng 
 
 Menu thử cho phép chọn lớp trước khi vào Trại. Nút Chơi thử và EXE R5.2.1 đã tách khỏi renderer R4. Cảnh Trại hiện là bản thử môi trường. Hội thoại và giao dịch NPC, mở khóa cổng, nhiệm vụ, checkpoint và hành trình năm chương vẫn ở luồng chiến dịch R5.1. Ba kết thúc và cốt truyện dùng dữ liệu canonical đã có. Các bước chuyển chiến dịch được ghi trong [tiến độ R5.2.1](PROGRESS_R521.md).
 
+Chạy bốn bộ hồi quy vật lý, combat, phiên chơi và rèn bằng `gradlew.bat :core:r521Regression` từ gốc repo. Trong preview, F3 giữ trạng thái giao chiến khi đi giữa hai phòng. F7 bắt đầu lại lượt thử.
+
 ## Build từ bản clone sạch
 
 Cần JDK đầy đủ có `jpackage`. Bản thử hiện được kiểm tra với JDK 26.0.1 và Gradle Wrapper 9.4.1. Lần đầu cần kết nối để Wrapper và Gradle tải phụ thuộc. Java dùng chung nhắm tới Java 8 để tương thích GWT.

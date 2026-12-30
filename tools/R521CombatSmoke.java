@@ -1,6 +1,7 @@
 package gearsmith.game.scene;
 
 import com.badlogic.gdx.files.FileHandle;
+import gearsmith.game.application.PlatformSession;
 import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
 import gearsmith.game.combat.ClassActions;
@@ -21,10 +22,44 @@ public final class R521CombatSmoke {
         for (JsonValue hero : HEROES) {
             Fixture fixture = new Fixture(hero, 800, 610);
             combo(fixture);
+            roomTransfer(hero);
             for (int slot = 0; slot < 2; slot++) skill(hero, slot);
         }
         terrain();
         System.out.println("PASS: chuỗi ba đòn của bốn lớp, tám kỹ năng, giới hạn tầng và tuần tra.");
+    }
+
+    private static void roomTransfer(JsonValue hero) {
+        Fixture f = new Fixture(hero, 129, 610);
+        gearsmith.game.progression.LevelProgression levels = R5GameplayData.readProgression(BASE.require("progression").require("levels"));
+        float ember = f.input.skills().maximum();
+        DungeonEncounter.Rat[] enemies = f.combat.rats();
+        enemies[0].spawnId = "dungeon_entry/enemy.rat/385,295";
+        f.combat.activateEnemies(new DungeonEncounter.Rat[0]);
+        PlatformSession camp = new PlatformSession(f.motion, f.dodge, f.combat, f.input, levels,
+            java.util.Collections.singletonMap("enemy.rat", 12), f.school, 1, ember, "camp", true);
+        PlatformSession room = camp.enterRoom(f.world, "dungeon_entry", 100, 610, false, () -> enemies);
+        for (int i = 0; i < 1200 && enemies[0].hp > 0; i++) {
+            room.move(0, 0, false, false, false, false, false, -1, 1);
+            room.resolveCombat(i % 12 == 0, false, false, false, false);
+        }
+        require(enemies[0].hp == 0 && levels.experience() == 12, "XP qua đòn trúng thực");
+        f.dodge.request();
+        room.combat().skills().restore(new float[] {ember - 1, 2, 4});
+        int hp = f.combat.health(), ammo = f.combat.ammunition();
+        float stamina = f.dodge.stamina(), cooldown = f.combat.primaryCooldownRemaining();
+        java.util.function.Supplier<DungeonEncounter.Rat[]> unexpected = () -> { throw new AssertionError("Spawn lại"); };
+        camp = room.enterRoom(f.world, "camp", 100, 610, true, unexpected);
+        room = camp.enterRoom(f.world, "dungeon_entry", 100, 610, false, unexpected);
+        require(room.encounter().rats()[0] == enemies[0] && enemies[0].hp == 0, "Trạng thái địch qua cửa");
+        require(room.encounter().health() == hp && room.encounter().ammunition() == ammo
+            && room.dodge().stamina() == stamina && room.encounter().primaryCooldownRemaining() == cooldown,
+            "HP, đạn, thể lực và hồi đòn qua cửa");
+        require(!room.dodge().active() && !room.dodge().tryStart(), "Qua cửa giữ hồi lướt");
+        require(room.combat().skills().ember() == ember - 1 && room.combat().skills().cooldown(1) == 4,
+            "Ember và hồi kỹ năng qua cửa");
+        levels.restore(levels.experience(), levels.rewardedSources());
+        require(!levels.awardOnce(enemies[0].spawnId, 12) && levels.experience() == 12, "Sổ thưởng sau khi phục hồi");
     }
 
     private static void combo(Fixture f) {

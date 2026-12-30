@@ -52,12 +52,17 @@ public final class DungeonEncounter {
         this.baseMaxHealth = maxHealth;
         this.baseDefense = defense;
         this.baseAttack = hammer.attack;
-        rats = new Rat[spawns.length];
-        for (int i = 0; i < spawns.length; i++) {
-            rats[i] = new Rat("enemy.rat", spawns[i][0], spawns[i][1], lunge.health, lunge.defense, lunge.speed,
+        rats = spawnRats(spawns);
+        reset();
+    }
+
+    public Rat[] spawnRats(float[][] feet) {
+        Rat[] enemies = new Rat[feet.length];
+        for (int i = 0; i < feet.length; i++) {
+            enemies[i] = new Rat("enemy.rat", feet[i][0], feet[i][1], lunge.health, lunge.defense, lunge.speed,
                 new EnemyAttack[] {lunge.attack}, lunge.attackLead);
         }
-        reset();
+        return enemies;
     }
 
     public void reset() {
@@ -81,6 +86,14 @@ public final class DungeonEncounter {
 
     public void activateEnemies(Rat[] enemies) {
         leaveRoom();
+        rats = enemies;
+    }
+
+    public void transferTo(Rat[] enemies) {
+        // Keep the player's timed effects and each room's AI state across an ordinary door.
+        guarding = charging = heavySwing = counterSwing = false;
+        hammerRemaining = swingDuration = swingContact = chargeTime = guardElapsed = 0;
+        projectiles.clear();
         rats = enemies;
     }
 
@@ -693,6 +706,7 @@ public final class DungeonEncounter {
     public static final class Rat {
         final float spawnX, spawnY;
         public final String assetId;
+        public String spawnId;
         public final int maxHealth;
         public final float attackLead;
         final int defense;

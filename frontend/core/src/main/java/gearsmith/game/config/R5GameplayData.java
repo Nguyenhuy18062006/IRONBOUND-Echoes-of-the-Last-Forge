@@ -11,6 +11,11 @@ import java.util.Map;
 public final class R5GameplayData {
     private R5GameplayData() {}
 
+    public static String spawnId(String scene, JsonValue spawn) {
+        JsonValue foot = spawn.require("foot");
+        return spawn.getString("id", scene + "/" + spawn.getString("asset") + "/" + foot.getInt(0) + "," + foot.getInt(1));
+    }
+
     public static Map<String, Integer> readRewards(JsonValue rewards) {
         Map<String, Integer> result = new HashMap<String, Integer>();
         for (JsonValue entry : rewards) result.put(entry.name, entry.asInt());

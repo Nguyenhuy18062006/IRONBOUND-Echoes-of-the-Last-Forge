@@ -3,3 +3,26 @@ apply plugin: 'java-library'
 dependencies {
     api "com.badlogicgames.gdx:gdx:${gdxVersion}"
 }
+
+sourceSets {
+    smoke {
+        java.srcDir rootProject.file('tools')
+        java.include 'CombatSmoke.java', 'ForgeSmoke.java', 'R521MotionSmoke.java', 'R521CombatSmoke.java'
+        compileClasspath += sourceSets.main.output + configurations.compileClasspath
+        runtimeClasspath += sourceSets.main.output + configurations.runtimeClasspath
+    }
+}
+
+def regressionSuites = ['R521MotionSmoke', 'gearsmith.game.scene.R521CombatSmoke', 'gearsmith.game.CombatSmoke', 'ForgeSmoke']
+def smokeTasks = regressionSuites.collect { suite ->
+    tasks.register(suite.tokenize('.').last().uncapitalize(), JavaExec) {
+        dependsOn smokeClasses
+        classpath = sourceSets.smoke.runtimeClasspath
+        mainClass = suite
+        workingDir rootProject.projectDir
+    }
+}
+tasks.register('r521Regression') {
+    group = 'verification'
+    dependsOn smokeTasks
+}

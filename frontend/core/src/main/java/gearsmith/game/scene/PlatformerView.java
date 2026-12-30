@@ -76,7 +76,7 @@ public final class PlatformerView implements Disposable {
     private final float[] enemyX, enemyMotionTime;
     private final float[] hitTime, hitX, hitY;
     private final float spawnX, spawnY;
-    private final String terrain;
+    private final String scene, terrain;
     private final Exploration.Prop[] props;
     private PlatformMotion motion;
     private DodgeAction dodge;
@@ -93,7 +93,8 @@ public final class PlatformerView implements Disposable {
     private boolean showCollision, jumpPending, dropPending, dashPending, primaryPending, secondaryPending, reloadPending;
     private String pose;
 
-    public PlatformerView(BitmapFont font, Texture pixel, boolean standalone, boolean camp, R5Audio.Mix mix) {
+    public PlatformerView(BitmapFont font, Texture pixel, boolean standalone, boolean camp, R5Audio.Mix mix,
+                         PlatformerView previous) {
         this.font = font;
         this.pixel = pixel;
         this.standalone = standalone;
@@ -105,7 +106,7 @@ public final class PlatformerView implements Disposable {
         JsonReader reader = new JsonReader();
         baseData = reader.parse(Gdx.files.internal("exploration/scenes.json"));
         actions = baseData.require("actions");
-        String scene = camp ? "camp" : "dungeon_entry";
+        scene = camp ? "camp" : "dungeon_entry";
         layout = reader.parse(Gdx.files.internal("r521/layouts.json")).require("scenes").require(scene);
         terrain = layout.getString("terrainSet");
         background = camp ? baseArt.picture("backgrounds", layout.getString("baseBackground"))
@@ -156,15 +157,32 @@ public final class PlatformerView implements Disposable {
         hitTime = new float[spawns.size];
         index = 0;
         for (JsonValue enemy : spawns) enemyFeet[index++] = enemy.require("foot").asFloatArray();
-        reset();
+        if (previous == null) {
+            reset();
+        } else {
+            hero = previous.hero;
+            family = previous.family;
+            enemyType = previous.enemyType;
+            testLevel = previous.testLevel;
+            weaponSchool = previous.weaponSchool;
+            reduceShake = previous.reduceShake;
+            reduceFlash = previous.reduceFlash;
+            session = previous.session.enterRoom(world, scene, spawnX, spawnY, camp,
+                () -> spawnEnemies(previous.encounter));
+            bindSession();
+            resetPresentation();
+        }
+    }
+
+    private JsonValue canonicalRoom(String scene) {
+        for (JsonValue room : baseArt.manifest().require("campaign").require("rooms")) {
+            if (scene.equals(room.getString("id"))) return room;
+        }
+        throw new IllegalArgumentException("Thiếu cảnh canonical " + scene);
     }
 
     private Exploration.Prop[] readProps(String scene, JsonValue proposed) {
-        JsonValue canonical = null;
-        for (JsonValue room : baseArt.manifest().require("campaign").require("rooms")) {
-            if (scene.equals(room.getString("id"))) canonical = room.require("props");
-        }
-        if (canonical == null) throw new IllegalArgumentException("Thiếu cảnh canonical " + scene);
+        JsonValue canonical = canonicalRoom(scene).require("props");
         Exploration.Prop[] result = new Exploration.Prop[proposed.size];
         int index = 0;
         for (JsonValue position : proposed) {
@@ -183,19 +201,11 @@ public final class PlatformerView implements Disposable {
         String nativeSchool = heroData.require("weapon").getString("weaponSchool");
         weaponSchool = family == 0 ? nativeSchool : FAMILIES[family];
         encounter = R5GameplayData.readCombat(baseData, enemyFeet, heroData, nativeSchool);
-        if (!camp && enemyType != 0) {
-            String asset = "enemy." + ENEMIES[enemyType];
-            JsonValue definition = baseArt.manifest().require("campaign").require("enemies").require(asset);
-            encounter.activateEnemies(new DungeonEncounter.Rat[] {
-                R5GameplayData.readEnemy(definition, enemyFeet[0][0], enemyFeet[0][1], encounter)
-            });
-        }
+        encounter.activateEnemies(spawnEnemies(encounter));
         if (family != 0) {
             JsonValue profile = baseArt.manifest().require("campaign").require("sharedProfiles").require("shared." + weaponSchool);
             R5GameplayData.configureSharedWeapon(encounter, profile, stats);
         }
-        if (baseScene != null) baseScene.dispose();
-        baseScene = new R5SceneArt(baseArt, (int) world.height, heroData.getString("id"), HERO_HEIGHT);
         float speedScale = 1 + stats.getFloat("moveSpeedPct", 0) / 100;
         JsonValue stamina = actions.require("stamina"), rule = actions.require("dodge");
         dodge = new DodgeAction(stats.getFloat("maxStamina"), stamina.getFloat("regenPerSec"),
@@ -212,7 +222,45 @@ public final class PlatformerView implements Disposable {
         progression = R5GameplayData.readProgression(baseData.require("progression").require("levels"));
         session = new PlatformSession(motion, dodge, encounter, combatInputs, progression,
             R5GameplayData.readRewards(baseArt.manifest().require("campaign").require("enemyXp")), weaponSchool,
-            speedScale, baseEmber, camp);
+            speedScale, baseEmber, scene, camp);
+        resetPresentation();
+    }
+
+    private DungeonEncounter.Rat[] spawnEnemies(DungeonEncounter activeCombat) {
+        if (enemyType == 0 || camp) {
+            JsonValue definitions = baseArt.manifest().require("campaign").require("enemies");
+            JsonValue canonical = canonicalRoom(scene).require("enemySpawns");
+            DungeonEncounter.Rat[] result = new DungeonEncounter.Rat[enemyFeet.length];
+            int index = 0;
+            for (JsonValue entry : layout.require("enemySpawns")) {
+                JsonValue source = canonical.get(entry.getInt("canonicalIndex"));
+                String id = entry.getString("asset");
+                if (!id.equals(source.getString("asset"))) throw new IllegalArgumentException("Spawn mismatch " + scene);
+                DungeonEncounter.Rat enemy = R5GameplayData.readEnemy(definitions.require(id),
+                    enemyFeet[index][0], enemyFeet[index][1], activeCombat);
+                enemy.spawnId = R5GameplayData.spawnId(scene, source);
+                result[index++] = enemy;
+            }
+            return result;
+        }
+        String asset = "enemy." + ENEMIES[enemyType];
+        JsonValue definition = baseArt.manifest().require("campaign").require("enemies").require(asset);
+        DungeonEncounter.Rat preview = R5GameplayData.readEnemy(definition, enemyFeet[0][0], enemyFeet[0][1], activeCombat);
+        preview.spawnId = "preview/" + scene + "/" + asset;
+        return new DungeonEncounter.Rat[] {preview};
+    }
+
+    private void bindSession() {
+        motion = session.motion();
+        dodge = session.dodge();
+        encounter = session.encounter();
+        progression = session.progression();
+        combatInputs = session.combat();
+    }
+
+    private void resetPresentation() {
+        if (baseScene != null) baseScene.dispose();
+        baseScene = new R5SceneArt(baseArt, (int) world.height, heroId(), HERO_HEIGHT);
         camera.reset(world, spawnX, spawnY);
         accumulator = poseTime = defeatTime = 0;
         hitstopTicks = 0;
@@ -226,7 +274,7 @@ public final class PlatformerView implements Disposable {
         lastFacing = motion.facing();
         for (int i = 0; i < TRAIL_FRAMES; i++) trailAge[i] = 1;
         for (int i = 0; i < hitTime.length; i++) {
-            enemyX[i] = enemyFeet[i][0];
+            enemyX[i] = i < encounter.rats().length ? encounter.rats()[i].x : enemyFeet[i][0];
             enemyMotionTime[i] = hitTime[i] = 1;
         }
     }
@@ -558,20 +606,21 @@ public final class PlatformerView implements Disposable {
 
     private void drawEnemies(SpriteBatch batch) {
         DungeonEncounter.Rat[] rats = encounter.rats();
-        String enemy = ENEMIES[enemyType];
-        float height = ENEMY_HEIGHT[enemyType];
         for (int i = 0; i < rats.length; i++) {
             DungeonEncounter.Rat rat = rats[i];
+            String enemy = rat.assetId.substring("enemy.".length());
+            int type = java.util.Arrays.asList(ENEMIES).indexOf(enemy);
+            float height = ENEMY_HEIGHT[type];
             String action = rat.hp == 0 ? "defeat" : rat.hurt > 0 || rat.stagger > 0 ? "hurt"
-                : rat.phaseTransition > 0 ? "phase_transition" : enemyType >= 5 && rat.windup > 0 ? "telegraph"
-                    : rat.windup > 0 || rat.recovery > 0 ? "attack" : enemyMotionTime[i] == 0 && enemyType != 0 ? "idle" : "move";
+                : rat.phaseTransition > 0 ? "phase_transition" : type >= 5 && rat.windup > 0 ? "telegraph"
+                    : rat.windup > 0 || rat.recovery > 0 ? "attack" : enemyMotionTime[i] == 0 && type != 0 ? "idle" : "move";
             float time = "defeat".equals(action) ? rat.defeat : "hurt".equals(action) ? hitTime[i]
                 : "phase_transition".equals(action) ? 0.45f - rat.phaseTransition
                 : "telegraph".equals(action) ? rat.warningDuration - rat.windup
-                : "attack".equals(action) ? enemyType >= 5 ? rat.attack.recovery - rat.recovery
+                : "attack".equals(action) ? type >= 5 ? rat.attack.recovery - rat.recovery
                     : rat.warningDuration - rat.windup + (rat.recovery > 0 ? rat.attack.recovery - rat.recovery : 0)
                     : enemyMotionTime[i];
-            float duration = "attack".equals(action) ? enemyType >= 5 ? 0.35f : rat.warningDuration + 0.12f
+            float duration = "attack".equals(action) ? type >= 5 ? 0.35f : rat.warningDuration + 0.12f
                 : "telegraph".equals(action) ? rat.warningDuration : "phase_transition".equals(action) ? 0.45f : 0;
             JsonValue binding = art.enemyBinding(enemy, action);
             baseScene.shadow(batch, rat.x, rat.y, height * 0.94f, height * 0.24f);

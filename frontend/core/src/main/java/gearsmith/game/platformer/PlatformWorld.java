@@ -84,8 +84,20 @@ public final class PlatformWorld {
 
     public boolean groundEnemyStep(float fromX, float fromY, float toX, float toY) {
         if (Math.abs(fromY - toY) >= 0.0001f) return false;
-        Surface floor = support(fromX, fromY, 0);
-        return floor != null && floor == support(toX, toY, 0) && sweepX(fromX, fromY, toX, 7, 20) == toX;
+        if (sweepX(fromX, fromY, toX, 7, 20) != toX) return false;
+        float left = Math.min(fromX, toX), right = Math.max(fromX, toX);
+        float covered = left;
+        do {
+            float previous = covered;
+            for (Surface floor : surfaces) {
+                if (Math.abs(floor.top - fromY) < 0.01f && floor.left <= covered && floor.right >= covered) {
+                    covered = floor.right;
+                    if (covered >= right) return true;
+                }
+            }
+            if (covered == previous) return false;
+        } while (covered < right);
+        return true;
     }
 
     public boolean clearLine(float fromX, float fromY, float toX, float toY) {

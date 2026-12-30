@@ -48,3 +48,5 @@ Công nghệ backend và deployment theo [ROADMAP.md](ROADMAP.md).
 - [ ] Nghiệm thu di chuyển, animation, combat và AI cả bốn lớp ở phòng thử lối vào Hầm.
 - [ ] Chuyển 19 cảnh sau khi phòng thử đạt yêu cầu, tiếp theo kiểm thử chiến dịch và bản Windows.
 - Xem [tiến độ](../PROGRESS_R521.md) và [kết quả kiểm thử](../QA_R521.md).
+
+- [x] Kiểm tra F3 giữ quái và tài nguyên giữa hai phòng thử, và quái đi qua sàn liền. Chạy `:core:r521Regression` cùng build Desktop/Web. Bằng chứng ngày 30/12 trong [QA](../QA_R521.md).
