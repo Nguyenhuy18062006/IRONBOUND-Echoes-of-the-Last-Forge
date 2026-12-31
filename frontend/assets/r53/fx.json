@@ -1,0 +1,244 @@
+{
+  "events": {
+    "hammer_rise": {
+      "asset": "r53.fx.forge",
+      "clip": "hammer_rise",
+      "trigger": "AttackActive",
+      "anchor": "weapon_grip",
+      "layer": "front",
+      "durationMs": 324,
+      "height": 148,
+      "blend": "add"
+    },
+    "anvil_break": {
+      "asset": "r53.fx.forge",
+      "clip": "anvil_break",
+      "trigger": "HitConfirmed",
+      "anchor": "surface",
+      "layer": "front",
+      "durationMs": 510,
+      "height": 128,
+      "blend": "add"
+    },
+    "ember_dash": {
+      "asset": "r53.fx.forge",
+      "clip": "ember_dash",
+      "trigger": "DashStarted",
+      "anchor": "dash_origin",
+      "layer": "back",
+      "durationMs": 510,
+      "height": 128,
+      "blend": "add"
+    },
+    "rivets": {
+      "asset": "r53.fx.forge",
+      "clip": "rivets",
+      "trigger": "HitConfirmed",
+      "anchor": "contact",
+      "layer": "front",
+      "durationMs": 510,
+      "height": 128,
+      "blend": "add"
+    },
+    "coal_vent": {
+      "asset": "r53.fx.forge",
+      "clip": "coal_vent",
+      "trigger": "VentActive",
+      "anchor": "surface",
+      "layer": "front",
+      "durationMs": 510,
+      "height": 128,
+      "blend": "add"
+    },
+    "forge_nova": {
+      "asset": "r53.fx.forge",
+      "clip": "forge_nova",
+      "trigger": "PhaseChanged",
+      "anchor": "core",
+      "layer": "front",
+      "durationMs": 510,
+      "height": 222,
+      "blend": "add"
+    },
+    "sword_arc": {
+      "asset": "r53.fx.rune",
+      "clip": "sword_arc",
+      "trigger": "AttackActive",
+      "anchor": "weapon_grip",
+      "layer": "front",
+      "durationMs": 277,
+      "height": 159,
+      "blend": "add"
+    },
+    "guardian": {
+      "asset": "r53.fx.rune",
+      "clip": "guardian",
+      "trigger": "GuardianCast",
+      "anchor": "chest",
+      "layer": "back",
+      "durationMs": 723,
+      "height": 128,
+      "blend": "add"
+    },
+    "perfect_parry": {
+      "asset": "r53.fx.rune",
+      "clip": "perfect_parry",
+      "trigger": "ParryConfirmed",
+      "anchor": "contact",
+      "layer": "front",
+      "durationMs": 312,
+      "height": 94,
+      "blend": "add"
+    },
+    "staff_orbit": {
+      "asset": "r53.fx.rune",
+      "clip": "staff_orbit",
+      "trigger": "CastWindup",
+      "anchor": "release",
+      "layer": "back",
+      "durationMs": 510,
+      "height": 128,
+      "blend": "add"
+    },
+    "aether_release": {
+      "asset": "r53.fx.rune",
+      "clip": "aether_release",
+      "trigger": "ProjectileReleased",
+      "anchor": "release",
+      "layer": "front",
+      "durationMs": 510,
+      "height": 128,
+      "blend": "add"
+    },
+    "beam_impact": {
+      "asset": "r53.fx.rune",
+      "clip": "beam_impact",
+      "trigger": "HitConfirmed",
+      "anchor": "contact",
+      "layer": "front",
+      "durationMs": 510,
+      "height": 148,
+      "blend": "add"
+    },
+    "muzzle": {
+      "asset": "r53.fx.hunt",
+      "clip": "muzzle",
+      "trigger": "ProjectileReleased",
+      "anchor": "muzzle",
+      "layer": "front",
+      "durationMs": 204,
+      "height": 57,
+      "blend": "add"
+    },
+    "arrow_wake": {
+      "asset": "r53.fx.hunt",
+      "clip": "arrow_wake",
+      "trigger": "ProjectileReleased",
+      "anchor": "follow_projectile",
+      "layer": "front",
+      "durationMs": 306,
+      "height": 96,
+      "blend": "add"
+    },
+    "piercing_hit": {
+      "asset": "r53.fx.hunt",
+      "clip": "piercing_hit",
+      "trigger": "HitConfirmed",
+      "anchor": "contact",
+      "layer": "front",
+      "durationMs": 510,
+      "height": 128,
+      "blend": "add"
+    },
+    "claw_cut": {
+      "asset": "r53.fx.hunt",
+      "clip": "claw_cut",
+      "trigger": "AttackActive",
+      "anchor": "claw",
+      "layer": "front",
+      "durationMs": 297,
+      "height": 110,
+      "blend": "add"
+    },
+    "root_burst": {
+      "asset": "r53.fx.hunt",
+      "clip": "root_burst",
+      "trigger": "HitConfirmed",
+      "anchor": "surface",
+      "layer": "front",
+      "durationMs": 510,
+      "height": 128,
+      "blend": "alpha"
+    },
+    "spore_breath": {
+      "asset": "r53.fx.hunt",
+      "clip": "spore_breath",
+      "trigger": "SporeCast",
+      "anchor": "mouth",
+      "layer": "front",
+      "durationMs": 796,
+      "height": 128,
+      "blend": "alpha"
+    },
+    "coil": {
+      "asset": "r53.fx.works",
+      "clip": "coil",
+      "trigger": "DeviceActive",
+      "anchor": "device",
+      "layer": "front",
+      "durationMs": 510,
+      "height": 128,
+      "blend": "add"
+    },
+    "phial_break": {
+      "asset": "r53.fx.works",
+      "clip": "phial_break",
+      "trigger": "HitConfirmed",
+      "anchor": "contact",
+      "layer": "front",
+      "durationMs": 510,
+      "height": 128,
+      "blend": "add"
+    },
+    "alchemical_mist": {
+      "asset": "r53.fx.works",
+      "clip": "alchemical_mist",
+      "trigger": "MistCast",
+      "anchor": "release",
+      "layer": "front",
+      "durationMs": 857,
+      "height": 128,
+      "blend": "alpha"
+    },
+    "piston": {
+      "asset": "r53.fx.works",
+      "clip": "piston",
+      "trigger": "AttackActive",
+      "anchor": "drill",
+      "layer": "front",
+      "durationMs": 510,
+      "height": 128,
+      "blend": "add"
+    },
+    "steam": {
+      "asset": "r53.fx.works",
+      "clip": "steam",
+      "trigger": "VentActive",
+      "anchor": "vent",
+      "layer": "front",
+      "durationMs": 739,
+      "height": 128,
+      "blend": "alpha"
+    },
+    "brass_alarm": {
+      "asset": "r53.fx.works",
+      "clip": "brass_alarm",
+      "trigger": "Telegraph",
+      "anchor": "surface",
+      "layer": "back",
+      "durationMs": 918,
+      "height": 128,
+      "blend": "add"
+    }
+  }
+}

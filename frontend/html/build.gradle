@@ -1,3 +1,5 @@
+import org.apache.tools.ant.filters.FixCrLfFilter
+
 configurations {
     gwtCompiler
 }
@@ -62,7 +64,20 @@ tasks.register('dist', Sync) {
 tasks.register('standalone', Sync) {
     dependsOn 'compileGwt'
     from(gwtRoot) {
-        include 'game/**', 'assets/**'
+        include 'game/**', 'assets/assets.txt', 'assets/audio/**', 'assets/r5/**', 'assets/r521/**',
+            'assets/r522/**', 'assets/r53/**', 'assets/exploration/scenes-*.json',
+            'assets/exploration/vietnamese-*.fnt', 'assets/exploration/vietnamese-*.png', 'assets/exploration/licenses/**'
+        filesMatching('assets/assets.txt') {
+            filter { String line ->
+                def path = line.split(':', 3)[1]
+                def roots = ['assets', 'audio', 'r5', 'r521', 'r522', 'r53', 'exploration']
+                def shared = ['exploration/scenes.json', 'exploration/vietnamese.fnt', 'exploration/vietnamese.png']
+                (path in roots || path in shared || path == 'exploration/licenses' || path.startsWith('exploration/licenses/')
+                    || path.tokenize('/').first() in (roots - ['exploration', 'assets'])) ? line : null
+            }
+            // Preloader của libGDX đọc cờ preload sau khi tách theo LF.
+            filter(FixCrLfFilter, eol: FixCrLfFilter.CrLf.newInstance('lf'))
+        }
     }
     from 'src/main/standalone'
     from(new File(gameAssets, 'r5/icons/ironbound_32.png')) {

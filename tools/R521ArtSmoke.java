@@ -2,6 +2,7 @@ import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
 import gearsmith.game.assets.R521Assets;
+import gearsmith.game.presentation.IdleBreathing;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -12,6 +13,31 @@ public final class R521ArtSmoke {
         JsonReader reader = new JsonReader();
         JsonValue manifest = reader.parse(root.child("art.json"));
         JsonValue assets = manifest.require("assets");
+        FileHandle expansion = new FileHandle("frontend/assets/r522");
+        JsonValue expansionAssets = reader.parse(expansion.child("art.json")).require("assets");
+        R521Assets runtime = new R521Assets(root, expansion);
+        for (String hero : new String[] {"smith", "runebound", "rogue", "gadgeteer"}) {
+            for (String family : new String[] {"bow", "magic"}) {
+                for (String action : new String[] {"combo_2","combo_3","guard_enter","guard_hold","parry","counter"}) {
+                    JsonValue binding = runtime.heroBinding(hero, family, action);
+                    int index = runtime.bindingFrame(binding, 0.24f, 0.4f);
+                    require(index >= 0);
+                    if ("guard_hold".equals(action)) require(index == runtime.bindingFrame(binding, 0, 0.4f));
+                }
+                for (String skill : new String[] {"class.warrior.guardian", "class.gadget.mine", "class.gadget.mist"}) {
+                    if (hero.equals(skill.contains("warrior") ? "runebound" : "gadgeteer"))
+                        require(runtime.heroBinding(hero, family, skill).getString("asset").startsWith("r522."));
+                }
+            }
+        }
+        for (JsonValue attack : reader.parse(expansion.child("attacks.json"))) {
+            int candidate = attack.getInt("activeFrameCandidate");
+            JsonValue clip = assets.require(attack.getString("asset")).require("clips").require(attack.getString("clip"));
+            require(runtime.bindingFrame(attack, runtime.attackTime(attack, true, 0), 1) == clip.require("frameIndices").getInt(candidate));
+        }
+        runtime.dispose();
+        checkR53(root, expansion, reader);
+        checkIdleBreathing();
         JsonValue presentation = reader.parse(root.child("presentation.json"));
         int frames = 0;
         for (JsonValue asset : assets) {
@@ -27,7 +53,7 @@ public final class R521ArtSmoke {
         for (JsonValue event : presentation.require("events")) {
             for (JsonValue variant : event) {
                 for (JsonValue effect : variant) {
-                    checkBinding(assets, effect);
+                    checkBinding(assets.has(effect.getString("asset")) ? assets : expansionAssets, effect);
                     require(effect.getFloat("durationMs") > 0 && effect.getFloat("height") > 0);
                     require(effect.require("offset").size == 2);
                     require("front".equals(effect.getString("layer")) || "back".equals(effect.getString("layer")));
@@ -62,6 +88,72 @@ public final class R521ArtSmoke {
 
     private static void checkBinding(JsonValue assets, JsonValue binding) {
         assets.require(binding.getString("asset")).require("clips").require(binding.getString("clip"));
+    }
+
+    private static void checkR53(FileHandle root, FileHandle expansion, JsonReader reader) {
+        FileHandle pack = new FileHandle("frontend/assets/r53");
+        R521Assets art = new R521Assets(root, expansion, pack);
+        JsonValue sync = reader.parse(pack.child("bindings.json")).require("sync");
+        for (String hero : new String[] {"smith", "runebound", "rogue", "gadgeteer"}) {
+            for (String family : new String[] {"native", "bow", "magic"}) {
+                if ("native".equals(family)) {
+                    JsonValue dash = art.heroBinding(hero, family, "dash_ground");
+                    require(dash.getString("asset").startsWith("r53."));
+                    require(art.suggestedEffect(dash, "DashStarted") == null);
+                    checkContact(art, sync, art.heroBinding(hero, family, "combo_1"));
+                } else {
+                    require(!art.heroBinding(hero, family, "dash_ground").getString("asset").startsWith("r53."));
+                    require(!art.heroBinding(hero, family, "primary_attack").getString("asset").startsWith("r53."));
+                }
+                checkContact(art, sync, art.heroBinding(hero, family, "combo_2"));
+                checkContact(art, sync, art.heroBinding(hero, family, "combo_3"));
+            }
+        }
+        int reviewed = 0, retained = 0;
+        for (JsonValue candidate : reader.parse(pack.child("enemy-attacks.json"))) {
+            JsonValue binding = art.reviewedAttack(candidate.name);
+            if (binding == null) {
+                require(art.attackBinding(candidate.name) != null);
+                retained++;
+            } else {
+                checkContact(art, sync, binding);
+                reviewed++;
+            }
+        }
+        require(reviewed == 16 && retained == 7);
+        art.dispose();
+        System.out.println("PASS R53 contact markers for 28 combo clips and 16 enemy attacks, 7 attack fallbacks");
+    }
+
+    private static void checkIdleBreathing() {
+        for (int hero = 0; hero < 4; hero++) {
+            IdleBreathing idle = new IdleBreathing();
+            int slots = 0;
+            for (int tick = 0; tick < 285; tick++) {
+                idle.advance(1f / 120, hero, false, 1);
+                slots |= 1 << idle.slot();
+            }
+            require(idle.mode() == IdleBreathing.Mode.NORMAL && slots == 15);
+            idle.advance(1f / 120, hero, true, 1);
+            require(idle.mode() == IdleBreathing.Mode.COMBAT);
+            idle.advance(1f / 120, hero, true, 0.20f);
+            require(idle.mode() == IdleBreathing.Mode.EXHAUSTED);
+            idle.advance(1f / 120, hero, false, 0.30f);
+            require(idle.mode() == IdleBreathing.Mode.EXHAUSTED);
+            idle.advance(1f / 120, hero, false, 0.44f);
+            require(idle.mode() == IdleBreathing.Mode.NORMAL);
+        }
+        System.out.println("PASS idle weighted slots and combat/exhaustion transitions");
+    }
+
+    private static void checkContact(R521Assets art, JsonValue sync, JsonValue binding) {
+        JsonValue marker = sync.require(binding.getString("asset") + "/" + binding.getString("clip"));
+        float time = art.attackTime(binding, true, 0);
+        require(art.bindingFrame(binding, time, 1) == marker.getInt("sourceFrame"));
+        float[] left = new float[2], right = new float[2];
+        require(art.socketOffset(binding, "ground", time, 1, 116, -1, left));
+        require(art.socketOffset(binding, "ground", time, 1, 116, 1, right));
+        require(left[0] == 0 && left[1] == 0 && right[0] == 0 && right[1] == 0);
     }
 
     private static void require(boolean value) { if (!value) throw new AssertionError(); }

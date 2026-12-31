@@ -4,6 +4,8 @@ import gearsmith.game.combat.DodgeAction;
 
 /** Mô phỏng di chuyển ở 120 Hz, độc lập với renderer và bàn phím. */
 public final class PlatformMotion {
+    public enum DashProfile { LINEAR_DECELERATION, FRONT_LOADED }
+
     public static final float STEP = 1f / 120f;
     public static final float DASH_SECONDS = 0.20f;
     public static final float RADIUS = 17f;
@@ -19,7 +21,7 @@ public final class PlatformMotion {
     private static final int BUFFER_TICKS = 12;
     private final PlatformWorld world;
     private final DodgeAction dodge;
-    private float x, y, vx, vy, dashTravel;
+    private float x, y, vx, vy, dashTravel, landingSpeed;
     private float previousX, previousY;
     private int facing = 1, dashFacing;
     private int coyote, jumpBuffer;
@@ -27,6 +29,7 @@ public final class PlatformMotion {
     private PlatformWorld.Surface dropped;
     private PlatformWorld.Ladder ladder;
     private DodgeAction.Result dodgeResult = DodgeAction.Result.NONE;
+    private DashProfile dashProfile = DashProfile.LINEAR_DECELERATION, activeDashProfile = dashProfile;
 
     public PlatformMotion(PlatformWorld world, DodgeAction dodge, float x, float y) {
         this.world = world;
@@ -41,6 +44,7 @@ public final class PlatformMotion {
         previousX = x;
         previousY = y;
         landed = launched = false;
+        landingSpeed = 0;
         if (!dodge.active() && horizontal != 0) facing = horizontal;
         if (jumpPressed) jumpBuffer = BUFFER_TICKS;
         if (grounded) coyote = COYOTE_TICKS;
@@ -51,6 +55,7 @@ public final class PlatformMotion {
                 airDash = !grounded;
                 airDashUsed |= airDash;
                 dashFacing = facing;
+                activeDashProfile = dashProfile;
                 dashTravel = 0;
                 dashBlocked = false;
                 ladder = null;
@@ -119,9 +124,11 @@ public final class PlatformMotion {
         if (!jumpHeld && !launched && vy < -JUMP_RELEASE_SPEED) vy = -JUMP_RELEASE_SPEED;
         float targetY = y + vy * STEP + GRAVITY * STEP * STEP / 2;
         y = world.sweepY(x, y, targetY, RADIUS, BODY_HEIGHT, dropped);
-        vy = y == targetY ? vy + GRAVITY * STEP : 0;
+        float fallSpeed = vy + GRAVITY * STEP;
+        vy = y == targetY ? fallSpeed : 0;
         boolean hasSupport = targetY >= previousY && world.support(x, y, RADIUS, dropped) != null;
         landed = hasSupport && !grounded;
+        if (landed) landingSpeed = Math.max(0, fallSpeed);
         grounded = hasSupport;
         if (grounded) {
             airDashUsed = false;
@@ -140,9 +147,16 @@ public final class PlatformMotion {
         } else coyote = 0;
     }
 
-    private static float dashDistance(float elapsed) {
+    private float dashDistance(float elapsed) {
+        if (activeDashProfile == DashProfile.FRONT_LOADED) {
+            float remaining = 1 - elapsed / DASH_SECONDS;
+            // ∫ (400 + 1.875 × (1 - t/T)²) dt = 205 px trên 200 ms.
+            return 400 * elapsed + 125 * (1 - remaining * remaining * remaining);
+        }
         return elapsed * (DASH_START_SPEED + (DASH_END_SPEED - DASH_START_SPEED) * elapsed / (2 * DASH_SECONDS));
     }
+
+    public void setDashProfile(DashProfile profile) { dashProfile = profile; }
 
     public void slide(float distance) {
         x = world.sweepX(x, y, x + facing * distance, RADIUS, BODY_HEIGHT);
@@ -161,6 +175,7 @@ public final class PlatformMotion {
     public boolean climbing() { return ladder != null; }
     public boolean airDash() { return dodge.active() && airDash; }
     public boolean landed() { return landed; }
+    public float landingSpeed() { return landingSpeed; }
     public boolean launched() { return launched; }
     public DodgeAction.Result dodgeResult() { return dodgeResult; }
 }

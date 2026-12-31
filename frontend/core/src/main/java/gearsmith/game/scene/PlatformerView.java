@@ -27,6 +27,10 @@ import gearsmith.game.platformer.PlatformMotion;
 import gearsmith.game.platformer.PlatformWorld;
 import gearsmith.game.progression.LevelProgression;
 import gearsmith.game.presentation.CombatEffects;
+import gearsmith.game.presentation.DashEffects;
+import gearsmith.game.presentation.ForgeLighting;
+import gearsmith.game.presentation.IdleBreathing;
+import gearsmith.game.presentation.SurfaceEffects;
 import gearsmith.game.scene.PlatformerBindings.Action;
 
 /** Cảnh kiểm tra riêng trước khi chuyển sơ đồ của chiến dịch. */
@@ -42,13 +46,19 @@ public final class PlatformerView implements Disposable {
     private static final String[] ENEMIES = {"rat", "clockwork_guard", "root_scuttler", "cinder_driller",
         "archive_warden", "jailer", "grove_sentinel", "furnace_overseer", "final_forge_guardian"};
     private static final float[] ENEMY_HEIGHT = {34, 122, 54, 126, 129, 201, 205, 211, 247};
-    private static final int TRAIL_FRAMES = 5;
+    private static final String[] BOSS_NAMES = {"Quản ngục", "Vệ binh Rừng Tro", "Giám quản Lò Nung", "Hộ vệ Lò Rèn Cuối"};
     private static final Color HUD_GOLD = Color.valueOf("ffe0b2");
     private static final Color HUD_HEALTH = Color.valueOf("bc4742");
     private static final Color HUD_STAMINA = Color.valueOf("4a9b67");
     private static final Color HUD_XP = Color.valueOf("6d539d");
+    private static final Color HUD_DARK = Color.valueOf("121016c7");
+    private static final Color HUD_WARM = Color.valueOf("dca165");
     private final R521Assets art = new R521Assets();
     private final CombatEffects effects = new CombatEffects(art);
+    private final DashEffects dashEffects = new DashEffects();
+    private final IdleBreathing idleBreathing = new IdleBreathing();
+    private final SurfaceEffects surfaceEffects = new SurfaceEffects();
+    private final ForgeLighting lighting = new ForgeLighting();
     private final R5Assets baseArt = new R5Assets();
     private final R5Audio audio;
     private final ShapeRenderer debug = new ShapeRenderer();
@@ -63,16 +73,13 @@ public final class PlatformerView implements Disposable {
     private final PlatformWorld.Surface[] obstacles;
     private final PlatformWorld.Ladder[] ladders;
     private final Texture background;
+    private final JsonValue backgroundLight;
     private final BitmapFont font;
     private final Texture pixel;
     private final boolean standalone;
     private final boolean camp;
     private final R5Assets.Frame hudPanel, hudMeter, portraitFrame;
     private final R5Assets.Frame ambienceArt;
-    private final float[] trailX = new float[TRAIL_FRAMES], trailY = new float[TRAIL_FRAMES];
-    private final float[] trailAge = new float[TRAIL_FRAMES], trailPose = new float[TRAIL_FRAMES];
-    private final int[] trailFacing = new int[TRAIL_FRAMES];
-    private final boolean[] trailAir = new boolean[TRAIL_FRAMES];
     private final float[][] enemyFeet;
     private final float[] enemyX, enemyMotionTime;
     private final float[] hitTime;
@@ -87,12 +94,18 @@ public final class PlatformerView implements Disposable {
     private PlatformSession session;
     private R5SceneArt baseScene;
     private String weaponSchool;
-    private int hero, family, enemyType, nextTrail, dashTicks, hitstopTicks, testLevel = 1, pendingSkill = -1, lastFacing;
-    private float accumulator, poseTime, dustTime, defeatTime;
-    private boolean reduceShake, reduceFlash, showHelp;
+    private int hero, family, enemyType, hitstopTicks, testLevel = 1, pendingSkill = -1, lastFacing;
+    private float accumulator, poseTime, defeatTime;
+    private boolean reduceShake, reduceFlash, showHelp, showEffects = true;
+    private PlatformMotion.DashProfile dashProfile = PlatformMotion.DashProfile.LINEAR_DECELERATION;
     private float shakeTime, shakeStrength, visualTime;
+    private float lightX, lightY;
     private boolean showCollision, jumpPending, dropPending, dashPending, primaryPending, secondaryPending, reloadPending;
     private String pose;
+    private JsonValue drawnHeroBinding;
+    private int drawnHeroFrame, drawnHeroFacing;
+    private final float[] debugPoint = new float[2];
+    private static final String[] DEBUG_SOCKETS = {"grip", "release", "muzzle", "trailStart", "trailEnd", "ground"};
 
     public PlatformerView(BitmapFont font, Texture pixel, boolean standalone, boolean camp, R5Audio.Mix mix,
                          PlatformerView previous) {
@@ -112,6 +125,8 @@ public final class PlatformerView implements Disposable {
         terrain = layout.getString("terrainSet");
         background = camp ? baseArt.picture("backgrounds", layout.getString("baseBackground"))
             : art.background(layout.getString("background"));
+        String framePath = camp ? "r5/" + baseArt.manifest().require("backgrounds").getString(layout.getString("baseBackground")) : "";
+        backgroundLight = art.backgroundLight(framePath, background);
         JsonValue atmosphere = baseArt.manifest().require("scenes").require(scene).require("layerPlan").require("atmosphere");
         ambienceArt = baseArt.cell(atmosphere.getString("assetId"), atmosphere.getString("cell"));
         float[] extent = layout.require("worldSize").asFloatArray();
@@ -123,10 +138,11 @@ public final class PlatformerView implements Disposable {
         int index = 0;
         for (JsonValue platform : platforms) {
             float[] rect = platform.require("rect").asFloatArray();
+            boolean oneWay = "oneWay".equals(platform.getString("collision"));
             surfaces[index++] = new PlatformWorld.Surface(rect[0], platform.getFloat("surfaceY"), rect[2],
-                rect[3], "oneWay".equals(platform.getString("collision")));
+                rect[3], oneWay, surfaceMaterial(platform.getString("material", oneWay ? "metal" : "stone")));
         }
-        if (camp) surfaces[index] = new PlatformWorld.Surface(865, 512, 225, 28, true);
+        if (camp) surfaces[index] = new PlatformWorld.Surface(865, 512, 225, 28, true, PlatformWorld.Material.METAL);
         JsonValue propLayout = layout.require("props");
         props = readProps(scene, propLayout);
         int obstacleCount = 0;
@@ -166,11 +182,21 @@ public final class PlatformerView implements Disposable {
             weaponSchool = previous.weaponSchool;
             reduceShake = previous.reduceShake;
             reduceFlash = previous.reduceFlash;
+            showEffects = previous.showEffects;
+            dashProfile = previous.dashProfile;
+            lighting.setMode(previous.lighting.mode());
             session = previous.session.enterRoom(world, scene, spawnX, spawnY, camp,
                 () -> spawnEnemies(previous.encounter));
             bindSession();
             resetPresentation();
         }
+    }
+
+    private static PlatformWorld.Material surfaceMaterial(String name) {
+        for (PlatformWorld.Material material : PlatformWorld.Material.values()) {
+            if (material.name().equalsIgnoreCase(name)) return material;
+        }
+        throw new IllegalArgumentException("Unknown surface material: " + name);
     }
 
     private JsonValue canonicalRoom(String scene) {
@@ -251,6 +277,7 @@ public final class PlatformerView implements Disposable {
 
     private void bindSession() {
         motion = session.motion();
+        motion.setDashProfile(dashProfile);
         dodge = session.dodge();
         encounter = session.encounter();
         progression = session.progression();
@@ -264,15 +291,15 @@ public final class PlatformerView implements Disposable {
         accumulator = poseTime = defeatTime = 0;
         hitstopTicks = 0;
         shakeTime = 1;
-        dustTime = 1;
         effects.clear();
+        dashEffects.clear();
+        idleBreathing.restart();
+        surfaceEffects.clear();
         jumpPending = dropPending = dashPending = false;
         primaryPending = secondaryPending = reloadPending = false;
         pendingSkill = -1;
         pose = "idle";
-        nextTrail = dashTicks = 0;
         lastFacing = motion.facing();
-        for (int i = 0; i < TRAIL_FRAMES; i++) trailAge[i] = 1;
         for (int i = 0; i < hitTime.length; i++) {
             enemyX[i] = i < encounter.rats().length ? encounter.rats()[i].x : enemyFeet[i][0];
             enemyMotionTime[i] = hitTime[i] = 1;
@@ -300,7 +327,20 @@ public final class PlatformerView implements Disposable {
 
     public void render(SpriteBatch batch, float dt) {
         boolean configuring = controls.update();
+        boolean shortcut = Gdx.input.isKeyPressed(Input.Keys.ALT_LEFT) || Gdx.input.isKeyPressed(Input.Keys.ALT_RIGHT);
         if (!configuring && Gdx.input.isKeyJustPressed(Input.Keys.F1)) showHelp = !showHelp;
+        if (!configuring && Gdx.input.isKeyJustPressed(Input.Keys.F2)) {
+            if (shortcut) {
+                showEffects = !showEffects;
+                effects.clear();
+                dashEffects.clear();
+                surfaceEffects.clear();
+            } else {
+                ForgeLighting.Mode mode = lighting.mode();
+                lighting.setMode(mode == ForgeLighting.Mode.LITE ? ForgeLighting.Mode.LIT
+                    : mode == ForgeLighting.Mode.LIT ? ForgeLighting.Mode.OFF : ForgeLighting.Mode.LITE);
+            }
+        }
         if (!configuring && Gdx.input.isKeyJustPressed(Input.Keys.F4)) showCollision = !showCollision;
         if (!configuring && Gdx.input.isKeyJustPressed(Input.Keys.F5)) {
             hero = (hero + 1) % HEROES.length;
@@ -311,7 +351,13 @@ public final class PlatformerView implements Disposable {
             reset();
         }
         if (!configuring && Gdx.input.isKeyJustPressed(Input.Keys.F7)) reset();
-        if (!configuring && Gdx.input.isKeyJustPressed(Input.Keys.F8)) reduceShake = !reduceShake;
+        if (!configuring && Gdx.input.isKeyJustPressed(Input.Keys.F8)) {
+            if (shortcut) {
+                dashProfile = dashProfile == PlatformMotion.DashProfile.LINEAR_DECELERATION
+                    ? PlatformMotion.DashProfile.FRONT_LOADED : PlatformMotion.DashProfile.LINEAR_DECELERATION;
+                motion.setDashProfile(dashProfile);
+            } else reduceShake = !reduceShake;
+        }
         if (!configuring && Gdx.input.isKeyJustPressed(Input.Keys.F9)) reduceFlash = !reduceFlash;
         if (!camp && !configuring && Gdx.input.isKeyJustPressed(Input.Keys.F10)) {
             enemyType = (enemyType + 1) % ENEMIES.length;
@@ -322,7 +368,7 @@ public final class PlatformerView implements Disposable {
         float fraction = hitstopTicks > 0 ? 1 : accumulator / STEP;
         viewport.apply();
         float cameraX = camera.renderX(fraction), cameraY = camera.renderY(fraction);
-        float shake = reduceShake ? 0 : Math.max(0, 1 - shakeTime / 0.09f) * shakeStrength;
+        float shake = reduceShake || !showEffects ? 0 : Math.max(0, 1 - shakeTime / 0.09f) * shakeStrength;
         float shakeX = (float) Math.sin(shakeTime * 191) * shake;
         float shakeY = (float) Math.cos(shakeTime * 157) * shake * 0.52f;
         viewport.getCamera().position.set(
@@ -339,6 +385,9 @@ public final class PlatformerView implements Disposable {
         batch.setProjectionMatrix(viewport.getCamera().combined);
         batch.begin();
         drawHud(batch);
+        if (showCollision && drawnHeroBinding != null) {
+            font.draw(batch, drawnHeroBinding.getString("clip") + "  #" + drawnHeroFrame, 22, 110);
+        }
         if (controls.open()) controls.draw(batch, font, pixel);
         batch.end();
     }
@@ -376,37 +425,73 @@ public final class PlatformerView implements Disposable {
         jumpPending = dropPending = dashPending = false;
         pendingSkill = -1;
         camera.step(world, motion.x(), motion.y(), motion.velocityX());
-        dustTime += STEP;
         if (encounter.health() == 0) defeatTime += STEP;
         effects.advance(STEP);
-        for (int i = 0; i < TRAIL_FRAMES; i++) trailAge[i] += STEP;
-        if (motion.dodgeResult() == DodgeAction.Result.STARTED && encounter.health() > 0) {
-            dashTicks = 0;
-            effects.emit("DashStarted", HEROES[hero], motion.x(), world.height - motion.y(), motion.facing());
+        dashEffects.advance(STEP);
+        surfaceEffects.advance(STEP);
+        boolean dashStarted = motion.dodgeResult() == DodgeAction.Result.STARTED && encounter.health() > 0;
+        if (dashStarted) {
+            dashEffects.start(hero, motion.facing(), motion.airDash());
+            float x = motion.renderX(0), y = motion.renderY(0);
+            PlatformWorld.Surface floor = !showEffects || motion.airDash() ? null : world.support(x, y, PlatformMotion.RADIUS);
+            if (floor != null) surfaceEffects.dash(floor.material, contactX(floor, x - motion.facing() * 12),
+                world.height - floor.top, motion.facing(), hero);
             audio.play("combat.dodge");
         }
-        if (dodge.active() && dashTicks++ % 4 == 0) {
-            trailX[nextTrail] = motion.renderX(0);
-            trailY[nextTrail] = motion.renderY(0);
-            trailFacing[nextTrail] = motion.facing();
-            trailAge[nextTrail] = 0;
-            trailPose[nextTrail] = Math.max(0, dodge.elapsed() - STEP);
-            trailAir[nextTrail] = motion.airDash();
-            nextTrail = (nextTrail + 1) % TRAIL_FRAMES;
-        }
-        if (motion.landed() || (motion.grounded() && (motion.dodgeResult() == DodgeAction.Result.STARTED
-            || Math.abs(motion.velocityX()) > 180 && dustTime > 0.22f))) {
-            dustTime = 0;
-            effects.emit(motion.landed() ? "Landed" : "FootDust", weaponSchool, motion.x(),
-                world.height - motion.y(), motion.facing());
+        if (showEffects && dodge.active() && dashEffects.ready(motion.x())) {
+            String action = motion.airDash() ? "dash_air" : "dash_ground";
+            JsonValue binding = art.heroBinding(HEROES[hero], FAMILIES[family], action);
+            int frame = art.bindingFrame(binding, dodge.elapsed(), PlatformMotion.DASH_SECONDS);
+            dashEffects.sample(binding, frame, motion.x(), world.height - motion.y(), motion.facing());
         }
         if (!camp) updateCombat(secondaryHeld, guard);
         else primaryPending = secondaryPending = reloadPending = false;
         String next = motionPose();
+        if ("idle".equals(next)) {
+            if (!next.equals(pose)) idleBreathing.restart();
+            idleBreathing.advance(STEP, hero, nearbyEnemy(), dodge.staminaFraction());
+        }
         float animationStep = motion.climbing() && pauseClimbPose ? 0 : STEP;
-        poseTime = next.equals(pose) ? poseTime + animationStep : 0;
+        float nextTime = next.equals(pose) ? poseTime + animationStep : 0;
+        if (showEffects && motion.grounded() && !dodge.active() && !dashStarted) updateSurfaceEffects(next, nextTime);
+        poseTime = nextTime;
         pose = next;
         lastFacing = motion.facing();
+    }
+
+    private void updateSurfaceEffects(String action, float time) {
+        PlatformWorld.Surface floor = world.support(motion.x(), motion.y(), PlatformMotion.RADIUS);
+        if (floor == null) return;
+        float y = world.height - floor.top;
+        int facing = motion.facing();
+        if (motion.landed()) {
+            surfaceEffects.land(floor.material, contactX(floor, motion.x()), y, facing, motion.landingSpeed());
+            return;
+        }
+        if (!SurfaceEffects.leavesFootprintEffect(floor.material) || !action.equals(pose)
+            || !("run".equals(action) || "walk".equals(action)) || encounter.actionLocked() || encounter.hurt()
+            || encounter.guarding() || encounter.reloading() || encounter.health() == 0
+            || combatInputs.skills().casting() != null) return;
+        JsonValue binding = art.heroBinding(HEROES[hero], FAMILIES[family], action);
+        if (binding == null) return;
+        int slot = art.bindingSlot(binding, time);
+        // Slot 0 và nửa chu kỳ là hai tư thế đặt chân trong các clip walk/run đã đối chiếu.
+        int secondContact = family == 0 && "run".equals(action) ? 4 : 2;
+        if ((slot == 0 || slot == secondContact) && slot != art.bindingSlot(binding, poseTime)) {
+            surfaceEffects.step(floor.material, contactX(floor, motion.x() + facing * 9), y, facing);
+        }
+    }
+
+    private static float contactX(PlatformWorld.Surface floor, float x) {
+        return Math.max(floor.left, Math.min(floor.right, x));
+    }
+
+    private boolean nearbyEnemy() {
+        if (camp) return false;
+        for (DungeonEncounter.Rat rat : encounter.rats()) {
+            if (rat.hp > 0 && Math.abs(rat.x - motion.x()) < 235 && Math.abs(rat.y - motion.y()) < 56) return true;
+        }
+        return false;
     }
 
     private String motionPose() {
@@ -438,7 +523,14 @@ public final class PlatformerView implements Disposable {
             }
             audio.play(encounter.enemyWarning() + ".telegraph");
         }
-        if (encounter.enemyImpact() != null) audio.play(encounter.enemyImpact() + ".active");
+        if (encounter.enemyImpact() != null) {
+            for (DungeonEncounter.Rat rat : rats) {
+                if (!rat.attackActive) continue;
+                JsonValue fx = art.attackBinding(rat.attack.id).require("effect");
+                effects.emitClip(fx, rat.zoneX, world.height - rat.zoneY + 12, rat.facing, 80);
+            }
+            audio.play(encounter.enemyImpact() + ".active");
+        }
         if (encounter.projectileFired()) {
             emitHeroEffect("ProjectileReleased", weaponSchool);
             String cue = "firearm".equals(weaponSchool) ? "gun" : "alchemy".equals(weaponSchool) ? "flask" : weaponSchool;
@@ -480,7 +572,7 @@ public final class PlatformerView implements Disposable {
 
     private void drawWorld(SpriteBatch batch, float cameraX, float cameraY, float fraction) {
         drawBackdrop(batch, cameraX, cameraY);
-        drawAtmosphere(batch, cameraX, cameraY);
+        if (showEffects) drawAtmosphere(batch, cameraX, cameraY);
         drawSupports(batch);
         for (PlatformWorld.Surface surface : surfaces) drawSurface(batch, surface);
         R521Assets.Frame ladderTile = art.tile(terrain, "ladder");
@@ -502,32 +594,39 @@ public final class PlatformerView implements Disposable {
         for (DungeonEncounter.Rat enemy : encounter.rats()) CombatWarnings.draw(debug, enemy, world.height);
         debug.end();
         batch.begin();
-        effects.draw(batch, false, reduceFlash);
+        if (showEffects) effects.draw(batch, false, reduceFlash);
         drawEnemies(batch);
         baseScene.gadgets(batch, combatInputs.skills());
         for (DungeonEncounter.Projectile shot : encounter.projectiles()) {
             baseScene.projectile(batch, weaponSchool, shot.x, shot.y - 8, shot.dx);
         }
-        for (int i = 0; i < TRAIL_FRAMES; i++) {
-            int slot = (i + nextTrail) % TRAIL_FRAMES;
-            if (trailAge[slot] >= 0.13f) continue;
-            batch.setColor(0.63f, 0.78f, 1, 0.40f * (1 - trailAge[slot] / 0.13f));
-            drawHero(batch, trailAir[slot] ? "dash_air" : "dash_ground", trailPose[slot], trailX[slot],
-                trailY[slot], trailFacing[slot]);
-        }
-        batch.setColor(Color.WHITE);
         float x = motion.renderX(fraction), y = motion.renderY(fraction);
+        if (showEffects) {
+            surfaceEffects.draw(batch, pixel, reduceFlash);
+            dashEffects.draw(batch, pixel, art, HERO_HEIGHT, x, reduceFlash);
+        }
         float floor = world.floorBelow(x, y - 0.02f);
         float gap = Math.max(0, floor - y);
         float shadowWeight = Math.max(0, 1 - gap / 170);
         if (shadowWeight > 0) baseScene.shadow(batch, x, floor + 2, 28 + 24 * shadowWeight, 11, shadowWeight);
-        if (!drawCombatHero(batch, x, y)) drawHero(batch, pose, dodge.active() ? dodge.elapsed() : poseTime, x, y, motion.facing());
-        if (dodge.active() && encounter.health() > 0) {
-            batch.setColor(1, 1, 1, reduceFlash ? 0.32f : 0.73f);
-            art.drawClip(batch, "r52.dashfx", HEROES[hero] + "_dash", dodge.elapsed(), PlatformMotion.DASH_SECONDS,
-                x - motion.facing() * 38, world.height - y + 22, 90, motion.facing());
+        drawnHeroBinding = null;
+        float animationTime = dodge.active() ? Math.max(0, dodge.elapsed() - STEP * (1 - fraction)) : poseTime;
+        if (!drawCombatHero(batch, x, y)) drawHero(batch, pose, animationTime, x, y, motion.facing());
+        if (showEffects && hero == 3 && "dash_ground".equals(pose) && dodge.active()
+            && art.socketOffset(drawnHeroBinding, "device", animationTime, PlatformMotion.DASH_SECONDS,
+                HERO_HEIGHT, drawnHeroFacing, debugPoint)) {
+            dashEffects.drawDevice(batch, pixel, x + debugPoint[0], world.height - y + debugPoint[1], reduceFlash);
+        }
+        if (showEffects && encounter.swinging() && "hammer".equals(weaponSchool) && drawnHeroBinding != null
+            && !art.hasContactMarker(drawnHeroBinding)
+            && art.socketOffset(drawnHeroBinding, "trailEnd", encounter.hammerElapsed(), encounter.swingDuration(),
+                HERO_HEIGHT, drawnHeroFacing, debugPoint)) {
+            batch.setColor(1, 1, 1, reduceFlash ? 0.25f : 0.62f);
+            art.drawClip(batch, "r522.pose.hammer.impact0", "hammer_arc", encounter.hammerElapsed(),
+                encounter.swingDuration(), x + debugPoint[0], world.height - y + debugPoint[1], 48, drawnHeroFacing);
             batch.setColor(Color.WHITE);
         }
+        if (!showEffects) return;
         effects.draw(batch, true, reduceFlash);
         ClassActions skills = combatInputs.skills();
         ClassSkill casting = skills.casting();
@@ -555,7 +654,19 @@ public final class PlatformerView implements Disposable {
             float horizon = world.height - surfaces[0].top - height * 0.29f;
             y = Math.max(bottom + HEIGHT - height, Math.min(bottom, horizon));
         }
-        batch.draw(background, left - (width - WIDTH) * horizontalPan, y, width, height);
+        float x = left - (width - WIDTH) * horizontalPan;
+        batch.draw(background, x, y, width, height);
+        lightX = x + width * (camp ? 0.117f : 0.82f);
+        lightY = y + height * (camp ? 0.30f : 0.35f);
+        if (showEffects && lighting.enabled() && backgroundLight != null) {
+            int src = batch.getBlendSrcFunc(), dst = batch.getBlendDstFunc();
+            int srcAlpha = batch.getBlendSrcFuncAlpha(), dstAlpha = batch.getBlendDstFuncAlpha();
+            batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE);
+            batch.setColor(1, 1, 1, backgroundLight.getFloat("alpha") * (reduceFlash ? 0.35f : 1));
+            batch.draw(art.lightOverlay(backgroundLight), x, y, width, height);
+            batch.setBlendFunctionSeparate(src, dst, srcAlpha, dstAlpha);
+            batch.setColor(Color.WHITE);
+        }
     }
 
     private void drawAtmosphere(SpriteBatch batch, float cameraX, float cameraY) {
@@ -609,9 +720,10 @@ public final class PlatformerView implements Disposable {
             String enemy = rat.assetId.substring("enemy.".length());
             int type = java.util.Arrays.asList(ENEMIES).indexOf(enemy);
             float height = ENEMY_HEIGHT[type];
+            JsonValue newAttack = rat.attack == null ? null : art.reviewedAttack(rat.attack.id);
             String action = rat.hp == 0 ? "defeat" : rat.hurt > 0 || rat.stagger > 0 ? "hurt"
-                : rat.phaseTransition > 0 ? "phase_transition" : type >= 5 && rat.windup > 0 ? "telegraph"
-                    : rat.windup > 0 || rat.recovery > 0 ? "attack" : enemyMotionTime[i] == 0 && type != 0 ? "idle" : "move";
+                : rat.phaseTransition > 0 ? "phase_transition" : newAttack == null && rat.boss() && rat.windup > 0 ? "telegraph"
+                    : rat.windup > 0 || rat.recovery > 0 ? "attack" : enemyMotionTime[i] == 0 ? "idle" : "move";
             float time = "defeat".equals(action) ? rat.defeat : "hurt".equals(action) ? hitTime[i]
                 : "phase_transition".equals(action) ? 0.45f - rat.phaseTransition
                 : "telegraph".equals(action) ? rat.warningDuration - rat.windup
@@ -620,11 +732,21 @@ public final class PlatformerView implements Disposable {
                     : enemyMotionTime[i];
             float duration = "attack".equals(action) ? type >= 5 ? 0.35f : rat.warningDuration + 0.12f
                 : "telegraph".equals(action) ? rat.warningDuration : "phase_transition".equals(action) ? 0.45f : 0;
-            JsonValue binding = art.enemyBinding(enemy, action);
+            JsonValue binding;
+            if ("attack".equals(action) && rat.attack != null) {
+                binding = newAttack == null ? art.attackBinding(rat.attack.id) : newAttack;
+                float progress = rat.windup > 0 ? 1 - rat.windup / rat.warningDuration
+                    : 1 - rat.recovery / rat.attack.recovery;
+                time = art.attackTime(binding, rat.windup <= 0, progress);
+                duration = 1;
+            } else {
+                if ("idle".equals(action)) time = visualTime;
+                String key = "phase_transition".equals(action) ? "phase_roar" : action;
+                binding = art.enemyBinding(enemy, key);
+            }
             baseScene.shadow(batch, rat.x, rat.y, height * 0.94f, height * 0.24f);
             if (binding.has("asset")) {
-                art.drawClip(batch, binding.getString("asset"), binding.getString("clip"), time, duration,
-                    rat.x, world.height - rat.y, height, rat.facing);
+                drawActor(batch, binding, art.bindingFrame(binding, time, duration), rat.x, rat.y, height, rat.facing);
             } else {
                 baseScene.enemy(batch, binding.getString("group"), binding.getString("action"),
                     rat.x, rat.y, rat.facing, Math.min(time / 0.65f, 1), (int) (time * 10));
@@ -681,6 +803,10 @@ public final class PlatformerView implements Disposable {
         JsonValue binding = art.heroBinding(HEROES[hero], FAMILIES[family], key);
         if (binding != null) {
             if (family != 0 && "heavy_prepare".equals(action)) time = Math.min(time, duration * 0.40f);
+            if ("attack".equals(action) && art.hasContactMarker(binding)) {
+                time = heroContactTime(binding, time);
+                duration = 1;
+            }
             drawBinding(batch, binding, time, duration, x, y, facing);
         } else {
             baseScene.hero(batch, weaponSchool, action, x, y, facing, Math.min(1, time / duration), (int) (time * 10));
@@ -690,11 +816,17 @@ public final class PlatformerView implements Disposable {
 
     private String combatPose(String action) {
         if ("attack".equals(action)) {
-            if (family != 0) return combatInputs.airborne() ? "air_attack" : "primary_attack";
+            if (family != 0) {
+                if (combatInputs.airborne()) return "air_attack";
+                return combatInputs.combo() < 2 ? "primary_attack" : "combo_" + combatInputs.combo();
+            }
             if (combatInputs.airborne()) return hero < 2 && combatInputs.descending() ? "descending_attack" : "air_attack";
             return "combo_" + Math.max(1, combatInputs.combo());
         }
         if (family == 0 || "defeat".equals(action) || "hurt".equals(action)) return action;
+        if ("parry_counter".equals(action)) return "counter";
+        if ("guard_enter".equals(action)) return encounter.guardElapsed() < 0.12f ? "guard_enter" : "guard_hold";
+        if ("guard_hit".equals(action) && encounter.counterReady()) return "parry";
         return action.startsWith("heavy") ? "secondary" : "guard_parry_sequence";
     }
 
@@ -703,14 +835,46 @@ public final class PlatformerView implements Disposable {
         String action = encounter.counterSwing() ? "parry_counter" : encounter.heavySwing() ? "heavy_release" : "attack";
         boolean casting = skills.casting() != null;
         JsonValue binding = art.heroBinding(HEROES[hero], FAMILIES[family], casting ? skills.casting().id : combatPose(action));
-        effects.emit(event, variant, motion.x(), world.height - motion.y(), encounter.actionFacing(), binding,
-            casting ? skills.progress() * ClassActions.CAST_TIME : encounter.hammerElapsed(),
-            casting ? ClassActions.CAST_TIME : encounter.swingDuration(), HERO_HEIGHT);
+        float time = casting ? skills.progress() * ClassActions.CAST_TIME : encounter.hammerElapsed();
+        float duration = casting ? ClassActions.CAST_TIME : encounter.swingDuration();
+        if (!casting && "attack".equals(action) && binding != null && art.hasContactMarker(binding)) {
+            time = heroContactTime(binding, time);
+            duration = 1;
+        }
+        float x = motion.x(), y = world.height - motion.y();
+        int facing = encounter.actionFacing();
+        if (!effects.emitSuggested(event, binding, x, y, facing, time, duration, HERO_HEIGHT)) {
+            effects.emit(event, variant, x, y, facing, binding, time, duration, HERO_HEIGHT);
+        }
+    }
+
+    private float heroContactTime(JsonValue binding, float elapsed) {
+        float contact = encounter.swingContact();
+        boolean active = elapsed >= contact;
+        float progress = active ? (elapsed - contact) / Math.max(STEP, encounter.swingDuration() - contact)
+            : elapsed / contact;
+        return art.attackTime(binding, active, progress);
     }
 
     private void drawBinding(SpriteBatch batch, JsonValue binding, float time, float duration, float x, float y, int facing) {
-        art.drawClip(batch, binding.getString("asset"), binding.getString("clip"), time, duration,
-            x, world.height - y, HERO_HEIGHT, facing);
+        drawnHeroBinding = binding;
+        drawnHeroFacing = facing;
+        drawnHeroFrame = art.bindingFrame(binding, time, duration);
+        drawActor(batch, binding, drawnHeroFrame, x, y, HERO_HEIGHT, facing);
+    }
+
+    private void drawActor(SpriteBatch batch, JsonValue binding, int frame, float x, float y, float height, int facing) {
+        if (!showEffects) {
+            art.drawBinding(batch, binding, frame, x, world.height - y, height, facing);
+            return;
+        }
+        Texture material = lighting.usesMaterial() ? art.material(binding) : null;
+        lighting.begin(batch, material, material != null && art.flipped(binding, facing), lightX, lightY, reduceFlash);
+        try {
+            art.drawBinding(batch, binding, frame, x, world.height - y, height, facing);
+        } finally {
+            lighting.end(batch);
+        }
     }
 
     private void drawSurface(SpriteBatch batch, PlatformWorld.Surface surface) {
@@ -735,6 +899,10 @@ public final class PlatformerView implements Disposable {
 
     private void drawHero(SpriteBatch batch, String action, float time, float duration, float x, float y, int facing) {
         String id = HEROES[hero];
+        if ("idle".equals(action)) {
+            drawIdle(batch, id, x, y, facing);
+            return;
+        }
         if ("land".equals(action)) {
             action = "fall_land";
             duration = 0.3f;
@@ -747,45 +915,67 @@ public final class PlatformerView implements Disposable {
         if (binding != null) {
             if ("turn".equals(action)) duration = 0.093f;
             drawBinding(batch, binding, time, duration, x, y, facing);
-        } else if ("idle".equals(action) && family == 0) {
-            String group = "hero." + id + "/native";
-            JsonValue idle = baseArt.action(group, "idle");
-            int frame = (int) (time * 7) % idle.require("frames").size;
-            R5Assets.Frame first = baseArt.frame(idle, 0);
-            baseArt.frame(idle, frame).drawAt(batch, x, world.height - y, first.scaleForHeight(HERO_HEIGHT),
-                baseArt.flipped(group, facing));
         } else throw new IllegalArgumentException("Missing hero binding " + id + "/" + FAMILIES[family] + "/" + action);
+    }
+
+    private void drawIdle(SpriteBatch batch, String id, float x, float y, int facing) {
+        int slot = idleBreathing.slot();
+        JsonValue binding = art.heroBinding(id, FAMILIES[family], "idle");
+        if (binding != null) {
+            drawnHeroBinding = binding;
+            drawnHeroFrame = art.bindingPoseFrame(binding, slot);
+            drawnHeroFacing = facing;
+            drawActor(batch, binding, drawnHeroFrame, x, y, HERO_HEIGHT, facing);
+            return;
+        }
+        String group = "hero." + id + "/native";
+        JsonValue idle = baseArt.action(group, "idle");
+        R5Assets.Frame first = baseArt.frame(idle, 0);
+        drawnHeroFrame = slot;
+        if (showEffects) lighting.begin(batch, null, false, lightX, lightY, reduceFlash);
+        try {
+            baseArt.frame(idle, slot).drawAt(batch, x, world.height - y, first.scaleForHeight(HERO_HEIGHT),
+                baseArt.flipped(group, facing));
+        } finally {
+            lighting.end(batch);
+        }
     }
 
     private void drawHud(SpriteBatch batch) {
         float scaleX = font.getData().scaleX, scaleY = font.getData().scaleY;
-        hudPanel.panel(batch, 12, 432, 315, 96, 55, 10);
-        portraitFrame.fit(batch, 18, 456, 63, 63, true);
-        baseArt.cell("ui.hero_portraits", HEROES[hero] + "_portrait").fit(batch, 28, 466, 43, 43, true);
-        font.getData().setScale(0.90f);
+        batch.setColor(HUD_DARK);
+        batch.draw(pixel, 29, 462, 220, 67);
+        batch.setColor(Color.WHITE);
+        portraitFrame.fit(batch, 12, 465, 67, 62, true);
+        baseArt.cell("ui.hero_portraits", HEROES[hero] + "_portrait").fit(batch, 23, 474, 44, 44, true);
+        font.getData().setScale(0.79f);
         font.setColor(HUD_GOLD);
-        font.draw(batch, NAMES[hero] + "  /  " + WEAPONS[family], 89, 516);
-        font.getData().setScale(0.77f);
-        drawMeter(batch, 89, 484, HUD_HEALTH, encounter.health() / (float) encounter.maxHealth(),
+        font.draw(batch, NAMES[hero] + " / " + WEAPONS[family], 76, 522);
+        font.getData().setScale(0.72f);
+        drawMeter(batch, 76, 495, 169, HUD_HEALTH, encounter.health() / (float) encounter.maxHealth(),
             "HP " + encounter.health() + "/" + encounter.maxHealth());
-        drawMeter(batch, 89, 465, HUD_STAMINA, dodge.staminaFraction(), "Thể lực " + Math.round(dodge.stamina()));
+        drawMeter(batch, 76, 480, 169, HUD_STAMINA, dodge.staminaFraction(), "Thể lực " + Math.round(dodge.stamina()));
         boolean capped = progression.atCap();
         int threshold = progression.current().threshold;
         float xpFill = capped ? 1 : (progression.experience() - threshold) / (float) (progression.nextThreshold() - threshold);
-        drawMeter(batch, 89, 446, HUD_XP, xpFill, "XP " + progression.experience() + "/" + progression.nextThreshold());
-        font.draw(batch, "Cấp " + progression.current().number, 251, 459);
-        if (encounter.magazineCapacity() > 0) {
-            font.draw(batch, "Đạn " + encounter.ammunition() + "/" + encounter.magazineCapacity(), 251, 497);
-        }
-        font.getData().setScale(0.86f);
-        hudPanel.panel(batch, 754, 492, 194, 36, 55, 8);
+        drawMeter(batch, 76, 465, 169, HUD_XP, xpFill, "XP " + progression.experience() + "/" + progression.nextThreshold());
         font.setColor(HUD_GOLD);
-        font.draw(batch, (camp ? "Trại Tro Tàn" : "Lối vào Hầm") + " · R5.2.1", 767, 515);
-        hudPanel.panel(batch, 12, 10, showHelp ? 690 : 490, showHelp ? 91 : 28, 55, 8);
+        font.draw(batch, "Cấp " + progression.current().number, 16, 464, 60, com.badlogic.gdx.utils.Align.center, false);
+        if (encounter.magazineCapacity() > 0) {
+            font.draw(batch, "Đạn " + encounter.ammunition() + "/" + encounter.magazineCapacity(), 78, 460);
+        }
+        drawBossHud(batch);
+        font.getData().setScale(0.86f);
+        hudPanel.panel(batch, 789, 501, 159, 27, 55, 8);
+        font.setColor(HUD_GOLD);
+        font.draw(batch, camp ? "Trại Tro Tàn" : "Lối vào Hầm", 789, 520, 159, com.badlogic.gdx.utils.Align.center, false);
+        hudPanel.panel(batch, 12, 10, showHelp ? 690 : camp ? 358 : 312, showHelp ? 105 : 23, 55, 8);
+        font.getData().setScale(0.75f);
         font.setColor(Color.WHITE);
-        font.draw(batch, controls.label(Action.LEFT) + "/" + controls.label(Action.RIGHT) + " Chạy   "
-            + controls.label(Action.JUMP) + " Nhảy   " + controls.label(Action.DASH)
-            + " Lướt   " + (camp ? "F3 Hầm thử" : "F3 Trại") + "   F1 Điều khiển", 23, showHelp ? 93 : 29);
+        font.draw(batch, camp ? controls.label(Action.LEFT) + "/" + controls.label(Action.RIGHT) + " Chạy   "
+            + controls.label(Action.JUMP) + " Nhảy   " + controls.label(Action.DASH) + " Lướt   F3 Hầm   F1 Trợ giúp"
+            : controls.label(Action.PRIMARY) + " Đánh   " + controls.label(Action.GUARD)
+                + " Đỡ   F3 Trại   F1 Trợ giúp", 23, showHelp ? 107 : 27);
         if (showHelp) drawHelp(batch);
         if (!camp) drawSkillSlots(batch);
         if (showCollision) font.draw(batch, Gdx.graphics.getFramesPerSecond() + " FPS  ·  " + pose
@@ -793,35 +983,56 @@ public final class PlatformerView implements Disposable {
         font.getData().setScale(scaleX, scaleY);
     }
 
+    private void drawBossHud(SpriteBatch batch) {
+        for (DungeonEncounter.Rat rat : encounter.rats()) {
+            if (rat.hp <= 0 || !rat.boss() || Math.abs(rat.x - motion.x()) > WIDTH * 0.5f) continue;
+            int index = java.util.Arrays.asList(ENEMIES).indexOf(rat.assetId.substring("enemy.".length())) - 5;
+            font.getData().setScale(0.91f);
+            font.setColor(HUD_GOLD);
+            font.draw(batch, BOSS_NAMES[index], 271, 529, 418, com.badlogic.gdx.utils.Align.center, false);
+            font.getData().setScale(0.68f);
+            drawMeter(batch, 271, 498, 418, HUD_HEALTH, rat.hp / (float) rat.maxHealth, rat.hp + " / " + rat.maxHealth);
+            break;
+        }
+    }
+
     private void drawSkillSlots(SpriteBatch batch) {
         ClassActions state = combatInputs.skills();
         ClassSkill[] definitions = state.definitions();
         R5Assets.Frame slot = baseArt.cell("ui.slots", "normal");
+        float y = showHelp ? 118 : 10;
+        batch.setColor(HUD_WARM);
+        batch.draw(pixel, 414, y + 17, 21, 1);
+        batch.draw(pixel, 525, y + 17, 21, 1);
+        batch.setColor(Color.WHITE);
         font.getData().setScale(0.62f);
         for (int i = 0; i < definitions.length; i++) {
             ClassSkill skill = definitions[i];
-            float x = 870 + i * 40;
-            slot.fit(batch, x, 12, 36, 35, true);
+            float x = 437 + i * 44;
+            slot.fit(batch, x, y + 7, 42, 40, true);
             boolean weaponAllowed = skill.school == null || skill.school.equals(weaponSchool);
             boolean usable = Math.max(progression.current().number, testLevel) >= skill.unlockLevel && weaponAllowed;
             if (!usable) batch.setColor(0.48f, 0.48f, 0.48f, 1);
-            baseArt.cell("ui.class_skills", skill.id).fit(batch, x + 8, 22, 20, 19, true);
+            baseArt.cell("ui.class_skills", skill.id).fit(batch, x + 10, y + 16, 22, 22, true);
             batch.setColor(Color.WHITE);
             font.setColor(HUD_GOLD);
             String label = !weaponAllowed ? "Vũ khí" : !usable ? "Cấp " + skill.unlockLevel : state.cooldown(i) > 0
                 ? (int) Math.ceil(state.cooldown(i)) + "s" : controls.label(i == 0 ? Action.SKILL_ONE : Action.SKILL_TWO);
-            font.draw(batch, label, x + 2, 22, 32, com.badlogic.gdx.utils.Align.center, false);
+            font.draw(batch, label, x, y + 11, 42, com.badlogic.gdx.utils.Align.center, false);
         }
         font.setColor(Color.WHITE);
     }
 
-    private void drawMeter(SpriteBatch batch, float x, float y, Color color, float fill, String label) {
-        hudMeter.panel(batch, x, y, 154, 15, 37, 4);
+    private void drawMeter(SpriteBatch batch, float x, float y, float width, Color color, float fill, String label) {
+        hudMeter.panel(batch, x, y, width, 14, 37, 5);
         batch.setColor(color);
-        batch.draw(pixel, x + 5, y + 3, 144 * fill, 9);
+        float amount = (width - 10) * Math.max(0, Math.min(1, fill));
+        batch.draw(pixel, x + 5, y + 3, amount, 8);
+        batch.setColor(HUD_WARM.r, HUD_WARM.g, HUD_WARM.b, 0.55f);
+        batch.draw(pixel, x + 5, y + 10, amount, 1);
         batch.setColor(Color.WHITE);
         font.setColor(Color.WHITE);
-        font.draw(batch, label, x + 8, y + 13);
+        font.draw(batch, label, x, y + 12, width, com.badlogic.gdx.utils.Align.center, false);
     }
 
     private void drawHelp(SpriteBatch batch) {
@@ -834,8 +1045,10 @@ public final class PlatformerView implements Disposable {
             + controls.label(Action.GUARD) + " Đỡ   " + controls.label(Action.RELOAD) + " Nạp   "
             + controls.label(Action.SKILL_ONE) + "/" + controls.label(Action.SKILL_TWO) + " Kỹ năng   L Cấp thử " + testLevel
             + "   Ember " + Math.round(combatInputs.skills().ember()), 23, 46);
-        font.draw(batch, "F8 Rung " + (reduceShake ? "tắt" : "bật") + "   F9 Chớp "
+        font.draw(batch, "F2 Ánh sáng " + lighting.mode().name() + "   F8 Rung " + (reduceShake ? "tắt" : "bật") + "   F9 Chớp "
             + (reduceFlash ? "giảm" : "bật") + "   F10 Địch " + ENEMIES[enemyType].replace('_', ' '), 23, 30);
+        font.draw(batch, "Alt+F2 VFX " + (showEffects ? "bật" : "tắt") + "   Alt+F8 Dash "
+            + (dashProfile == PlatformMotion.DashProfile.FRONT_LOADED ? "B" : "A"), 23, 92);
     }
 
     private void drawCollision(float fraction) {
@@ -852,6 +1065,15 @@ public final class PlatformerView implements Disposable {
         debug.setColor(Color.LIME);
         debug.rect(motion.renderX(fraction) - PlatformMotion.RADIUS, world.height - motion.renderY(fraction),
             PlatformMotion.RADIUS * 2, PlatformMotion.BODY_HEIGHT);
+        float footX = motion.renderX(fraction), footY = world.height - motion.renderY(fraction);
+        debug.setColor(Color.WHITE);
+        debug.circle(footX, footY, 3, 8);
+        for (int i = 0; i < DEBUG_SOCKETS.length; i++) {
+            if (art.debugSocket(drawnHeroBinding, drawnHeroFrame, DEBUG_SOCKETS[i], HERO_HEIGHT, drawnHeroFacing, debugPoint)) {
+                debug.setColor(i == 3 || i == 4 ? Color.ORANGE : Color.CYAN);
+                debug.circle(footX + debugPoint[0], footY + debugPoint[1], 2 + i % 3, 8);
+            }
+        }
         debug.setColor(Color.SALMON);
         for (DungeonEncounter.Rat rat : encounter.rats()) {
             if (rat.hp > 0) debug.rect(rat.x - 7, world.height - rat.y, 14, 20);
@@ -863,6 +1085,7 @@ public final class PlatformerView implements Disposable {
     public void dispose() {
         debug.dispose();
         audio.dispose();
+        lighting.dispose();
         baseScene.dispose();
         art.dispose();
         baseArt.dispose();

@@ -67,28 +67,44 @@
   "events": {
     "HitConfirmed": {
       "*": [{"asset": "r52.vfx_impact", "clip": "armored_sparks", "durationMs": 220, "height": 72, "offset": [0, 12], "layer": "front"}],
-      "hammer": [{"asset": "r52.vfx_impact", "clip": "hammer_impact", "durationMs": 220, "height": 72, "offset": [0, 12], "layer": "front"}],
+      "hammer": [{"asset": "r522.pose.hammer.impact1", "clip": "contact", "durationMs": 162, "height": 39, "offset": [0, 8], "layer": "front"}],
       "alchemy": [{"asset": "r52.hitfx", "clip": "gadgeteer_burst", "durationMs": 210, "height": 72, "offset": [0, 12], "layer": "front"}]
     },
     "HeavyHitConfirmed": {
-      "hammer": [{"asset": "r52.vfx_impact", "clip": "shockwave", "durationMs": 260, "height": 96, "offset": [0, 2], "layer": "back"}, {"asset": "r52.vfx_impact", "clip": "dust", "durationMs": 220, "height": 75, "offset": [0, 2], "layer": "front"}]
+      "hammer": [{"asset": "r522.pose.hammer.impact2", "clip": "ground_ring", "durationMs": 280, "height": 56, "offset": [0, 0], "layer": "back"}, {"asset": "r522.pose.hammer.impact3", "clip": "debris", "durationMs": 230, "height": 65, "offset": [0, 0], "layer": "front"}]
     },
     "ParryConfirmed": {
-      "*": [{"asset": "r52.vfx_impact", "clip": "parry", "durationMs": 180, "height": 75, "offset": [20, 42], "layer": "front"}]
+      "*": [{"asset": "r522.extra", "clip": "parry", "durationMs": 180, "height": 63, "offset": [13, 35], "layer": "front"}]
     },
     "BlockConfirmed": {
       "*": [{"asset": "r52.vfx_impact", "clip": "armored_sparks", "durationMs": 180, "height": 75, "offset": [20, 42], "layer": "front"}]
     },
     "ProjectileReleased": {
-      "firearm": [{"asset": "r52.vfx_elements", "clip": "muzzle", "durationMs": 160, "height": 58, "offset": [22, 29], "layer": "front", "socket": "muzzle"}],
-      "magic": [{"asset": "r52.vfx_elements", "clip": "glyph_cast", "durationMs": 160, "height": 58, "offset": [22, 29], "layer": "front", "socket": "release"}],
-      "alchemy": [{"asset": "r52.vfx_elements", "clip": "bomb", "durationMs": 160, "height": 58, "offset": [22, 29], "layer": "front", "socket": "release"}]
+      "firearm": [{"asset": "r522.rogue", "clip": "flash", "durationMs": 135, "height": 54, "offset": [22, 29], "layer": "front", "socket": "muzzle"}],
+      "alchemy": [{"asset": "r522.gadgeteer", "clip": "orb", "durationMs": 148, "height": 46, "offset": [22, 29], "layer": "front", "socket": "release"}],
+      "magic": [{"asset": "r522.magic", "clip": "rune", "durationMs": 145, "height": 50, "offset": [22, 29], "layer": "front", "socket": "release"}],
+      "bow": [{"asset": "r522.bow", "clip": "charge", "durationMs": 125, "height": 34, "offset": [22, 29], "layer": "front", "socket": "release"}]
     },
-    "Landed": {
-      "*": [{"asset": "r52.vfx_impact", "clip": "dust", "durationMs": 200, "height": 66, "offset": [0, 0], "layer": "back"}]
+    "AttackActive": {
+      "blade": [{"asset": "r522.runebound", "clip": "arc", "durationMs": 170, "height": 79, "offset": [22, 37], "layer": "front"}]
     },
-    "FootDust": {
-      "*": [{"asset": "r52.vfx_impact", "clip": "dust", "durationMs": 200, "height": 66, "offset": [0, 0], "layer": "back"}]
+    "SkillCommitted": {
+      "class.gadget.mine": [{"asset": "r522.gadgeteer", "clip": "mine", "durationMs": 200, "height": 52, "offset": [0, 3], "layer": "front"}],
+      "class.gadget.mist": [{"asset": "r522.extra", "clip": "mist", "durationMs": 310, "height": 80, "offset": [0, 14], "layer": "front"}],
+      "class.warrior.guardian": [{"asset": "r522.runebound", "clip": "rune", "durationMs": 250, "height": 78, "offset": [0, 32], "layer": "front"}],
+      "class.warrior.riposte": [{"asset": "r522.runebound", "clip": "wave", "durationMs": 195, "height": 75, "offset": [28, 39], "layer": "front"}],
+      "class.smith.breaker": [{"asset": "r522.smith", "clip": "arc", "durationMs": 200, "height": 75, "offset": [19, 36], "layer": "front"}],
+      "class.smith.forge_slam": [{"asset": "r522.smith", "clip": "slam", "durationMs": 230, "height": 78, "offset": [14, 0], "layer": "front"}],
+      "class.gunner.slide": [{"asset": "r522.rogue", "clip": "bolt", "durationMs": 170, "height": 48, "offset": [18, 29], "layer": "front"}],
+      "class.gunner.pierce": [{"asset": "r522.rogue", "clip": "flash", "durationMs": 150, "height": 54, "offset": [22, 29], "layer": "front"}]
+    }
+  },
+  "frameSockets": {
+    "r52.combat_smith": {
+      "0": {"trailEnd": [39, 41]},
+      "1": {"trailEnd": [191, 78]},
+      "2": {"trailEnd": [216, 82]},
+      "3": {"trailEnd": [158, 130]}
     }
   }
 }

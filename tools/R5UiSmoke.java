@@ -13,6 +13,7 @@ import gearsmith.desktop.DesktopSaveStore;
 import gearsmith.game.GearsmithGame;
 import gearsmith.game.audio.R5Audio.Bus;
 import gearsmith.game.assets.R5Assets;
+import gearsmith.game.combat.ClassActions;
 import gearsmith.game.progression.GearLedger;
 import gearsmith.game.save.CampaignSave;
 import gearsmith.game.scene.Exploration;
@@ -723,12 +724,12 @@ public final class R5UiSmoke extends ApplicationAdapter {
         require(view().buy(catalog.require("energy_potion")), "tonic can be bought from the camp stock");
         int tonics = view().items().get("energy_potion");
         GearLedger ledger = (GearLedger) field(view(), "gear");
-        setFloat(scene(), "ember", 0);
+        setTestEmber(0);
         require(!view().requestConsumable("energy_potion"), "field repair shares the two-second consumable cooldown");
         ledger.advance(2);
-        setFloat(scene(), "ember", scene().emberMax());
+        setTestEmber(scene().emberMax());
         require(!view().requestConsumable("energy_potion"), "full Ember rejects use");
-        setFloat(scene(), "ember", 0);
+        setTestEmber(0);
         require(view().requestConsumable("energy_potion") && scene().ember() == 30, "tonic restores canonical Ember");
         require(view().items().getOrDefault("energy_potion", 0) == tonics - 1, "one tonic is spent");
         CampaignSave committed = CampaignSave.parse(view().snapshot().toJson());
@@ -765,7 +766,7 @@ public final class R5UiSmoke extends ApplicationAdapter {
             event.setAccessible(true);
             grant.invoke(view(), pendant.name, 1);
             require(view().equip(pendant), "fixture equips the Ember Pendant under its boss gate");
-            setFloat(scene(), "ember", 0);
+            setTestEmber(0);
             for (int i = 0; i < 4; i++) event.invoke(view(), "on_successful_parry");
             require(view().emberEffectDescription(pendant.name, "warmth_reserve").contains("???") && scene().ember() == 0,
                 "pendant does not disclose or proc before the fifth valid event");
@@ -782,7 +783,7 @@ public final class R5UiSmoke extends ApplicationAdapter {
                 && decoded.itemCooldown("warmth_reserve") == 5, "discovery counter and cooldown reload");
             grant.invoke(view(), crystal.name, 1);
             if (!crystal.name.equals(view().equipped("accessory"))) require(view().equip(crystal), "fixture equips memory item");
-            setFloat(scene(), "ember", 0);
+            setTestEmber(0);
             event.invoke(view(), "on_rune_cast");
             event.invoke(view(), "on_rune_cast");
             require(scene().ember() == 8, "Memory Echo after story reveal restores Ember once per cooldown");
@@ -795,17 +796,14 @@ public final class R5UiSmoke extends ApplicationAdapter {
             throw new IllegalStateException(ex);
         } finally {
             view().restoreEconomy(before);
-            setFloat(scene(), "ember", before.skillPools[0]);
+            setTestEmber(before.skillPools[0]);
         }
     }
-    private static void setFloat(Object target, String name, float value) {
-        try {
-            Field field = target.getClass().getDeclaredField(name);
-            field.setAccessible(true);
-            field.setFloat(target, value);
-        } catch (ReflectiveOperationException ex) {
-            throw new IllegalStateException(ex);
-        }
+    private void setTestEmber(float value) {
+        ClassActions skills = (ClassActions) field(scene(), "classActions");
+        float[] pools = skills.snapshot();
+        pools[0] = value;
+        skills.restore(pools);
     }
 
     private boolean lesson(String name) {

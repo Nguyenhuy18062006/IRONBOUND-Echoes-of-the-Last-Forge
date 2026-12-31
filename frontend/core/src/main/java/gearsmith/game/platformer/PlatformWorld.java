@@ -2,16 +2,24 @@ package gearsmith.game.platformer;
 
 /** Hình học va chạm theo tọa độ chân, với Y tăng xuống dưới. */
 public final class PlatformWorld {
+    public enum Material { STONE, METAL, DIRT, SAND, WATER }
+
     public static final class Surface {
         public final float left, top, right, bottom;
         public final boolean oneWay;
+        public final Material material;
 
         public Surface(float x, float y, float width, float height, boolean oneWay) {
+            this(x, y, width, height, oneWay, Material.STONE);
+        }
+
+        public Surface(float x, float y, float width, float height, boolean oneWay, Material material) {
             this.left = x;
             this.top = y;
             this.right = x + width;
             this.bottom = y + height;
             this.oneWay = oneWay;
+            this.material = material;
         }
     }
 

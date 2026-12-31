@@ -375,6 +375,7 @@ public final class DungeonEncounter {
         boolean attackQueued = false;
         for (Rat rat : rats) attackQueued |= rat.hp > 0 && rat.windup > 0;
         for (Rat rat : rats) {
+            rat.attackActive = false;
             rat.parryImmunity = Math.max(0, rat.parryImmunity - dt);
             rat.armorLossTime = Math.max(0, rat.armorLossTime - dt);
             rat.runeSlowTime = Math.max(0, rat.runeSlowTime - dt);
@@ -400,6 +401,7 @@ public final class DungeonEncounter {
             if (rat.windup > 0) {
                 rat.windup -= dt;
                 if (rat.windup <= 0) {
+                    rat.attackActive = true;
                     ratContact = true;
                     enemyImpact = rat.attack.id;
                     rat.recovery = rat.attack.recovery;
@@ -645,6 +647,7 @@ public final class DungeonEncounter {
     public boolean counterReady() { return counterRemaining > 0; }
     public float hammerElapsed() { return swingDuration - hammerRemaining; }
     public float swingDuration() { return swingDuration; }
+    public float swingContact() { return swingContact; }
     public float primaryCooldownRemaining() { return hammerCooldown; }
     public int actionFacing() { return hammerX < 0 ? -1 : 1; }
     public boolean guarding() { return guarding; }
@@ -721,6 +724,7 @@ public final class DungeonEncounter {
         private EnemyAttack[][] phaseAttacks;
         private int phase;
         private boolean repeating;
+        public boolean attackActive;
         public EnemyAttack attack;
         public float x, y, aimX, aimY, zoneX, zoneY, windup, recovery, stagger, hurt, defeat;
         public float warningDuration, phaseTransition;
@@ -782,12 +786,12 @@ public final class DungeonEncounter {
             runeSlowTime = burnTime = 0;
             parryImmunity = 0;
             attack = null;
-            repeating = false;
+            repeating = attackActive = false;
             phase = 0;
             phaseTransition = warningDuration = 0;
         }
 
-        private boolean boss() {
+        public boolean boss() {
             return "enemy.jailer".equals(assetId) || "enemy.grove_sentinel".equals(assetId)
                 || "enemy.furnace_overseer".equals(assetId) || "enemy.final_forge_guardian".equals(assetId);
         }

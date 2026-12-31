@@ -1,0 +1,600 @@
+{
+  "heroBindings": {
+    "smith/native": {
+      "dash_ground": {
+        "asset": "r53.hero.smith.motion",
+        "clip": "dash_ground"
+      },
+      "combo_1": {
+        "asset": "r53.hero.smith.motion",
+        "clip": "combo_1"
+      },
+      "combo_2": {
+        "asset": "r53.hero.smith.native",
+        "clip": "combo_2"
+      },
+      "combo_3": {
+        "asset": "r53.hero.smith.native",
+        "clip": "combo_3"
+      }
+    },
+    "smith/bow": {
+      "combo_2": {
+        "asset": "r53.hero.smith.bow",
+        "clip": "combo_2"
+      },
+      "combo_3": {
+        "asset": "r53.hero.smith.bow",
+        "clip": "combo_3"
+      }
+    },
+    "smith/magic": {
+      "combo_2": {
+        "asset": "r53.hero.smith.magic",
+        "clip": "combo_2"
+      },
+      "combo_3": {
+        "asset": "r53.hero.smith.magic",
+        "clip": "combo_3"
+      }
+    },
+    "runebound/native": {
+      "dash_ground": {
+        "asset": "r53.hero.runebound.motion",
+        "clip": "dash_ground"
+      },
+      "combo_1": {
+        "asset": "r53.hero.runebound.motion",
+        "clip": "combo_1"
+      },
+      "combo_2": {
+        "asset": "r53.hero.runebound.native",
+        "clip": "combo_2"
+      },
+      "combo_3": {
+        "asset": "r53.hero.runebound.native",
+        "clip": "combo_3"
+      }
+    },
+    "runebound/bow": {
+      "combo_2": {
+        "asset": "r53.hero.runebound.bow",
+        "clip": "combo_2"
+      },
+      "combo_3": {
+        "asset": "r53.hero.runebound.bow",
+        "clip": "combo_3"
+      }
+    },
+    "runebound/magic": {
+      "combo_2": {
+        "asset": "r53.hero.runebound.magic",
+        "clip": "combo_2"
+      },
+      "combo_3": {
+        "asset": "r53.hero.runebound.magic",
+        "clip": "combo_3"
+      }
+    },
+    "rogue/native": {
+      "dash_ground": {
+        "asset": "r53.hero.rogue.motion",
+        "clip": "dash_ground"
+      },
+      "combo_1": {
+        "asset": "r53.hero.rogue.motion",
+        "clip": "combo_1"
+      },
+      "combo_2": {
+        "asset": "r53.hero.rogue.native",
+        "clip": "combo_2"
+      },
+      "combo_3": {
+        "asset": "r53.hero.rogue.native",
+        "clip": "combo_3"
+      }
+    },
+    "rogue/bow": {
+      "combo_2": {
+        "asset": "r53.hero.rogue.bow",
+        "clip": "combo_2"
+      },
+      "combo_3": {
+        "asset": "r53.hero.rogue.bow",
+        "clip": "combo_3"
+      }
+    },
+    "rogue/magic": {
+      "combo_2": {
+        "asset": "r53.hero.rogue.magic",
+        "clip": "combo_2"
+      },
+      "combo_3": {
+        "asset": "r53.hero.rogue.magic",
+        "clip": "combo_3"
+      }
+    },
+    "gadgeteer/native": {
+      "dash_ground": {
+        "asset": "r53.hero.gadgeteer.motion",
+        "clip": "dash_ground"
+      },
+      "combo_1": {
+        "asset": "r53.hero.gadgeteer.motion",
+        "clip": "combo_1"
+      },
+      "combo_2": {
+        "asset": "r53.hero.gadgeteer.native",
+        "clip": "combo_2"
+      },
+      "combo_3": {
+        "asset": "r53.hero.gadgeteer.native",
+        "clip": "combo_3"
+      }
+    },
+    "gadgeteer/bow": {
+      "combo_2": {
+        "asset": "r53.hero.gadgeteer.bow",
+        "clip": "combo_2"
+      },
+      "combo_3": {
+        "asset": "r53.hero.gadgeteer.bow",
+        "clip": "combo_3"
+      }
+    },
+    "gadgeteer/magic": {
+      "combo_2": {
+        "asset": "r53.hero.gadgeteer.magic",
+        "clip": "combo_2"
+      },
+      "combo_3": {
+        "asset": "r53.hero.gadgeteer.magic",
+        "clip": "combo_3"
+      }
+    }
+  },
+  "enemies": {
+    "rat": {
+      "attack": {
+        "asset": "r53.enemy.rat",
+        "clip": "attack"
+      },
+      "alternate_attack": {
+        "asset": "r53.enemy.rat",
+        "clip": "alternate_attack"
+      }
+    },
+    "clockwork_guard": {
+      "attack": {
+        "asset": "r53.enemy.clockwork_guard",
+        "clip": "attack"
+      },
+      "alternate_attack": {
+        "asset": "r53.enemy.clockwork_guard",
+        "clip": "alternate_attack"
+      }
+    },
+    "root_scuttler": {
+      "attack": {
+        "asset": "r53.enemy.root_scuttler",
+        "clip": "attack"
+      },
+      "alternate_attack": {
+        "asset": "r53.enemy.root_scuttler",
+        "clip": "alternate_attack"
+      }
+    },
+    "cinder_driller": {
+      "attack": {
+        "asset": "r53.enemy.cinder_driller",
+        "clip": "attack"
+      },
+      "alternate_attack": {
+        "asset": "r53.enemy.cinder_driller",
+        "clip": "alternate_attack"
+      }
+    },
+    "archive_warden": {
+      "attack": {
+        "asset": "r53.enemy.archive_warden",
+        "clip": "attack"
+      },
+      "alternate_attack": {
+        "asset": "r53.enemy.archive_warden",
+        "clip": "alternate_attack"
+      }
+    },
+    "jailer": {
+      "attack": {
+        "asset": "r53.enemy.jailer",
+        "clip": "attack"
+      },
+      "alternate_attack": {
+        "asset": "r53.enemy.jailer",
+        "clip": "alternate_attack"
+      }
+    },
+    "grove_sentinel": {
+      "attack": {
+        "asset": "r53.enemy.grove_sentinel",
+        "clip": "attack"
+      },
+      "alternate_attack": {
+        "asset": "r53.enemy.grove_sentinel",
+        "clip": "alternate_attack"
+      }
+    },
+    "furnace_overseer": {
+      "attack": {
+        "asset": "r53.enemy.furnace_overseer",
+        "clip": "attack"
+      },
+      "alternate_attack": {
+        "asset": "r53.enemy.furnace_overseer",
+        "clip": "alternate_attack"
+      }
+    },
+    "final_forge_guardian": {
+      "attack": {
+        "asset": "r53.enemy.final_forge_guardian",
+        "clip": "attack"
+      },
+      "alternate_attack": {
+        "asset": "r53.enemy.final_forge_guardian",
+        "clip": "alternate_attack"
+      }
+    }
+  },
+  "sync": {
+    "r53.hero.smith.motion/dash_ground": {
+      "sourceFrame": 0,
+      "poseIndex": 0,
+      "markerMs": 0,
+      "durationMs": 200,
+      "suggestedVfx": null
+    },
+    "r53.hero.smith.motion/combo_1": {
+      "sourceFrame": 13,
+      "poseIndex": 5,
+      "markerMs": 233,
+      "durationMs": 384,
+      "suggestedVfx": "hammer_rise"
+    },
+    "r53.hero.smith.native/combo_2": {
+      "sourceFrame": 5,
+      "poseIndex": 5,
+      "markerMs": 233,
+      "durationMs": 384,
+      "suggestedVfx": "hammer_rise"
+    },
+    "r53.hero.smith.native/combo_3": {
+      "sourceFrame": 13,
+      "poseIndex": 5,
+      "markerMs": 312,
+      "durationMs": 510,
+      "suggestedVfx": "anvil_break"
+    },
+    "r53.hero.smith.bow/combo_2": {
+      "sourceFrame": 4,
+      "poseIndex": 4,
+      "markerMs": 152,
+      "durationMs": 296,
+      "suggestedVfx": "arrow_wake"
+    },
+    "r53.hero.smith.bow/combo_3": {
+      "sourceFrame": 12,
+      "poseIndex": 4,
+      "markerMs": 206,
+      "durationMs": 391,
+      "suggestedVfx": "arrow_wake"
+    },
+    "r53.hero.smith.magic/combo_2": {
+      "sourceFrame": 4,
+      "poseIndex": 4,
+      "markerMs": 186,
+      "durationMs": 362,
+      "suggestedVfx": "aether_release"
+    },
+    "r53.hero.smith.magic/combo_3": {
+      "sourceFrame": 12,
+      "poseIndex": 4,
+      "markerMs": 253,
+      "durationMs": 481,
+      "suggestedVfx": "aether_release"
+    },
+    "r53.hero.runebound.motion/dash_ground": {
+      "sourceFrame": 0,
+      "poseIndex": 0,
+      "markerMs": 0,
+      "durationMs": 200,
+      "suggestedVfx": null
+    },
+    "r53.hero.runebound.motion/combo_1": {
+      "sourceFrame": 12,
+      "poseIndex": 4,
+      "markerMs": 155,
+      "durationMs": 299,
+      "suggestedVfx": "sword_arc"
+    },
+    "r53.hero.runebound.native/combo_2": {
+      "sourceFrame": 5,
+      "poseIndex": 5,
+      "markerMs": 182,
+      "durationMs": 299,
+      "suggestedVfx": "sword_arc"
+    },
+    "r53.hero.runebound.native/combo_3": {
+      "sourceFrame": 13,
+      "poseIndex": 5,
+      "markerMs": 243,
+      "durationMs": 397,
+      "suggestedVfx": "sword_arc"
+    },
+    "r53.hero.runebound.bow/combo_2": {
+      "sourceFrame": 4,
+      "poseIndex": 4,
+      "markerMs": 152,
+      "durationMs": 296,
+      "suggestedVfx": "arrow_wake"
+    },
+    "r53.hero.runebound.bow/combo_3": {
+      "sourceFrame": 12,
+      "poseIndex": 4,
+      "markerMs": 206,
+      "durationMs": 391,
+      "suggestedVfx": "arrow_wake"
+    },
+    "r53.hero.runebound.magic/combo_2": {
+      "sourceFrame": 4,
+      "poseIndex": 4,
+      "markerMs": 186,
+      "durationMs": 362,
+      "suggestedVfx": "aether_release"
+    },
+    "r53.hero.runebound.magic/combo_3": {
+      "sourceFrame": 12,
+      "poseIndex": 4,
+      "markerMs": 253,
+      "durationMs": 481,
+      "suggestedVfx": "aether_release"
+    },
+    "r53.hero.rogue.motion/dash_ground": {
+      "sourceFrame": 0,
+      "poseIndex": 0,
+      "markerMs": 0,
+      "durationMs": 200,
+      "suggestedVfx": null
+    },
+    "r53.hero.rogue.motion/combo_1": {
+      "sourceFrame": 12,
+      "poseIndex": 4,
+      "markerMs": 126,
+      "durationMs": 244,
+      "suggestedVfx": "muzzle"
+    },
+    "r53.hero.rogue.native/combo_2": {
+      "sourceFrame": 4,
+      "poseIndex": 4,
+      "markerMs": 126,
+      "durationMs": 244,
+      "suggestedVfx": "muzzle"
+    },
+    "r53.hero.rogue.native/combo_3": {
+      "sourceFrame": 12,
+      "poseIndex": 4,
+      "markerMs": 171,
+      "durationMs": 325,
+      "suggestedVfx": "muzzle"
+    },
+    "r53.hero.rogue.bow/combo_2": {
+      "sourceFrame": 4,
+      "poseIndex": 4,
+      "markerMs": 152,
+      "durationMs": 296,
+      "suggestedVfx": "arrow_wake"
+    },
+    "r53.hero.rogue.bow/combo_3": {
+      "sourceFrame": 12,
+      "poseIndex": 4,
+      "markerMs": 206,
+      "durationMs": 391,
+      "suggestedVfx": "arrow_wake"
+    },
+    "r53.hero.rogue.magic/combo_2": {
+      "sourceFrame": 4,
+      "poseIndex": 4,
+      "markerMs": 186,
+      "durationMs": 362,
+      "suggestedVfx": "aether_release"
+    },
+    "r53.hero.rogue.magic/combo_3": {
+      "sourceFrame": 12,
+      "poseIndex": 4,
+      "markerMs": 253,
+      "durationMs": 481,
+      "suggestedVfx": "aether_release"
+    },
+    "r53.hero.gadgeteer.motion/dash_ground": {
+      "sourceFrame": 0,
+      "poseIndex": 0,
+      "markerMs": 0,
+      "durationMs": 200,
+      "suggestedVfx": null
+    },
+    "r53.hero.gadgeteer.motion/combo_1": {
+      "sourceFrame": 12,
+      "poseIndex": 4,
+      "markerMs": 164,
+      "durationMs": 318,
+      "suggestedVfx": "phial_break"
+    },
+    "r53.hero.gadgeteer.native/combo_2": {
+      "sourceFrame": 4,
+      "poseIndex": 4,
+      "markerMs": 164,
+      "durationMs": 318,
+      "suggestedVfx": "phial_break"
+    },
+    "r53.hero.gadgeteer.native/combo_3": {
+      "sourceFrame": 12,
+      "poseIndex": 4,
+      "markerMs": 224,
+      "durationMs": 426,
+      "suggestedVfx": "phial_break"
+    },
+    "r53.hero.gadgeteer.bow/combo_2": {
+      "sourceFrame": 4,
+      "poseIndex": 4,
+      "markerMs": 152,
+      "durationMs": 296,
+      "suggestedVfx": "arrow_wake"
+    },
+    "r53.hero.gadgeteer.bow/combo_3": {
+      "sourceFrame": 12,
+      "poseIndex": 4,
+      "markerMs": 206,
+      "durationMs": 391,
+      "suggestedVfx": "arrow_wake"
+    },
+    "r53.hero.gadgeteer.magic/combo_2": {
+      "sourceFrame": 4,
+      "poseIndex": 4,
+      "markerMs": 186,
+      "durationMs": 362,
+      "suggestedVfx": "aether_release"
+    },
+    "r53.hero.gadgeteer.magic/combo_3": {
+      "sourceFrame": 12,
+      "poseIndex": 4,
+      "markerMs": 253,
+      "durationMs": 481,
+      "suggestedVfx": "aether_release"
+    },
+    "r53.enemy.rat/attack": {
+      "sourceFrame": 4,
+      "poseIndex": 4,
+      "markerMs": 322,
+      "durationMs": 576,
+      "suggestedVfx": "claw_cut"
+    },
+    "r53.enemy.rat/alternate_attack": {
+      "sourceFrame": 12,
+      "poseIndex": 4,
+      "markerMs": 322,
+      "durationMs": 576,
+      "suggestedVfx": "claw_cut"
+    },
+    "r53.enemy.clockwork_guard/attack": {
+      "sourceFrame": 4,
+      "poseIndex": 4,
+      "markerMs": 322,
+      "durationMs": 576,
+      "suggestedVfx": "sword_arc"
+    },
+    "r53.enemy.clockwork_guard/alternate_attack": {
+      "sourceFrame": 12,
+      "poseIndex": 4,
+      "markerMs": 322,
+      "durationMs": 576,
+      "suggestedVfx": "rivets"
+    },
+    "r53.enemy.root_scuttler/attack": {
+      "sourceFrame": 4,
+      "poseIndex": 4,
+      "markerMs": 322,
+      "durationMs": 576,
+      "suggestedVfx": "claw_cut"
+    },
+    "r53.enemy.root_scuttler/alternate_attack": {
+      "sourceFrame": 12,
+      "poseIndex": 4,
+      "markerMs": 322,
+      "durationMs": 576,
+      "suggestedVfx": "spore_breath"
+    },
+    "r53.enemy.cinder_driller/attack": {
+      "sourceFrame": 4,
+      "poseIndex": 4,
+      "markerMs": 322,
+      "durationMs": 576,
+      "suggestedVfx": "piston"
+    },
+    "r53.enemy.cinder_driller/alternate_attack": {
+      "sourceFrame": 12,
+      "poseIndex": 4,
+      "markerMs": 322,
+      "durationMs": 576,
+      "suggestedVfx": "steam"
+    },
+    "r53.enemy.archive_warden/attack": {
+      "sourceFrame": 5,
+      "poseIndex": 5,
+      "markerMs": 365,
+      "durationMs": 576,
+      "suggestedVfx": "aether_release"
+    },
+    "r53.enemy.archive_warden/alternate_attack": {
+      "sourceFrame": 12,
+      "poseIndex": 4,
+      "markerMs": 322,
+      "durationMs": 576,
+      "suggestedVfx": "sword_arc"
+    },
+    "r53.enemy.jailer/attack": {
+      "sourceFrame": 5,
+      "poseIndex": 5,
+      "markerMs": 571,
+      "durationMs": 862,
+      "suggestedVfx": "anvil_break"
+    },
+    "r53.enemy.jailer/alternate_attack": {
+      "sourceFrame": 12,
+      "poseIndex": 4,
+      "markerMs": 505,
+      "durationMs": 862,
+      "suggestedVfx": "hammer_rise"
+    },
+    "r53.enemy.grove_sentinel/attack": {
+      "sourceFrame": 5,
+      "poseIndex": 5,
+      "markerMs": 571,
+      "durationMs": 862,
+      "suggestedVfx": "root_burst"
+    },
+    "r53.enemy.grove_sentinel/alternate_attack": {
+      "sourceFrame": 12,
+      "poseIndex": 4,
+      "markerMs": 505,
+      "durationMs": 862,
+      "suggestedVfx": "spore_breath"
+    },
+    "r53.enemy.furnace_overseer/attack": {
+      "sourceFrame": 5,
+      "poseIndex": 5,
+      "markerMs": 571,
+      "durationMs": 862,
+      "suggestedVfx": "coal_vent"
+    },
+    "r53.enemy.furnace_overseer/alternate_attack": {
+      "sourceFrame": 12,
+      "poseIndex": 4,
+      "markerMs": 505,
+      "durationMs": 862,
+      "suggestedVfx": "piston"
+    },
+    "r53.enemy.final_forge_guardian/attack": {
+      "sourceFrame": 5,
+      "poseIndex": 5,
+      "markerMs": 571,
+      "durationMs": 862,
+      "suggestedVfx": "anvil_break"
+    },
+    "r53.enemy.final_forge_guardian/alternate_attack": {
+      "sourceFrame": 12,
+      "poseIndex": 4,
+      "markerMs": 505,
+      "durationMs": 862,
+      "suggestedVfx": "forge_nova"
+    }
+  }
+}

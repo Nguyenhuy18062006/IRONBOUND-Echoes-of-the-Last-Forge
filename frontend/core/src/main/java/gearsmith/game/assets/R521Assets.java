@@ -13,17 +13,115 @@ import java.util.Map;
 public final class R521Assets implements Disposable {
     private final FileHandle root;
     private final JsonValue manifest, definitions, presentation;
+    private final FileHandle expansion, lightingPack;
+    private final JsonValue extraAssets, extraBindings, attacks, candidates;
+    private final JsonValue newAssets, newHeroBindings, newAttacks, sync, newEffects, materials, backgroundLights;
     private final Map<String, Texture> textures = new HashMap<>();
     private final Map<String, Frame[]> frames = new HashMap<>();
+    private final Map<JsonValue, JsonValue> sequences = new HashMap<>();
 
-    public R521Assets() { this(Gdx.files.internal("r521")); }
+    public R521Assets() { this(Gdx.files.internal("r521"), Gdx.files.internal("r522"), Gdx.files.internal("r53")); }
 
-    public R521Assets(FileHandle root) {
+    public R521Assets(FileHandle root) { this(root, null); }
+
+    public R521Assets(FileHandle root, FileHandle expansion) {
+        this(root, expansion, null);
+    }
+
+    public R521Assets(FileHandle root, FileHandle expansion, FileHandle lightingPack) {
         this.root = root;
-        manifest = new JsonReader().parse(root.child("art.json"));
+        this.expansion = expansion;
+        this.lightingPack = lightingPack;
+        JsonReader reader = new JsonReader();
+        manifest = reader.parse(root.child("art.json"));
         definitions = manifest.require("assets");
-        presentation = new JsonReader().parse(root.child("presentation.json"));
+        presentation = reader.parse(root.child("presentation.json"));
         if (presentation.getInt("schemaVersion") != 1) throw new IllegalArgumentException("presentation.schemaVersion");
+        extraAssets = expansion == null ? null : reader.parse(expansion.child("art.json")).require("assets");
+        extraBindings = expansion == null ? null : reader.parse(expansion.child("bindings.json"));
+        attacks = expansion == null ? null : reader.parse(expansion.child("attacks.json"));
+        candidates = expansion == null ? null : reader.parse(expansion.child("socket-candidates.json"));
+        if (extraAssets != null) for (JsonValue extra : extraAssets) {
+            if (definitions.has(extra.name)) throw new IllegalArgumentException("Duplicate asset " + extra.name);
+        }
+        if (extraBindings != null) for (JsonValue group : extraBindings) for (JsonValue binding : group) {
+            if (binding.has("sequence")) sequences.put(binding, slice(binding));
+        }
+        newAssets = lightingPack == null ? null : reader.parse(lightingPack.child("art.json")).require("assets");
+        JsonValue bindings = lightingPack == null ? null : reader.parse(lightingPack.child("bindings.json"));
+        newHeroBindings = bindings == null ? null : bindings.require("heroBindings");
+        sync = bindings == null ? null : bindings.require("sync");
+        newAttacks = lightingPack == null ? null : reader.parse(lightingPack.child("enemy-attacks.json"));
+        newEffects = lightingPack == null ? null : reader.parse(lightingPack.child("fx.json")).require("events");
+        materials = lightingPack == null ? null : reader.parse(lightingPack.child("materials.json"));
+        backgroundLights = lightingPack == null ? null : reader.parse(lightingPack.child("air/layers.json"));
+    }
+
+    private JsonValue slice(JsonValue binding) {
+        JsonValue original = asset(binding.getString("asset")).require("clips").require(binding.getString("clip"));
+        JsonValue indices = original.require("frameIndices"), times = original.get("frameDurationsMs");
+        JsonValue clip = new JsonValue(JsonValue.ValueType.object);
+        JsonValue selected = new JsonValue(JsonValue.ValueType.array), timing = new JsonValue(JsonValue.ValueType.array);
+        for (JsonValue slot : binding.require("sequence")) {
+            selected.addChild(new JsonValue((long) indices.getInt(slot.asInt())));
+            timing.addChild(new JsonValue((double) (times == null ? original.getFloat("suggestedFrameMs") : times.getFloat(slot.asInt()))));
+        }
+        clip.addChild("frameIndices", selected);
+        clip.addChild("frameDurationsMs", timing);
+        clip.addChild("loop", new JsonValue(false));
+        return clip;
+    }
+
+    private JsonValue asset(String id) {
+        JsonValue base = definitions.get(id);
+        if (base != null) return base;
+        if (newAssets != null && newAssets.has(id)) return newAssets.require(id);
+        if (extraAssets == null) throw new IllegalArgumentException("Missing asset " + id);
+        return extraAssets.require(id);
+    }
+
+    public JsonValue attackBinding(String id) { return attacks == null ? null : attacks.get(id); }
+
+    public JsonValue reviewedAttack(String id) {
+        JsonValue candidate = newAttacks == null ? null : newAttacks.get(id);
+        return candidate != null && "review_r53".equals(candidate.getString("mode")) ? candidate : null;
+    }
+
+    private JsonValue syncMarker(JsonValue binding) {
+        String id = binding.getString("asset");
+        if (sync == null || !id.startsWith("r53.")) return null;
+        return sync.get(id + "/" + binding.getString("clip"));
+    }
+
+    public JsonValue suggestedEffect(JsonValue binding, String trigger) {
+        if (binding == null) return null;
+        JsonValue marker = syncMarker(binding);
+        String id = marker == null ? null : marker.getString("suggestedVfx", null);
+        JsonValue effect = id == null || newEffects == null ? null : newEffects.get(id);
+        return effect != null && trigger.equals(effect.getString("trigger")) ? effect : null;
+    }
+
+    /** Warp the pose timeline around the simulation's impact tick. */
+    public float attackTime(JsonValue binding, boolean active, float progress) {
+        JsonValue clip = asset(binding.getString("asset")).require("clips").require(binding.getString("clip"));
+        JsonValue times = clip.get("frameDurationsMs");
+        JsonValue marker = syncMarker(binding);
+        int slot = marker == null ? binding.getInt("activeFrameCandidate") : marker.getInt("poseIndex");
+        float total = 0, before = 0;
+        for (int i = 0; i < clip.require("frameIndices").size; i++) {
+            float ms = times == null ? clip.getFloat("suggestedFrameMs") : times.getFloat(i);
+            total += ms;
+            if (i < slot) before += ms;
+        }
+        // Sample inside the marker at contact to avoid rounding back into the preceding frame.
+        float boundary = (before + 0.001f) / total;
+        progress = Math.max(0, Math.min(1, progress));
+        return active ? boundary + (1 - boundary) * progress : boundary * progress;
+    }
+
+    private JsonValue extraBinding(String group, String action) {
+        JsonValue bindings = extraBindings == null ? null : extraBindings.get(group);
+        return bindings == null ? null : bindings.get(action);
     }
 
     public Texture background(String id) { return texture(definitions.require(id).getString("path")); }
@@ -31,26 +129,89 @@ public final class R521Assets implements Disposable {
     public JsonValue events() { return presentation.require("events"); }
 
     public JsonValue heroBinding(String hero, String family, String action) {
-        JsonValue overrides = presentation.require("heroBindings").get(hero + "/" + family);
+        String group = hero + "/" + family;
+        JsonValue replacements = newHeroBindings == null ? null : newHeroBindings.get(group);
+        JsonValue replacement = replacements == null ? null : replacements.get(action);
+        if (replacement != null) return replacement;
+        JsonValue overrides = presentation.require("heroBindings").get(group);
         JsonValue binding = overrides == null ? null : overrides.get(action);
+        if (binding == null) binding = extraBinding(group, action);
         if (binding != null || "native".equals(family)) return binding;
         return manifest.require("bindings").require("sharedWeapons").require(hero + "/" + family).get(action);
     }
 
     public JsonValue enemyBinding(String enemy, String action) {
+        JsonValue extra = extraBinding("enemy." + enemy, action);
+        if (extra != null) return extra;
         return manifest.require("bindings").require("enemies").require(enemy).require(action);
     }
 
     public void drawClip(SpriteBatch batch, String id, String name, float time, float duration,
                          float x, float y, float height, int facing) {
-        JsonValue asset = definitions.require(id);
-        JsonValue clip = asset.require("clips").require(name);
+        JsonValue asset = asset(id);
+        drawFrame(batch, id, asset, frameIndex(asset.require("clips").require(name), time, duration), x, y, height, facing);
+    }
+
+    public int bindingFrame(JsonValue binding, float time, float duration) {
+        return frameIndex(bindingClip(binding), time, duration);
+    }
+
+    public int bindingPoseFrame(JsonValue binding, int slot) {
+        return bindingClip(binding).require("frameIndices").getInt(slot);
+    }
+
+    public int bindingSlot(JsonValue binding, float time) {
+        return frameSlot(bindingClip(binding), time, 0);
+    }
+
+    private JsonValue bindingClip(JsonValue binding) {
+        JsonValue clip = sequences.get(binding);
+        return clip != null ? clip : asset(binding.getString("asset")).require("clips").require(binding.getString("clip"));
+    }
+
+    public void drawBinding(SpriteBatch batch, JsonValue binding, int index, float x, float y, float height, int facing) {
+        String id = binding.getString("asset");
+        drawFrame(batch, id, asset(id), index, x, y, height, facing);
+    }
+
+    public boolean hasContactMarker(JsonValue binding) { return syncMarker(binding) != null; }
+
+    public boolean flipped(JsonValue binding, int facing) {
+        return "left".equals(asset(binding.getString("asset")).getString("facing")) == (facing > 0);
+    }
+
+    public Texture material(JsonValue binding) {
+        String path = materials == null ? null : materials.getString(binding.getString("asset"), null);
+        return path == null ? null : texture(path);
+    }
+
+    public JsonValue backgroundLight(String original, Texture background) {
+        if (backgroundLights == null) return null;
+        for (JsonValue layer : backgroundLights) {
+            JsonValue size = layer.require("originalPixels");
+            if (original.equals(layer.getString("original")) && size.getInt(0) == background.getWidth()
+                && size.getInt(1) == background.getHeight()) return layer;
+        }
+        return null;
+    }
+
+    public Texture lightOverlay(JsonValue layer) {
+        Texture result = texture(layer.getString("overlay"));
+        result.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        return result;
+    }
+
+    private void drawFrame(SpriteBatch batch, String id, JsonValue asset, int index, float x, float y, float height, int facing) {
         boolean flip = "left".equals(asset.getString("facing")) == (facing > 0);
-        Frame frame = frame(id, asset, frameIndex(clip, time, duration));
+        Frame frame = frame(id, asset, index);
         frame.drawAt(batch, x, y, height / asset.getFloat("standingHeight"), flip);
     }
 
     public static int frameIndex(JsonValue clip, float time, float duration) {
+        return clip.require("frameIndices").getInt(frameSlot(clip, time, duration));
+    }
+
+    private static int frameSlot(JsonValue clip, float time, float duration) {
         JsonValue indices = clip.require("frameIndices");
         JsonValue times = clip.get("frameDurationsMs");
         float total = times == null ? indices.size * clip.getFloat("suggestedFrameMs") : 0;
@@ -64,27 +225,44 @@ public final class R521Assets implements Disposable {
         float elapsed = Math.max(0, time) * (duration > 0 ? total / duration : 1000);
         if (duration <= 0 && clip.getBoolean("loop")) elapsed %= total;
         if (times == null) {
-            int slot = Math.min(indices.size - 1, (int) (elapsed / clip.getFloat("suggestedFrameMs")));
-            return indices.getInt(slot);
+            return Math.min(indices.size - 1, (int) (elapsed / clip.getFloat("suggestedFrameMs")));
         }
-        JsonValue frame = indices.child;
+        int slot = 0;
         for (JsonValue entry : times) {
-            if (elapsed < entry.asFloat() || frame.next == null) break;
+            if (elapsed < entry.asFloat() || slot + 1 == indices.size) break;
             elapsed -= entry.asFloat();
-            frame = frame.next;
+            slot++;
         }
-        return frame.asInt();
+        return slot;
     }
 
     public boolean socketOffset(JsonValue binding, String socket, float time, float duration,
                                 float height, int facing, float[] result) {
         if (binding == null || socket == null) return false;
-        JsonValue asset = definitions.require(binding.getString("asset"));
+        JsonValue asset = asset(binding.getString("asset"));
         JsonValue sockets = asset.get("frameSockets");
+        JsonValue reviewed = presentation.get("frameSockets");
+        if (sockets == null && reviewed != null) sockets = reviewed.get(binding.getString("asset"));
         if (sockets == null) return false;
-        int index = frameIndex(asset.require("clips").require(binding.getString("clip")), time, duration);
+        int index = bindingFrame(binding, time, duration);
         JsonValue points = sockets.get(Integer.toString(index));
         JsonValue point = points == null ? null : points.get(socket);
+        return transformPoint(asset, index, point, height, facing, result);
+    }
+
+    public boolean debugSocket(JsonValue binding, int index, String socket, float height, int facing, float[] result) {
+        if (binding == null) return false;
+        String id = binding.getString("asset");
+        JsonValue definition = asset(id);
+        JsonValue points = candidates == null ? null : candidates.get(id);
+        JsonValue framePoints = points == null ? null : points.get(index);
+        if (framePoints == null && definition.has("frameSockets")) {
+            framePoints = definition.require("frameSockets").get(Integer.toString(index));
+        }
+        return framePoints != null && transformPoint(definition, index, framePoints.get(socket), height, facing, result);
+    }
+
+    private boolean transformPoint(JsonValue asset, int index, JsonValue point, float height, int facing, float[] result) {
         if (point == null) return false;
         JsonValue frame = asset.require("frames").get(index);
         float scale = height / asset.getFloat("standingHeight");
@@ -115,7 +293,10 @@ public final class R521Assets implements Disposable {
     private Texture texture(String path) {
         Texture result = textures.get(path);
         if (result == null) {
-            FileHandle file = root.child(path);
+            FileHandle file;
+            if (path.startsWith("r53/")) file = lightingPack.child(path.substring(4));
+            else if (path.startsWith("r522/")) file = expansion.child(path.substring(5));
+            else file = root.child(path);
             result = new Texture(file);
             Gdx.app.debug("IRONBOUND texture", file.path());
             result.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);

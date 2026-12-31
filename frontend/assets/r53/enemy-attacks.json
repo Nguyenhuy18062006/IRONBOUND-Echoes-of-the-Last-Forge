@@ -1,0 +1,278 @@
+{
+  "rat.lunge": {
+    "asset": "r53.enemy.rat",
+    "clip": "attack",
+    "priorClip": "attack",
+    "priorEffect": {
+      "asset": "r522.rat",
+      "clip": "claw"
+    },
+    "mode": "review_r53",
+    "telegraphMs": 400,
+    "recoveryMs": 450
+  },
+  "guard.slash": {
+    "asset": "r53.enemy.clockwork_guard",
+    "clip": "attack",
+    "priorClip": "attack",
+    "priorEffect": {
+      "asset": "r522.clockwork_guard",
+      "clip": "arc"
+    },
+    "mode": "review_r53",
+    "telegraphMs": 520,
+    "recoveryMs": 550
+  },
+  "guard.bash": {
+    "asset": "r53.enemy.clockwork_guard",
+    "clip": "alternate_attack",
+    "priorClip": "attack",
+    "priorEffect": {
+      "asset": "r522.clockwork_guard",
+      "clip": "shield"
+    },
+    "mode": "review_r53",
+    "telegraphMs": 720,
+    "recoveryMs": 750
+  },
+  "jailer.slam": {
+    "asset": "r53.enemy.jailer",
+    "clip": "attack",
+    "priorClip": "attack",
+    "priorEffect": {
+      "asset": "r522.jailer",
+      "clip": "slam"
+    },
+    "mode": "review_r53",
+    "telegraphMs": 850,
+    "recoveryMs": 1050
+  },
+  "jailer.sweep": {
+    "asset": "r53.enemy.jailer",
+    "clip": "alternate_attack",
+    "priorClip": "alternate_attack",
+    "priorEffect": {
+      "asset": "r522.jailer",
+      "clip": "chain"
+    },
+    "mode": "review_r53",
+    "telegraphMs": 620,
+    "recoveryMs": 700
+  },
+  "jailer.chain": {
+    "asset": "r521.enemy.jailer",
+    "clip": "attack",
+    "priorClip": "attack",
+    "priorEffect": {
+      "asset": "r522.jailer",
+      "clip": "chain"
+    },
+    "mode": "retain_current_r521_or_r522",
+    "telegraphMs": 850,
+    "recoveryMs": 1000
+  },
+  "root.pounce": {
+    "asset": "r53.enemy.root_scuttler",
+    "clip": "attack",
+    "priorClip": "attack",
+    "priorEffect": {
+      "asset": "r522.root_scuttler",
+      "clip": "vine"
+    },
+    "mode": "review_r53",
+    "telegraphMs": 510,
+    "recoveryMs": 600
+  },
+  "root.spore": {
+    "asset": "r53.enemy.root_scuttler",
+    "clip": "alternate_attack",
+    "priorClip": "attack",
+    "priorEffect": {
+      "asset": "r522.root_scuttler",
+      "clip": "spore"
+    },
+    "mode": "review_r53",
+    "telegraphMs": 650,
+    "recoveryMs": 700
+  },
+  "grove.charge": {
+    "asset": "r53.enemy.grove_sentinel",
+    "clip": "alternate_attack",
+    "priorClip": "attack",
+    "priorEffect": {
+      "asset": "r522.grove_sentinel",
+      "clip": "vine"
+    },
+    "mode": "review_r53",
+    "telegraphMs": 850,
+    "recoveryMs": 1000
+  },
+  "grove.swing": {
+    "asset": "r53.enemy.grove_sentinel",
+    "clip": "attack",
+    "priorClip": "alternate_attack",
+    "priorEffect": {
+      "asset": "r522.grove_sentinel",
+      "clip": "vine"
+    },
+    "mode": "review_r53",
+    "telegraphMs": 650,
+    "recoveryMs": 700
+  },
+  "grove.spores": {
+    "asset": "r521.enemy.grove_sentinel",
+    "clip": "attack",
+    "priorClip": "attack",
+    "priorEffect": {
+      "asset": "r522.grove_sentinel",
+      "clip": "spore"
+    },
+    "mode": "retain_current_r521_or_r522",
+    "telegraphMs": 1000,
+    "recoveryMs": 1050
+  },
+  "driller.thrust": {
+    "asset": "r53.enemy.cinder_driller",
+    "clip": "attack",
+    "priorClip": "attack",
+    "priorEffect": {
+      "asset": "r522.cinder_driller",
+      "clip": "drill"
+    },
+    "mode": "review_r53",
+    "telegraphMs": 680,
+    "recoveryMs": 750
+  },
+  "driller.vent": {
+    "asset": "r53.enemy.cinder_driller",
+    "clip": "alternate_attack",
+    "priorClip": "attack",
+    "priorEffect": {
+      "asset": "r522.cinder_driller",
+      "clip": "burst"
+    },
+    "mode": "review_r53",
+    "telegraphMs": 750,
+    "recoveryMs": 800
+  },
+  "overseer.drill": {
+    "asset": "r521.enemy.furnace_overseer",
+    "clip": "attack",
+    "priorClip": "attack",
+    "priorEffect": {
+      "asset": "r522.furnace_overseer",
+      "clip": "column"
+    },
+    "mode": "retain_current_r521_or_r522",
+    "telegraphMs": 900,
+    "recoveryMs": 1050
+  },
+  "overseer.vent": {
+    "asset": "r521.enemy.furnace_overseer",
+    "clip": "attack",
+    "priorClip": "attack",
+    "priorEffect": {
+      "asset": "r522.furnace_overseer",
+      "clip": "steam"
+    },
+    "mode": "retain_current_r521_or_r522",
+    "telegraphMs": 1100,
+    "recoveryMs": 1150
+  },
+  "overseer.arm": {
+    "asset": "r53.enemy.furnace_overseer",
+    "clip": "alternate_attack",
+    "priorClip": "alternate_attack",
+    "priorEffect": {
+      "asset": "r522.furnace_overseer",
+      "clip": "column"
+    },
+    "mode": "review_r53",
+    "telegraphMs": 650,
+    "recoveryMs": 800
+  },
+  "warden.pulse": {
+    "asset": "r53.enemy.archive_warden",
+    "clip": "attack",
+    "priorClip": "attack",
+    "priorEffect": {
+      "asset": "r522.archive_warden",
+      "clip": "rune"
+    },
+    "mode": "review_r53",
+    "telegraphMs": 720,
+    "recoveryMs": 850
+  },
+  "warden.strike": {
+    "asset": "r53.enemy.archive_warden",
+    "clip": "alternate_attack",
+    "priorClip": "attack",
+    "priorEffect": {
+      "asset": "r522.archive_warden",
+      "clip": "bolt"
+    },
+    "mode": "review_r53",
+    "telegraphMs": 620,
+    "recoveryMs": 700
+  },
+  "final.slam": {
+    "asset": "r53.enemy.final_forge_guardian",
+    "clip": "attack",
+    "priorClip": "attack",
+    "priorEffect": {
+      "asset": "r522.final_forge_guardian",
+      "clip": "nova"
+    },
+    "mode": "review_r53",
+    "telegraphMs": 1050,
+    "recoveryMs": 1150
+  },
+  "final.sweep": {
+    "asset": "r53.enemy.final_forge_guardian",
+    "clip": "alternate_attack",
+    "priorClip": "alternate_attack",
+    "priorEffect": {
+      "asset": "r522.final_forge_guardian",
+      "clip": "wave"
+    },
+    "mode": "review_r53",
+    "telegraphMs": 720,
+    "recoveryMs": 850
+  },
+  "final.beam": {
+    "asset": "r521.enemy.final_forge_guardian",
+    "clip": "attack",
+    "priorClip": "attack",
+    "priorEffect": {
+      "asset": "r522.final_forge_guardian",
+      "clip": "column"
+    },
+    "mode": "retain_current_r521_or_r522",
+    "telegraphMs": 900,
+    "recoveryMs": 1050
+  },
+  "final.wave": {
+    "asset": "r521.enemy.final_forge_guardian",
+    "clip": "attack",
+    "priorClip": "attack",
+    "priorEffect": {
+      "asset": "r522.final_forge_guardian",
+      "clip": "wave"
+    },
+    "mode": "retain_current_r521_or_r522",
+    "telegraphMs": 1050,
+    "recoveryMs": 1200
+  },
+  "final.double": {
+    "asset": "r521.enemy.final_forge_guardian",
+    "clip": "alternate_attack",
+    "priorClip": "alternate_attack",
+    "priorEffect": {
+      "asset": "r522.final_forge_guardian",
+      "clip": "nova"
+    },
+    "mode": "retain_current_r521_or_r522",
+    "telegraphMs": 850,
+    "recoveryMs": 1050
+  }
+}

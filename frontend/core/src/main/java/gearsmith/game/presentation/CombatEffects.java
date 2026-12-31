@@ -1,5 +1,6 @@
 package gearsmith.game.presentation;
 
+import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.JsonValue;
 import gearsmith.game.assets.R521Assets;
@@ -9,6 +10,7 @@ import java.util.ArrayList;
 public final class CombatEffects {
     private final R521Assets art;
     private final ArrayList<Effect> active = new ArrayList<>();
+    private final ArrayList<Effect> recycled = new ArrayList<>();
     private final float[] offset = new float[2];
 
     public CombatEffects(R521Assets art) {
@@ -32,48 +34,79 @@ public final class CombatEffects {
                 offset[0] = facing * fallback.getFloat(0);
                 offset[1] = fallback.getFloat(1);
             }
-            active.add(new Effect(binding, x + offset[0], y + offset[1], facing));
+            play(binding, x + offset[0], y + offset[1], facing, binding.getFloat("durationMs") / 1000f,
+                binding.getFloat("height"), "front".equals(binding.getString("layer")), false);
         }
+    }
+
+    public void emitClip(JsonValue binding, float x, float y, int facing, float height) {
+        play(binding, x, y, facing, 0.24f, height, true, false);
+    }
+
+    public boolean emitSuggested(String event, JsonValue pose, float x, float y, int facing,
+                                 float time, float duration, float height) {
+        JsonValue binding = art.suggestedEffect(pose, event);
+        if (binding == null) return false;
+        String anchor = binding.getString("anchor");
+        if (!("muzzle".equals(anchor) || "release".equals(anchor) || "weapon_grip".equals(anchor))
+            || !art.socketOffset(pose, anchor, time, duration, height, facing, offset)) return false;
+        play(binding, x + offset[0], y + offset[1], facing, binding.getFloat("durationMs") / 1000f,
+            binding.getFloat("height") * 0.76f, "front".equals(binding.getString("layer")),
+            "add".equals(binding.getString("blend")));
+        return true;
+    }
+
+    private void play(JsonValue binding, float x, float y, int facing, float duration, float height, boolean front,
+                      boolean additive) {
+        if (active.size() >= 64) return;
+        Effect effect = recycled.isEmpty() ? new Effect() : recycled.remove(recycled.size() - 1);
+        effect.asset = binding.getString("asset");
+        effect.clip = binding.getString("clip");
+        effect.x = x;
+        effect.y = y;
+        effect.facing = facing;
+        effect.duration = duration;
+        effect.height = height;
+        effect.foreground = front;
+        effect.additive = additive;
+        effect.time = 0;
+        active.add(effect);
     }
 
     public void advance(float step) {
         for (int i = active.size() - 1; i >= 0; i--) {
             Effect effect = active.get(i);
             effect.time += step;
-            if (effect.time >= effect.duration) active.remove(i);
+            if (effect.time >= effect.duration) recycled.add(active.remove(i));
         }
     }
 
-    public void clear() { active.clear(); }
+    public void clear() {
+        recycled.addAll(active);
+        active.clear();
+    }
 
     public void draw(SpriteBatch batch, boolean foreground, boolean reduceFlash) {
         float color = batch.getPackedColor();
-        batch.setColor(1, 1, 1, reduceFlash ? 0.38f : 1);
+        int src = batch.getBlendSrcFunc(), dst = batch.getBlendDstFunc();
+        int srcAlpha = batch.getBlendSrcFuncAlpha(), dstAlpha = batch.getBlendDstFuncAlpha();
         for (Effect effect : active) {
             if (effect.foreground == foreground) {
+                if (effect.additive) batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE);
+                else batch.setBlendFunctionSeparate(src, dst, srcAlpha, dstAlpha);
+                batch.setColor(1, 1, 1, reduceFlash ? 0.32f : effect.additive ? 0.80f : 1);
                 art.drawClip(batch, effect.asset, effect.clip, effect.time, effect.duration,
                     effect.x, effect.y, effect.height, effect.facing);
             }
         }
+        batch.setBlendFunctionSeparate(src, dst, srcAlpha, dstAlpha);
         batch.setPackedColor(color);
     }
 
     private static final class Effect {
-        final String asset, clip;
-        final float x, y, duration, height;
-        final int facing;
-        final boolean foreground;
-        float time;
-
-        Effect(JsonValue data, float x, float y, int facing) {
-            this.x = x;
-            this.y = y;
-            this.facing = facing;
-            asset = data.getString("asset");
-            clip = data.getString("clip");
-            duration = data.getFloat("durationMs") / 1000f;
-            height = data.getFloat("height");
-            foreground = "front".equals(data.getString("layer"));
-        }
+        String asset, clip;
+        float x, y, duration, height, time;
+        int facing;
+        boolean foreground, additive;
     }
 }

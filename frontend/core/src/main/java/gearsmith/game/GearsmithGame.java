@@ -47,7 +47,7 @@ public final class GearsmithGame extends ApplicationAdapter {
     private static final Color COPPER = Color.valueOf("d7a562");
     private static final Color IVORY = Color.valueOf("f6e8ca");
     private static final String[] R5_OPTIONS = {"Chơi mới", "Tiếp tục", "Cài đặt", "Thoát"};
-    private static final String[] DEVELOPER_OPTIONS = {"Chơi thử R5.2.1", "Tiếp tục", "Cài đặt", "Thoát"};
+    private static final String[] DEVELOPER_OPTIONS = {"Chơi thử R5.3.1", "Tiếp tục", "Cài đặt", "Thoát"};
     private static final String[] PAUSE_OPTIONS = {"Chơi tiếp", "Cài đặt", "Về menu", "Thoát"};
     private static final String[] VOLUME_LABELS = {"Âm lượng tổng", "Nhạc", "Hiệu ứng", "Âm nền"};
     private static final R5Audio.Bus[] VOLUME_BUSES = R5Audio.Bus.values();

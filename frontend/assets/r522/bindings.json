@@ -1,0 +1,514 @@
+{
+  "smith.fx": {
+    "hammer_arc": {
+      "asset": "r522.pose.hammer.impact0",
+      "clip": "hammer_arc"
+    },
+    "contact": {
+      "asset": "r522.pose.hammer.impact1",
+      "clip": "contact"
+    },
+    "ground_ring": {
+      "asset": "r522.pose.hammer.impact2",
+      "clip": "ground_ring"
+    },
+    "debris": {
+      "asset": "r522.pose.hammer.impact3",
+      "clip": "debris"
+    }
+  },
+  "smith/bow": {
+    "combo_2": {
+      "asset": "r522.pose.smith.bow",
+      "clip": "combo_2"
+    },
+    "combo_3": {
+      "asset": "r522.pose.smith.bow",
+      "clip": "combo_3"
+    },
+    "primary_attack": {
+      "asset": "r521.reuse.smith.shared_attack",
+      "clip": "bow_primary_attack"
+    },
+    "guard_parry_sequence": {
+      "asset": "r521.reuse.smith.shared_defense",
+      "clip": "bow_guard_parry_sequence"
+    },
+    "air_attack": {
+      "asset": "r521.hero.smith.bow",
+      "clip": "air_attack"
+    },
+    "guard_enter": {
+      "asset": "r521.reuse.smith.shared_defense",
+      "clip": "bow_guard_parry_sequence",
+      "sequence": [
+        0,
+        1
+      ]
+    },
+    "guard_hold": {
+      "asset": "r521.reuse.smith.shared_defense",
+      "clip": "bow_guard_parry_sequence",
+      "sequence": [
+        1
+      ]
+    },
+    "parry": {
+      "asset": "r521.reuse.smith.shared_defense",
+      "clip": "bow_guard_parry_sequence",
+      "sequence": [
+        2,
+        3
+      ]
+    },
+    "counter": {
+      "asset": "r522.pose.smith.bow",
+      "clip": "combo_2"
+    }
+  },
+  "runebound/bow": {
+    "combo_2": {
+      "asset": "r522.pose.runebound.bow",
+      "clip": "combo_2"
+    },
+    "combo_3": {
+      "asset": "r522.pose.runebound.bow",
+      "clip": "combo_3"
+    },
+    "class.warrior.guardian": {
+      "asset": "r522.pose.runebound.bow.skill",
+      "clip": "class.warrior.guardian"
+    },
+    "primary_attack": {
+      "asset": "r521.reuse.runebound.shared_attack",
+      "clip": "bow_primary_attack"
+    },
+    "guard_parry_sequence": {
+      "asset": "r521.reuse.runebound.shared_defense",
+      "clip": "bow_guard_parry_sequence"
+    },
+    "air_attack": {
+      "asset": "r521.hero.runebound.bow",
+      "clip": "air_attack"
+    },
+    "guard_enter": {
+      "asset": "r521.reuse.runebound.shared_defense",
+      "clip": "bow_guard_parry_sequence",
+      "sequence": [
+        0,
+        1
+      ]
+    },
+    "guard_hold": {
+      "asset": "r521.reuse.runebound.shared_defense",
+      "clip": "bow_guard_parry_sequence",
+      "sequence": [
+        1
+      ]
+    },
+    "parry": {
+      "asset": "r521.reuse.runebound.shared_defense",
+      "clip": "bow_guard_parry_sequence",
+      "sequence": [
+        2,
+        3
+      ]
+    },
+    "counter": {
+      "asset": "r522.pose.runebound.bow",
+      "clip": "combo_2"
+    }
+  },
+  "rogue/bow": {
+    "combo_2": {
+      "asset": "r522.pose.rogue.bow",
+      "clip": "combo_2"
+    },
+    "combo_3": {
+      "asset": "r522.pose.rogue.bow",
+      "clip": "combo_3"
+    },
+    "primary_attack": {
+      "asset": "r521.reuse.rogue.shared_attack",
+      "clip": "bow_primary_attack"
+    },
+    "guard_parry_sequence": {
+      "asset": "r521.reuse.rogue.shared_defense",
+      "clip": "bow_guard_parry_sequence"
+    },
+    "air_attack": {
+      "asset": "r521.hero.rogue.bow",
+      "clip": "air_attack"
+    },
+    "guard_enter": {
+      "asset": "r521.reuse.rogue.shared_defense",
+      "clip": "bow_guard_parry_sequence",
+      "sequence": [
+        0,
+        1
+      ]
+    },
+    "guard_hold": {
+      "asset": "r521.reuse.rogue.shared_defense",
+      "clip": "bow_guard_parry_sequence",
+      "sequence": [
+        1
+      ]
+    },
+    "parry": {
+      "asset": "r521.reuse.rogue.shared_defense",
+      "clip": "bow_guard_parry_sequence",
+      "sequence": [
+        2,
+        3
+      ]
+    },
+    "counter": {
+      "asset": "r522.pose.rogue.bow",
+      "clip": "combo_2"
+    }
+  },
+  "gadgeteer/bow": {
+    "combo_2": {
+      "asset": "r522.pose.gadgeteer.bow",
+      "clip": "combo_2"
+    },
+    "combo_3": {
+      "asset": "r522.pose.gadgeteer.bow",
+      "clip": "combo_3"
+    },
+    "class.gadget.mine": {
+      "asset": "r522.pose.gadgeteer.bow.skill",
+      "clip": "class.gadget.mine"
+    },
+    "class.gadget.mist": {
+      "asset": "r522.pose.gadgeteer.bow.skill",
+      "clip": "class.gadget.mist"
+    },
+    "primary_attack": {
+      "asset": "r521.reuse.gadgeteer.shared_attack",
+      "clip": "bow_primary_attack"
+    },
+    "guard_parry_sequence": {
+      "asset": "r521.reuse.gadgeteer.shared_defense",
+      "clip": "bow_guard_parry_sequence"
+    },
+    "air_attack": {
+      "asset": "r521.hero.gadgeteer.bow",
+      "clip": "air_attack"
+    },
+    "guard_enter": {
+      "asset": "r521.reuse.gadgeteer.shared_defense",
+      "clip": "bow_guard_parry_sequence",
+      "sequence": [
+        0,
+        1
+      ]
+    },
+    "guard_hold": {
+      "asset": "r521.reuse.gadgeteer.shared_defense",
+      "clip": "bow_guard_parry_sequence",
+      "sequence": [
+        1
+      ]
+    },
+    "parry": {
+      "asset": "r521.reuse.gadgeteer.shared_defense",
+      "clip": "bow_guard_parry_sequence",
+      "sequence": [
+        2,
+        3
+      ]
+    },
+    "counter": {
+      "asset": "r522.pose.gadgeteer.bow",
+      "clip": "combo_2"
+    }
+  },
+  "smith/native": {
+    "heavy_alt": {
+      "asset": "r522.pose.smith.native",
+      "clip": "heavy_alt"
+    }
+  },
+  "runebound/native": {
+    "heavy_alt": {
+      "asset": "r522.pose.runebound.native",
+      "clip": "heavy_alt"
+    }
+  },
+  "rogue/native": {
+    "heavy_alt": {
+      "asset": "r522.pose.rogue.native",
+      "clip": "heavy_alt"
+    }
+  },
+  "gadgeteer/native": {
+    "heavy_alt": {
+      "asset": "r522.pose.gadgeteer.native",
+      "clip": "heavy_alt"
+    }
+  },
+  "runebound/magic": {
+    "class.warrior.guardian": {
+      "asset": "r522.pose.runebound.magic.skill",
+      "clip": "class.warrior.guardian"
+    },
+    "combo_2": {
+      "asset": "r522.pose.runebound.magic",
+      "clip": "combo_2"
+    },
+    "combo_3": {
+      "asset": "r522.pose.runebound.magic",
+      "clip": "combo_3"
+    },
+    "primary_attack": {
+      "asset": "r521.reuse.runebound.shared_attack",
+      "clip": "magic_primary_attack"
+    },
+    "guard_parry_sequence": {
+      "asset": "r521.reuse.runebound.shared_defense",
+      "clip": "magic_guard_parry_sequence"
+    },
+    "air_attack": {
+      "asset": "r521.hero.runebound.magic",
+      "clip": "air_attack"
+    },
+    "guard_enter": {
+      "asset": "r521.reuse.runebound.shared_defense",
+      "clip": "magic_guard_parry_sequence",
+      "sequence": [
+        0,
+        1
+      ]
+    },
+    "guard_hold": {
+      "asset": "r521.reuse.runebound.shared_defense",
+      "clip": "magic_guard_parry_sequence",
+      "sequence": [
+        1
+      ]
+    },
+    "parry": {
+      "asset": "r521.reuse.runebound.shared_defense",
+      "clip": "magic_guard_parry_sequence",
+      "sequence": [
+        2,
+        3
+      ]
+    },
+    "counter": {
+      "asset": "r522.pose.runebound.magic",
+      "clip": "combo_2"
+    }
+  },
+  "gadgeteer/magic": {
+    "class.gadget.mine": {
+      "asset": "r522.pose.gadgeteer.magic.skill",
+      "clip": "class.gadget.mine"
+    },
+    "class.gadget.mist": {
+      "asset": "r522.pose.gadgeteer.magic.skill",
+      "clip": "class.gadget.mist"
+    },
+    "combo_2": {
+      "asset": "r522.pose.gadgeteer.magic",
+      "clip": "combo_2"
+    },
+    "combo_3": {
+      "asset": "r522.pose.gadgeteer.magic",
+      "clip": "combo_3"
+    },
+    "primary_attack": {
+      "asset": "r521.reuse.gadgeteer.shared_attack",
+      "clip": "magic_primary_attack"
+    },
+    "guard_parry_sequence": {
+      "asset": "r521.reuse.gadgeteer.shared_defense",
+      "clip": "magic_guard_parry_sequence"
+    },
+    "air_attack": {
+      "asset": "r521.hero.gadgeteer.magic",
+      "clip": "air_attack"
+    },
+    "guard_enter": {
+      "asset": "r521.reuse.gadgeteer.shared_defense",
+      "clip": "magic_guard_parry_sequence",
+      "sequence": [
+        0,
+        1
+      ]
+    },
+    "guard_hold": {
+      "asset": "r521.reuse.gadgeteer.shared_defense",
+      "clip": "magic_guard_parry_sequence",
+      "sequence": [
+        1
+      ]
+    },
+    "parry": {
+      "asset": "r521.reuse.gadgeteer.shared_defense",
+      "clip": "magic_guard_parry_sequence",
+      "sequence": [
+        2,
+        3
+      ]
+    },
+    "counter": {
+      "asset": "r522.pose.gadgeteer.magic",
+      "clip": "combo_2"
+    }
+  },
+  "enemy.grove_sentinel": {
+    "phase_roar": {
+      "asset": "r522.pose.grove_sentinel.e2",
+      "clip": "phase_roar"
+    }
+  },
+  "enemy.furnace_overseer": {
+    "phase_roar": {
+      "asset": "r522.pose.furnace_overseer.e2",
+      "clip": "phase_roar"
+    }
+  },
+  "enemy.final_forge_guardian": {
+    "phase_roar": {
+      "asset": "r522.pose.final_forge_guardian.e2",
+      "clip": "phase_roar"
+    }
+  },
+  "smith/magic": {
+    "combo_2": {
+      "asset": "r522.pose.smith.magic",
+      "clip": "combo_2"
+    },
+    "combo_3": {
+      "asset": "r522.pose.smith.magic",
+      "clip": "combo_3"
+    },
+    "primary_attack": {
+      "asset": "r521.reuse.smith.shared_attack",
+      "clip": "magic_primary_attack"
+    },
+    "guard_parry_sequence": {
+      "asset": "r521.reuse.smith.shared_defense",
+      "clip": "magic_guard_parry_sequence"
+    },
+    "air_attack": {
+      "asset": "r521.hero.smith.magic",
+      "clip": "air_attack"
+    },
+    "guard_enter": {
+      "asset": "r521.reuse.smith.shared_defense",
+      "clip": "magic_guard_parry_sequence",
+      "sequence": [
+        0,
+        1
+      ]
+    },
+    "guard_hold": {
+      "asset": "r521.reuse.smith.shared_defense",
+      "clip": "magic_guard_parry_sequence",
+      "sequence": [
+        1
+      ]
+    },
+    "parry": {
+      "asset": "r521.reuse.smith.shared_defense",
+      "clip": "magic_guard_parry_sequence",
+      "sequence": [
+        2,
+        3
+      ]
+    },
+    "counter": {
+      "asset": "r522.pose.smith.magic",
+      "clip": "combo_2"
+    }
+  },
+  "rogue/magic": {
+    "combo_2": {
+      "asset": "r522.pose.rogue.magic",
+      "clip": "combo_2"
+    },
+    "combo_3": {
+      "asset": "r522.pose.rogue.magic",
+      "clip": "combo_3"
+    },
+    "primary_attack": {
+      "asset": "r521.reuse.rogue.shared_attack",
+      "clip": "magic_primary_attack"
+    },
+    "guard_parry_sequence": {
+      "asset": "r521.reuse.rogue.shared_defense",
+      "clip": "magic_guard_parry_sequence"
+    },
+    "air_attack": {
+      "asset": "r521.hero.rogue.magic",
+      "clip": "air_attack"
+    },
+    "guard_enter": {
+      "asset": "r521.reuse.rogue.shared_defense",
+      "clip": "magic_guard_parry_sequence",
+      "sequence": [
+        0,
+        1
+      ]
+    },
+    "guard_hold": {
+      "asset": "r521.reuse.rogue.shared_defense",
+      "clip": "magic_guard_parry_sequence",
+      "sequence": [
+        1
+      ]
+    },
+    "parry": {
+      "asset": "r521.reuse.rogue.shared_defense",
+      "clip": "magic_guard_parry_sequence",
+      "sequence": [
+        2,
+        3
+      ]
+    },
+    "counter": {
+      "asset": "r522.pose.rogue.magic",
+      "clip": "combo_2"
+    }
+  },
+  "enemy.cinder_driller": {
+    "stagger_alt": {
+      "asset": "r522.pose.cinder_driller.e1",
+      "clip": "stagger_alt"
+    }
+  },
+  "enemy.archive_warden": {
+    "stagger_alt": {
+      "asset": "r522.pose.archive_warden.e1",
+      "clip": "stagger_alt"
+    }
+  },
+  "enemy.jailer": {
+    "phase_roar": {
+      "asset": "r522.pose.jailer.e1",
+      "clip": "phase_roar"
+    }
+  },
+  "enemy.rat": {
+    "idle": {
+      "asset": "r522.pose.rat.e0",
+      "clip": "idle"
+    }
+  },
+  "enemy.clockwork_guard": {
+    "stagger_alt": {
+      "asset": "r522.pose.clockwork_guard.e0",
+      "clip": "stagger_alt"
+    }
+  },
+  "enemy.root_scuttler": {
+    "stagger_alt": {
+      "asset": "r522.pose.root_scuttler.e0",
+      "clip": "stagger_alt"
+    }
+  }
+}

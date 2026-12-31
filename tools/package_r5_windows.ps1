@@ -14,7 +14,7 @@ if (-not (Test-Path -LiteralPath $icon -PathType Leaf)) {
 Push-Location $project
 try {
     $destinationPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
-    $name = 'IRONBOUND-R521'
+    $name = 'IRONBOUND-R53'
     $existingImage = Join-Path $destinationPath $name
     if (Test-Path -LiteralPath $existingImage) {
         throw "Đã có bản IRONBOUND tại $existingImage. Chọn -Destination khác để giữ bản hiện tại."
@@ -25,7 +25,7 @@ try {
     $runtime = @()
     if ($RuntimeImage) { $runtime = @('--runtime-image', (Resolve-Path -LiteralPath $RuntimeImage).Path) }
     & $jpackage --type app-image --input $inputPath --dest $destinationPath --name $name `
-        --app-version 5.2.1 --main-jar ironbound-r521-preview.jar --main-class gearsmith.desktop.DesktopLauncher `
+        --app-version 5.3.1 --main-jar ironbound-r521-preview.jar --main-class gearsmith.desktop.DesktopLauncher `
         --arguments '--platformer-preview' --java-options '--enable-native-access=ALL-UNNAMED' --icon $icon @runtime
     if ($LASTEXITCODE -ne 0) { throw 'jpackage không tạo được ứng dụng Windows.' }
     Get-Item -LiteralPath (Join-Path $existingImage "$name.exe")

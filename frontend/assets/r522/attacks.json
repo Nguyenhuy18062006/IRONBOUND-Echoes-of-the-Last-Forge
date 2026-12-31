@@ -1,0 +1,255 @@
+{
+  "rat.lunge": {
+    "asset": "r521.enemy.rat",
+    "clip": "attack",
+    "telegraphMs": 400,
+    "recoveryMs": 450,
+    "activeFrameCandidate": 2,
+    "effect": {
+      "asset": "r522.rat",
+      "clip": "claw"
+    }
+  },
+  "guard.slash": {
+    "asset": "r521.enemy.clockwork_guard",
+    "clip": "attack",
+    "telegraphMs": 520,
+    "recoveryMs": 550,
+    "activeFrameCandidate": 2,
+    "effect": {
+      "asset": "r522.clockwork_guard",
+      "clip": "arc"
+    }
+  },
+  "guard.bash": {
+    "asset": "r521.enemy.clockwork_guard",
+    "clip": "attack",
+    "telegraphMs": 720,
+    "recoveryMs": 750,
+    "activeFrameCandidate": 2,
+    "effect": {
+      "asset": "r522.clockwork_guard",
+      "clip": "shield"
+    }
+  },
+  "jailer.slam": {
+    "asset": "r521.enemy.jailer",
+    "clip": "attack",
+    "telegraphMs": 850,
+    "recoveryMs": 1050,
+    "activeFrameCandidate": 2,
+    "effect": {
+      "asset": "r522.jailer",
+      "clip": "slam"
+    }
+  },
+  "jailer.sweep": {
+    "asset": "r521.enemy.jailer",
+    "clip": "alternate_attack",
+    "telegraphMs": 620,
+    "recoveryMs": 700,
+    "activeFrameCandidate": 2,
+    "effect": {
+      "asset": "r522.jailer",
+      "clip": "chain"
+    }
+  },
+  "jailer.chain": {
+    "asset": "r521.enemy.jailer",
+    "clip": "attack",
+    "telegraphMs": 850,
+    "recoveryMs": 1000,
+    "activeFrameCandidate": 2,
+    "effect": {
+      "asset": "r522.jailer",
+      "clip": "chain"
+    }
+  },
+  "root.pounce": {
+    "asset": "r521.enemy.root_scuttler",
+    "clip": "attack",
+    "telegraphMs": 510,
+    "recoveryMs": 600,
+    "activeFrameCandidate": 2,
+    "effect": {
+      "asset": "r522.root_scuttler",
+      "clip": "vine"
+    }
+  },
+  "root.spore": {
+    "asset": "r521.enemy.root_scuttler",
+    "clip": "attack",
+    "telegraphMs": 650,
+    "recoveryMs": 700,
+    "activeFrameCandidate": 2,
+    "effect": {
+      "asset": "r522.root_scuttler",
+      "clip": "spore"
+    }
+  },
+  "grove.charge": {
+    "asset": "r521.enemy.grove_sentinel",
+    "clip": "attack",
+    "telegraphMs": 850,
+    "recoveryMs": 1000,
+    "activeFrameCandidate": 2,
+    "effect": {
+      "asset": "r522.grove_sentinel",
+      "clip": "vine"
+    }
+  },
+  "grove.swing": {
+    "asset": "r521.enemy.grove_sentinel",
+    "clip": "alternate_attack",
+    "telegraphMs": 650,
+    "recoveryMs": 700,
+    "activeFrameCandidate": 2,
+    "effect": {
+      "asset": "r522.grove_sentinel",
+      "clip": "vine"
+    }
+  },
+  "grove.spores": {
+    "asset": "r521.enemy.grove_sentinel",
+    "clip": "attack",
+    "telegraphMs": 1000,
+    "recoveryMs": 1050,
+    "activeFrameCandidate": 2,
+    "effect": {
+      "asset": "r522.grove_sentinel",
+      "clip": "spore"
+    }
+  },
+  "driller.thrust": {
+    "asset": "r521.enemy.cinder_driller",
+    "clip": "attack",
+    "telegraphMs": 680,
+    "recoveryMs": 750,
+    "activeFrameCandidate": 2,
+    "effect": {
+      "asset": "r522.cinder_driller",
+      "clip": "drill"
+    }
+  },
+  "driller.vent": {
+    "asset": "r521.enemy.cinder_driller",
+    "clip": "attack",
+    "telegraphMs": 750,
+    "recoveryMs": 800,
+    "activeFrameCandidate": 2,
+    "effect": {
+      "asset": "r522.cinder_driller",
+      "clip": "burst"
+    }
+  },
+  "overseer.drill": {
+    "asset": "r521.enemy.furnace_overseer",
+    "clip": "attack",
+    "telegraphMs": 900,
+    "recoveryMs": 1050,
+    "activeFrameCandidate": 2,
+    "effect": {
+      "asset": "r522.furnace_overseer",
+      "clip": "column"
+    }
+  },
+  "overseer.vent": {
+    "asset": "r521.enemy.furnace_overseer",
+    "clip": "attack",
+    "telegraphMs": 1100,
+    "recoveryMs": 1150,
+    "activeFrameCandidate": 2,
+    "effect": {
+      "asset": "r522.furnace_overseer",
+      "clip": "steam"
+    }
+  },
+  "overseer.arm": {
+    "asset": "r521.enemy.furnace_overseer",
+    "clip": "alternate_attack",
+    "telegraphMs": 650,
+    "recoveryMs": 800,
+    "activeFrameCandidate": 2,
+    "effect": {
+      "asset": "r522.furnace_overseer",
+      "clip": "column"
+    }
+  },
+  "warden.pulse": {
+    "asset": "r521.enemy.archive_warden",
+    "clip": "attack",
+    "telegraphMs": 720,
+    "recoveryMs": 850,
+    "activeFrameCandidate": 2,
+    "effect": {
+      "asset": "r522.archive_warden",
+      "clip": "rune"
+    }
+  },
+  "warden.strike": {
+    "asset": "r521.enemy.archive_warden",
+    "clip": "attack",
+    "telegraphMs": 620,
+    "recoveryMs": 700,
+    "activeFrameCandidate": 2,
+    "effect": {
+      "asset": "r522.archive_warden",
+      "clip": "bolt"
+    }
+  },
+  "final.slam": {
+    "asset": "r521.enemy.final_forge_guardian",
+    "clip": "attack",
+    "telegraphMs": 1050,
+    "recoveryMs": 1150,
+    "activeFrameCandidate": 2,
+    "effect": {
+      "asset": "r522.final_forge_guardian",
+      "clip": "nova"
+    }
+  },
+  "final.sweep": {
+    "asset": "r521.enemy.final_forge_guardian",
+    "clip": "alternate_attack",
+    "telegraphMs": 720,
+    "recoveryMs": 850,
+    "activeFrameCandidate": 2,
+    "effect": {
+      "asset": "r522.final_forge_guardian",
+      "clip": "wave"
+    }
+  },
+  "final.beam": {
+    "asset": "r521.enemy.final_forge_guardian",
+    "clip": "attack",
+    "telegraphMs": 900,
+    "recoveryMs": 1050,
+    "activeFrameCandidate": 2,
+    "effect": {
+      "asset": "r522.final_forge_guardian",
+      "clip": "column"
+    }
+  },
+  "final.wave": {
+    "asset": "r521.enemy.final_forge_guardian",
+    "clip": "attack",
+    "telegraphMs": 1050,
+    "recoveryMs": 1200,
+    "activeFrameCandidate": 2,
+    "effect": {
+      "asset": "r522.final_forge_guardian",
+      "clip": "wave"
+    }
+  },
+  "final.double": {
+    "asset": "r521.enemy.final_forge_guardian",
+    "clip": "alternate_attack",
+    "telegraphMs": 850,
+    "recoveryMs": 1050,
+    "activeFrameCandidate": 2,
+    "effect": {
+      "asset": "r522.final_forge_guardian",
+      "clip": "nova"
+    }
+  }
+}

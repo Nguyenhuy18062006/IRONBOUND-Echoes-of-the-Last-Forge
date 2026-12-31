@@ -2,6 +2,8 @@ import gearsmith.game.combat.DodgeAction;
 import gearsmith.game.platformer.PlatformCamera;
 import gearsmith.game.platformer.PlatformMotion;
 import gearsmith.game.platformer.PlatformWorld;
+import gearsmith.game.platformer.PlatformWorld.Material;
+import gearsmith.game.presentation.SurfaceEffects;
 
 public final class R521MotionSmoke {
     private static final float STEP = PlatformMotion.STEP;
@@ -13,8 +15,9 @@ public final class R521MotionSmoke {
     private static final PlatformWorld.Ladder LADDER = new PlatformWorld.Ladder(445, 38, 410, 610);
 
     public static void main(String[] args) {
-        dash();
+        for (PlatformMotion.DashProfile profile : PlatformMotion.DashProfile.values()) dash(profile);
         jump();
+        surfaceContacts();
         ladder();
         replay();
         PlatformWorld.Surface left = new PlatformWorld.Surface(0, 610, 100, 10, false);
@@ -26,33 +29,44 @@ public final class R521MotionSmoke {
         check(!world(left, right).groundEnemyStep(90, 610, 160, 610), "Quái dừng trước khe");
     }
 
-    private static void dash() {
+    private static void dash(PlatformMotion.DashProfile profile) {
         DodgeAction dodge = dodge();
         PlatformMotion actor = new PlatformMotion(world(FLOOR), dodge, 100, 610);
+        actor.setDashProfile(profile);
+        boolean frontLoaded = profile == PlatformMotion.DashProfile.FRONT_LOADED;
         actor.step(1, 0, false, false, false, true, 1);
-        near(actor.x(), 111.337, 0.01, "dash bắt đầu ngay tick đầu");
+        near(actor.x(), frontLoaded ? 118.316 : 111.337, 0.02, "dash bắt đầu ngay tick đầu");
         float firstSpeed = actor.velocityX();
+        float at50 = 0, at100 = 0, at150 = 0;
         int ticks = 1;
         int immune = 0;
         while (dodge.active()) {
             if (dodge.invulnerable()) immune++;
             actor.step(1, 0, false, false, false, true, 1);
             ticks++;
+            if (ticks == 6) at50 = actor.dashTravel();
+            if (ticks == 12) at100 = actor.dashTravel();
+            if (ticks == 18) at150 = actor.dashTravel();
         }
         near(actor.x() - 100, 205, 0.02, "quãng đường dash");
         near(ticks * STEP, 0.2, 0.0001, "thời lượng dash");
         near(dodge.stamina(), 80, 0.001, "phí dash");
         check(immune == 19, "số tick trong cửa sổ miễn nhiễm 40–200 ms");
-        System.out.printf("Dash: %.2f px, %.1f ms, %.1f px/s tick đầu, %d tick miễn nhiễm%n",
-            actor.x() - 100, ticks * STEP * 1000, firstSpeed, immune);
+        near(at50, frontLoaded ? 92.266 : 64.375, 0.02, "quãng đường ở 50 ms");
+        near(at100, frontLoaded ? 149.375 : 120, 0.02, "quãng đường ở 100 ms");
+        near(at150, frontLoaded ? 183.047 : 166.875, 0.02, "quãng đường ở 150 ms");
+        System.out.printf("Dash %s: %.2f px, %.1f ms, %.1f px/s tick đầu, %d tick miễn nhiễm, %.2f/%.2f/%.2f px%n",
+            profile, actor.x() - 100, ticks * STEP * 1000, firstSpeed, immune, at50, at100, at150);
 
         dodge = dodge();
         actor = new PlatformMotion(world(FLOOR, WALL), dodge, 300, 610);
+        actor.setDashProfile(profile);
         for (int i = 0; i < 24; i++) actor.step(1, 0, false, false, false, i == 0, 1);
         near(actor.x(), 390 - PlatformMotion.RADIUS, 0.001, "dash dừng trước tường mỏng");
 
         dodge = dodge();
         actor = new PlatformMotion(world(FLOOR), dodge, 100, 610);
+        actor.setDashProfile(profile);
         actor.step(0, 0, true, true, false, false, 1);
         for (int i = 0; i < 10; i++) actor.step(0, 0, false, true, false, false, 1);
         actor.step(1, 0, false, true, false, true, 1);
@@ -112,6 +126,32 @@ public final class R521MotionSmoke {
         check(actor.launched(), "nhảy đệm trước khi chạm sàn");
     }
 
+    private static void surfaceContacts() {
+        SurfaceEffects effects = new SurfaceEffects();
+        effects.step(Material.STONE, 100, 110, 1);
+        effects.step(Material.METAL, 100, 110, -1);
+        check(effects.activeParticles() == 0, "Bước thường trên đá và kim loại không có hạt");
+        for (Material material : new Material[] {Material.DIRT, Material.SAND, Material.WATER}) {
+            effects.clear();
+            effects.step(material, 100, 110, 1);
+            check(effects.activeParticles() == 2, "Một đợt hạt ngắn cho tiếp xúc " + material);
+            effects.advance(0.20f);
+            check(effects.activeParticles() == 0, "Hạt hết thời lượng nếu không có tiếp xúc mới");
+        }
+        effects.land(Material.STONE, 100, 110, 1, 280);
+        check(effects.activeParticles() == 0, "Chạm sàn nhẹ trên đá");
+        effects.land(Material.STONE, 100, 110, 1, 710);
+        check(effects.activeParticles() > 0, "Tiếp đất mạnh có đáp ứng, không dùng khói");
+        PlatformMotion motion = new PlatformMotion(world(FLOOR), dodge(), 100, 610);
+        float speed = 0;
+        for (int i = 0; i < 140; i++) {
+            motion.step(0, 0, i == 0, true, false, false, 1);
+            if (motion.landed()) speed = motion.landingSpeed();
+        }
+        check(speed > 600 && motion.landingSpeed() == 0, "Vận tốc trước khi chạm và reset sau tick tiếp đất");
+        System.out.printf("PASS surface steps and landing at %.1f px/s%n", speed);
+    }
+
     private static void ladder() {
         PlatformMotion actor = new PlatformMotion(world(FLOOR, MID), dodge(), 480, 610);
         actor.step(0, -1, false, false, false, false, 1);
@@ -126,18 +166,21 @@ public final class R521MotionSmoke {
     }
 
     private static void replay() {
-        float[] expected = trace(60);
-        for (int hz : new int[] {30, 144}) {
-            float[] observed = trace(hz);
-            for (int i = 0; i < observed.length; i++) near(observed[i], expected[i], 0.001, "replay " + hz + " Hz");
+        for (PlatformMotion.DashProfile profile : PlatformMotion.DashProfile.values()) {
+            float[] expected = trace(60, profile);
+            for (int hz : new int[] {30, 120, 144}) {
+                float[] observed = trace(hz, profile);
+                for (int i = 0; i < observed.length; i++) near(observed[i], expected[i], 0.001, "replay " + hz + " Hz");
+            }
         }
-        System.out.println("Replay 30/60/144 Hz: vị trí, camera và thể lực trùng nhau trên 480 tick.");
+        System.out.println("Replay A/B 30/60/120/144 Hz: vị trí, camera và thể lực trùng nhau trên 480 tick.");
     }
 
-    private static float[] trace(int hz) {
+    private static float[] trace(int hz, PlatformMotion.DashProfile profile) {
         PlatformWorld world = world(FLOOR, MID, LEDGE, WALL);
         DodgeAction dodge = dodge();
         PlatformMotion actor = new PlatformMotion(world, dodge, 81, 610);
+        actor.setDashProfile(profile);
         PlatformCamera camera = new PlatformCamera(960, 540);
         camera.reset(world, actor.x(), actor.y());
         double accumulator = 0;

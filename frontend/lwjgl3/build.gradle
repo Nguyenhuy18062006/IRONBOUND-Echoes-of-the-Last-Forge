@@ -19,17 +19,23 @@ tasks.named('run', JavaExec) {
 }
 
 
-sourceSets.main.resources.srcDir(rootProject.file('frontend/assets'))
-
 def gameAssets = rootProject.file('frontend/assets')
+tasks.named('processResources') {
+    from(gameAssets) {
+        include 'r5/**', 'r521/**', 'r522/**', 'r53/**', 'audio/**',
+            'exploration/scenes.json', 'exploration/vietnamese.fnt', 'exploration/vietnamese.png', 'exploration/licenses/**'
+    }
+}
+
 def registerGameJar = { name, fileName, platformer ->
     tasks.register(name, Jar) {
         archiveFileName = fileName
         from(sourceSets.main.output.classesDirs)
         dependsOn tasks.named('classes')
         from(gameAssets) {
-            include 'r5/**', 'exploration/scenes.json', 'exploration/vietnamese.fnt', 'exploration/vietnamese.png'
-            if (platformer) include 'r521/**'
+            include 'r5/**', 'exploration/scenes.json', 'exploration/vietnamese.fnt', 'exploration/vietnamese.png',
+                'exploration/licenses/**'
+            if (platformer) include 'r521/**', 'r522/**', 'r53/**'
             def manifest = new groovy.json.JsonSlurper().parse(new File(gameAssets, 'r5/assets.json'))
             manifest.audio.tracks.values().each { include it.path }
         }
