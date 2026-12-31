@@ -2,9 +2,9 @@
 
 ## Refactor từ checkpoint `dccc25a`
 
-- Đã kiểm toán đường chạy, module, tài nguyên và nợ kỹ thuật. Mốc kiểm toán trên nhánh `r521/architecture-refactor` là `34d1a7a33cb5909295c4c55461695bf9b90e2b62`. [Báo cáo kiểm toán](docs/audit/CURRENT_ARCHITECTURE.md)
+- Đã kiểm toán đường chạy, module, tài nguyên và nợ kỹ thuật. Mốc kiểm toán trên nhánh `r521/architecture-refactor` là `34d1a7a33cb5909295c4c55461695bf9b90e2b62`. [Báo cáo kiểm toán](audit/CURRENT_ARCHITECTURE.md)
 - `R5GameplayData` cấp dữ liệu canonical cho hai đường chạy hiện tại. HUD R5 nhận dữ liệu kỹ năng trực tiếp. Âm thanh đọc mức âm lượng qua `Mix`. Phòng thử gọi `PlatformSession` để xử lý vật lý, combat và thưởng EXP.
-- Luồng New Game và Continue vẫn dùng chiến dịch R5. Bước tiếp theo là chia sẻ trạng thái người chơi và tích hợp lưu giữa các scene platformer trước khi thay luồng chính. Cổng bốn lớp vẫn đang mở. [Kế hoạch và tiêu chí nghiệm thu](docs/REFACTOR_PLAN_R521.md)
+- Luồng New Game và Continue vẫn dùng chiến dịch R5. Bước tiếp theo là chia sẻ trạng thái người chơi và tích hợp lưu giữa các scene platformer trước khi thay luồng chính. Cổng bốn lớp vẫn đang mở. [Kế hoạch và tiêu chí nghiệm thu](REFACTOR_PLAN_R521.md)
 
 Nhánh `r5/platformer-overhaul` tách từ `r5/campaign` tại `2b1fb29`. Các mốc đã lưu gồm kiểm kê `58adf28`, vật lý `7ba458e`, atlas `e5fbc0d`, phòng thử `0e22688` và luồng khởi chạy cùng hai cảnh đã tinh chỉnh ở `03791b9`. Kết quả kiểm tra và các điều kiện nghiệm thu nằm trong [QA_R521.md](QA_R521.md).
 
@@ -50,7 +50,7 @@ Khi cần kiểm tra đường từ menu, chạy `frontend/lwjgl3/build/install/
 - EXE trước đây mặc định `--developer`. Chọn New Game khởi tạo `ExplorationView(pixel, null, null, null)`, vì vậy renderer đọc atlas, map và HUD R4 từ `exploration/`. Đường đó đã được thay bằng menu R5, chọn lớp và Trại platformer. App-image mới chỉ đóng gói các ảnh R5.1 được dùng lại và atlas R5.2.1. JAR giữ cấu hình combat và phông tiếng Việt dùng chung.
 - Trại lấy nền R5.1 theo `baseBackground` của layout R5.2.1, đặt căn theo mặt sàn rồi cuộn phông ở tỉ lệ phủ viewport. Nhân vật thử cao 116 px, NPC 108 px ở 960×540. Kích thước sprite dùng một hệ số trên cả hai trục. Art bổ sung của Trại và Hầm gồm mố đỡ, xích, các đầu nối nền, bóng chân, tàn lửa và lớp không khí.
 - Đã chuyển vật lý và trình bày của hai cảnh mẫu. Trại còn chờ nối hội thoại, thương nhân, kho, bảng nhiệm vụ, bãi tập và cổng nhiệm vụ chính thức. Các cảnh sau lối vào Hầm, save/Continue platformer của chiến dịch và nghiệm thu đủ năm chương vẫn đang chờ.
-- [Kiểm toán kiến trúc](docs/ARCHITECTURE.md) ghi vai trò các module, vòng phụ thuộc package và ranh giới refactor. [QA](QA_R521.md) ghi asset thực tế, kiểm tra EXE và các tệp đã dọn.
+- [Kiểm toán kiến trúc](ARCHITECTURE.md) ghi vai trò các module, vòng phụ thuộc package và ranh giới refactor. [QA](QA_R521.md) ghi asset thực tế, kiểm tra EXE và các tệp đã dọn.
 
 ## 30/12 · Trại và Hầm trong cùng phiên thử
 

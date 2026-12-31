@@ -37,8 +37,8 @@ Công nghệ backend và deployment theo [ROADMAP.md](ROADMAP.md).
 - [x] Kiểm tra bốn PART, áp dụng DOCS_UPDATE_01 và chạy verifier UTF-8 cho 284 checksum.
 - [x] Nối tài nguyên R5 cho menu, Trại Tro Tàn và lối vào Hầm ngục. Ghi nhận ảnh chụp và đối chiếu ba concept được duyệt.
 - [x] Đi qua tuyến Chương I–V bằng smoke Desktop với HP địch và XP có kiểm soát. Kiểm tra nhánh phụ, hậu truyện Tái sinh, credits và Continue.
-- [ ] Kiểm thử đầy đủ thiết lập, cinematic, chọn lớp và tutorial theo [tiến độ R5](../PROGRESS_R5.md).
-- [ ] Hoàn thiện chuỗi nhiệm vụ, combat, RPG và đóng gói Windows theo [tiến độ R5](../PROGRESS_R5.md).
+- [ ] Kiểm thử đầy đủ thiết lập, cinematic, chọn lớp và tutorial theo [tiến độ R5](PROGRESS_R5.md).
+- [ ] Hoàn thiện chuỗi nhiệm vụ, combat, RPG và đóng gói Windows theo [tiến độ R5](PROGRESS_R5.md).
 
 ## Platformer R5.2.1
 
@@ -47,6 +47,14 @@ Công nghệ backend và deployment theo [ROADMAP.md](ROADMAP.md).
 - [x] Gỡ đường New Game trỏ vào asset R4 trong bản thử. Dựng Trại platformer, tinh chỉnh Trại và Hầm, kiểm toán kiến trúc và lọc JAR phát hành Windows.
 - [ ] Nghiệm thu di chuyển, animation, combat và AI cả bốn lớp ở phòng thử lối vào Hầm.
 - [ ] Chuyển 19 cảnh sau khi phòng thử đạt yêu cầu, tiếp theo kiểm thử chiến dịch và bản Windows.
-- Xem [tiến độ](../PROGRESS_R521.md) và [kết quả kiểm thử](../QA_R521.md).
+- Xem [tiến độ](PROGRESS_R521.md) và [kết quả kiểm thử](QA_R521.md).
 
-- [x] Kiểm tra F3 giữ quái và tài nguyên giữa hai phòng thử, và quái đi qua sàn liền. Chạy `:core:r521Regression` cùng build Desktop/Web. Bằng chứng ngày 30/12 trong [QA](../QA_R521.md).
+- [x] Kiểm tra F3 giữ quái và tài nguyên giữa hai phòng thử, và quái đi qua sàn liền. Chạy `:core:r521Regression` cùng build Desktop/Web. Bằng chứng ngày 30/12 trong [QA](QA_R521.md).
+
+## R5.3
+
+- [x] Kiểm tra checksum gói RC1, ma trận binding và tích hợp combo, VFX, shader, HUD hai phòng thử.
+- [x] Gỡ vệt lửa dash, bổ sung tàn ảnh từ lịch sử frame, bụi sát sàn, chế độ tắt VFX và đường cong A/B.
+- [x] Kiểm kê và dọn đầu ra sinh lại được trong giai đoạn A. Xem [báo cáo dọn dẹp](CLEANUP_R53.md).
+- [ ] Nghiệm thu tư thế dash và cổng combat đủ bốn lớp. Sau cổng này mới mở rộng 19 cảnh.
+- [ ] Nghiệm thu chiến dịch trước khi chuyển cây tài nguyên sang nhóm chức năng. Xem [checkpoint R5.3](PROGRESS_R53.md).

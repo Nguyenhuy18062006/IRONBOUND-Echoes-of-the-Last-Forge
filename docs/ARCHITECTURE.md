@@ -99,11 +99,62 @@ flowchart TD
 | `frontend/*/src/main`, `backend/src/main`, `database/schema.sql` | Mã nguồn, cấu hình và dữ liệu có phiên bản. |
 | `frontend/assets/r5`, `frontend/assets/r521` | Asset runtime đã nhập. Một số font, âm thanh và JSON canonical dùng chung với `exploration/`. App-image preview loại các ảnh legacy khỏi JAR. |
 | `frontend/art-source`, ZIP bàn giao | Nguồn, giấy tờ bàn giao và bản rollback. Các bộ nhập `tools/import_r*.py` là ranh giới từ nguồn sang runtime. |
-| `docs`, `PROGRESS_R521.md`, `QA_R521.md` | Thiết kế, lịch sử migration, kết quả kiểm tra và tiêu chí nghiệm thu. |
+| `docs` | Thiết kế, tiến độ, kết quả kiểm tra và tiêu chí nghiệm thu. |
 | `tools/*Smoke.java`, `tools/record_r521.py` | Kiểm tra mô phỏng và playback input. Các ca này chạy bằng lệnh riêng với tài nguyên Desktop, ngoài Gradle `test`. |
 | `build`, `frontend/*/build`, `.gradle` | EXE, JAR, Web build, ảnh, replay, bản sao lưu làm việc và cache cục bộ. Chỉ bản mới trong `build/windows-release` dùng để mở game. |
 
-Xem [báo cáo kiểm tra](../QA_R521.md) để chạy lại ca vật lý, kỹ năng, đóng gói, WebGL và Desktop. Xem [lộ trình](ROADMAP.md) để đối chiếu thứ tự chuyển cảnh và mốc giữ tương thích save.
+Xem [báo cáo kiểm tra](QA_R521.md) để chạy lại ca vật lý, kỹ năng, đóng gói, WebGL và Desktop. Xem [lộ trình](ROADMAP.md) để đối chiếu thứ tự chuyển cảnh và mốc giữ tương thích save.
+
+## Trình bày R5.3 và kiến trúc đích
+
+`PlatformMotion` tích phân đường cong lướt theo bước cố định. `PlatformerView` đưa vị trí chân, hướng và frame atlas cùng tick vào `DashEffects`. Hiệu ứng dash và shader nằm trong `presentation`. `R521Assets` giải binding từng hành động từ R5.3, sau đó R5.2.2 và R5.2.1 hoặc art R5 dùng chung. `DungeonEncounter` cấp thời điểm chạm và ID đòn để nội suy clip quanh marker, cùng các sự kiện sát thương và nhả đạn.
+
+```mermaid
+flowchart LR
+    Launcher["Desktop / Web"] --> View["PlatformerView"]
+    View --> Session["PlatformSession · 120 Hz"]
+    Session --> Motion["PlatformMotion"]
+    Session --> Combat["DungeonEncounter"]
+    View --> Art["R521Assets · binding và atlas"]
+    View --> FX["DashEffects · CombatEffects · ForgeLighting"]
+    FX --> Art
+```
+
+Sau khi nghiệm thu gameplay và chiến dịch, hợp nhất đường runtime và phân loại payload theo chức năng.
+
+```text
+GamePixel/
+├── frontend/
+│   ├── core/
+│   ├── lwjgl3/
+│   ├── html/
+│   └── assets/
+│       ├── characters/
+│       ├── enemies/
+│       ├── environments/
+│       ├── weapons/
+│       ├── effects/
+│       ├── shaders/
+│       ├── materials/
+│       ├── audio/
+│       ├── ui/
+│       └── data/
+├── backend/
+├── database/
+├── docs/
+├── tools/
+├── gradle/
+├── build/
+├── .gitignore
+├── AGENTS.md
+├── build.gradle
+├── settings.gradle
+├── gradlew
+├── gradlew.bat
+└── README.md
+```
+
+Tạo từng thư mục khi có payload thực tế. Đối chiếu ID và hash trước khi chuyển từng nhóm, đồng thời cập nhật Java, JSON, manifest, tra cứu động, fallback, Gradle và công cụ nhập/kiểm tra. Chạy hồi quy và hai launcher ở mỗi bước. Giữ art gốc theo quy ước của dự án. Sau khi bỏ hoàn toàn đường cũ, build và chạy từ clone sạch, xác minh app-image chính thức, rồi dùng Git tag và release để theo dõi phiên bản tiếp theo.
 
 ## Chuyển phòng trong phiên thử
 

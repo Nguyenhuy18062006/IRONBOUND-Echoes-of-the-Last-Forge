@@ -21,7 +21,7 @@ Tư liệu trước đây nằm tại `frontend/art-source/GEARSMITH Pixel Art A
 
 | Đường dẫn dưới `frontend/assets` | Kích thước | Vai trò |
 | --- | --- | --- |
-| `characters/smith-motion.png` | 384×108 RGBA | Atlas prototype, ô 32×36, 12 cột và 3 góc nhìn. |
+| `characters/smith-motion.png` | 384×108 RGBA | Atlas prototype F2, ô 32×36, 12 cột và 3 góc nhìn. `DeveloperRoom` dùng khi chạy shell thử nghiệm React/GWT. |
 | `maps/forge-floor.png` | 672×400 RGB | Sàn và tường phòng hầm rèn, hiển thị gấp đôi. |
 | `props/forge-props.png` | 144×40 RGBA | Đe, xe quặng, thùng dụng cụ, ô 48×40. |
 | `enemies/beetle.png` | 87×59 RGBA | Bọ từ tư liệu nguồn, dùng bản đã cắt. |

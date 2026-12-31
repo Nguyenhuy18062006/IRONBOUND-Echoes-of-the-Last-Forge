@@ -1,7 +1,9 @@
 # Build outputs and dependency caches
 .gradle/
 build/
-/Mo IRONBOUND R5.2.1.lnk
+/Mo IRONBOUND*.lnk
+/*.exe
+/*.jfr
 node_modules/
 *.class
 __pycache__/

@@ -1,6 +1,6 @@
 # Hợp đồng triển khai IRONBOUND R5.1.0
 
-Tài liệu này tóm tắt Master Prompt R5.1.0 để tiếp tục triển khai trên nhánh `r5/campaign`. Xem [tiến độ và kết quả thực tế](../PROGRESS_R5.md). Chỉ đánh dấu một mục hoàn thành khi nó hoạt động qua luồng chơi và đã có kiểm tra tương ứng.
+Tài liệu này tóm tắt Master Prompt R5.1.0 để tiếp tục triển khai trên nhánh `r5/campaign`. Xem [tiến độ và kết quả thực tế](PROGRESS_R5.md). Chỉ đánh dấu một mục hoàn thành khi nó hoạt động qua luồng chơi và đã có kiểm tra tương ứng.
 
 ## Nguồn chính thức
 

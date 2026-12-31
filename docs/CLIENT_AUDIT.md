@@ -1,5 +1,7 @@
 # Rà soát client và tài nguyên IRONBOUND
 
+Checkpoint R5.3.1 cập nhật phạm vi đóng gói ở [báo cáo dọn dẹp](CLEANUP_R53.md). Các ghi chép dưới đây mô tả lịch sử R4.
+
 ## Entry point và nguyên nhân lệch phiên bản
 
 - `frontend/lwjgl3/build.gradle` khai báo `gearsmith.desktop.DesktopLauncher`. Cả `:lwjgl3:run` và script `frontend/lwjgl3/build/install/lwjgl3/bin/lwjgl3.bat` đều đi qua class này.

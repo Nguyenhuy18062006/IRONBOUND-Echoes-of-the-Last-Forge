@@ -2,7 +2,7 @@
 
 Nhánh `r5/campaign` tiếp tục từ `a132d2a` (`feat: separate player launch from developer mode`). Hai thay đổi có sẵn trong `tools/R4Smoke.java` và `tools/import_r4.py` được giữ trong cây làm việc.
 
-HEAD là `46ce546` (`feat: build R5 opening and Chapter I progression`). Mốc tài nguyên, HUD và cài đặt là `9cf68d2`. Xem [hợp đồng và checklist Master Prompt](docs/R5_MASTER_CHECKLIST.md).
+HEAD là `46ce546` (`feat: build R5 opening and Chapter I progression`). Mốc tài nguyên, HUD và cài đặt là `9cf68d2`. Xem [hợp đồng và checklist Master Prompt](R5_MASTER_CHECKLIST.md).
 
 | Giai đoạn | Trạng thái |
 | --- | --- |
@@ -64,7 +64,7 @@ HEAD là `46ce546` (`feat: build R5 opening and Chapter I progression`). Mốc t
 
 ## Trạng thái Git tại mốc đi hết tuyến truyện
 
-- Nhánh `r5/campaign`, HEAD `46ce546`. Các thay đổi R5 chưa commit gồm runtime JSON, atlas, nền, audio/chương và still đã xử lý trong `frontend/assets/r5`; gameplay, lưu, Forge, Inventory, lớp, Rune và tuyến truyện trong `frontend/core`; trình nhập và các smoke test. Hai thay đổi có sẵn của người dùng trong `tools/R4Smoke.java` và `tools/import_r4.py` được giữ. Tài liệu tổng hợp nguồn và phạm vi ở [checklist Master R5](docs/R5_MASTER_CHECKLIST.md).
+- Nhánh `r5/campaign`, HEAD `46ce546`. Các thay đổi R5 chưa commit gồm runtime JSON, atlas, nền, audio/chương và still đã xử lý trong `frontend/assets/r5`; gameplay, lưu, Forge, Inventory, lớp, Rune và tuyến truyện trong `frontend/core`; trình nhập và các smoke test. Hai thay đổi có sẵn của người dùng trong `tools/R4Smoke.java` và `tools/import_r4.py` được giữ. Tài liệu tổng hợp nguồn và phạm vi ở [checklist Master R5](R5_MASTER_CHECKLIST.md).
 - Tiếp theo cần hoàn thiện hiệu ứng trang bị, vật tiêu hao, hướng dẫn loot/checkpoint và lượt chơi thực của bốn lớp. Kiểm tra thêm hình ảnh, phối âm và fullscreen. Gói app-image có entry point riêng và chỉ gồm R5 cùng dữ liệu combat, font và audio đang được dùng.
 
 ## Điểm dừng sau khi gửi EXE chơi thử
@@ -81,7 +81,7 @@ HEAD là `46ce546` (`feat: build R5 opening and Chapter I progression`). Mốc t
 - Kiểm tra bản lưu từ chối kiểu/số lượng sai, trang bị sai lớp/ô hoặc thiếu cờ boss, hạng vượt trần, độ bền/bảo hộ sai và khảm cùng Rune vào nhiều vũ khí. Bản lưu cũ thiếu trường mới vẫn đọc được. Smoke menu xác nhận kho sai kiểu làm vô hiệu hóa Tiếp tục và giữ nguyên từng byte của bản lưu lỗi. Các kiểm tra khôi phục dữ liệu dùng bản lưu thử riêng.
 - Đã nối và kiểm tra hai hiệu ứng ẩn hồi Ember. Mặt dây Tàn Lửa phát hiện sau 5 lần parry hợp lệ, hồi 6 Ember ở lần tiếp theo, chờ 5 giây. Ký Ức Valdren theo cờ cốt truyện, hồi 8 Ember khi cast Rune và chờ 12 giây. Đếm phát hiện và thời gian hồi đọc lại từ save, đồ hỏng không kích hoạt. Các hiệu ứng khác, school modifier, set và affix/reroll vẫn chưa đủ.
 - `:lwjgl3:installDist`, `:lwjgl3:stageWindowsPlayer`, `:html:standalone`, Chrome smoke, `ForgeSmoke`, `CombatSmoke` và smoke LWJGL3 dùng tài nguyên trong app-image mới đã qua. Smith thắng cả ba chuột có HP chuẩn trong hầm đầu bằng input tự động, nhận 54 EXP và còn 83 HP khi thử tại 960×540. Ca này đặt vị trí tương tác ngoài trận để vào hầm, sau đó đánh bằng input, giữ HP/XP của quái theo dữ liệu. Ca tuyến I–V và ba kết thúc ở 1280×720 vẫn dùng fixture địch/XP. Cân bằng boss từ đủ HP, bốn lớp xuyên chiến dịch, đủ sáu họ vũ khí, kiểm tra toàn bộ item và nghe mix chưa nghiệm thu.
-- Đối chiếu [ảnh game 1280×720 bên cạnh concept](build/r5-check/visual-resume/packaged-comparison.jpg). Menu giữ logo, viền đồng và bố cục nút dọc. Trại giữ chiều sâu sàn và nguồn sáng R5. Màn chọn lớp hiện đủ bốn sprite. Túi đồ và lò rèn dùng khung, icon và tỷ lệ đọc từ dữ liệu. Font sans, bảng chi tiết và hàng công thức vẫn đơn giản hơn concept. Chưa chốt pivot qua đủ animation, toàn bộ góc cửa sổ/fullscreen hoặc icon Explorer/Taskbar.
+- Đối chiếu [ảnh game 1280×720 bên cạnh concept](../build/r5-check/visual-resume/packaged-comparison.jpg). Menu giữ logo, viền đồng và bố cục nút dọc. Trại giữ chiều sâu sàn và nguồn sáng R5. Màn chọn lớp hiện đủ bốn sprite. Túi đồ và lò rèn dùng khung, icon và tỷ lệ đọc từ dữ liệu. Font sans, bảng chi tiết và hàng công thức vẫn đơn giản hơn concept. Chưa chốt pivot qua đủ animation, toàn bộ góc cửa sổ/fullscreen hoặc icon Explorer/Taskbar.
 - Bản mới nằm riêng tại `build/r5-windows-20261223/IRONBOUND/IRONBOUND.exe`. Chạy từ thư mục gói xác nhận cửa sổ phản hồi và nạp JVM trong `runtime/bin/server/jvm.dll`, cùng GLFW/libGDX. SHA-256 EXE cũ vẫn là `D22E34552BF7964CA99C784E7E227133337A0C75F838E12B471B9627E29D73EC`. Launcher EXE của hai bản có cùng hash, mã game trong `app/core.jar` bản mới có SHA-256 `63E787B60C8CEBDFC1EBE45AF9F2D41B7B61BFA6ABD5F014918A49C6B7E524D8`.
 
 ### Phản hồi về lướt né
@@ -90,13 +90,13 @@ HEAD là `46ce546` (`feat: build R5 opening and Chapter I progression`). Mốc t
 - Bản sửa đặt quãng lướt 92 px khi đường trống và dùng hướng mặt khi nhấn Space đứng yên. Có thể giữ hướng để lướt ngang, sâu hoặc chéo. Vật cản vẫn chặn lướt. Giữ chi phí 20 thể lực, nhịp hồi và i-frame 40–200 ms.
 - Bụi xuất từ điểm lướt, dư ảnh và đường gió bám quãng đường thực. HUD báo khi bị chặn bởi vật cản, thời gian hồi, thiếu thể lực hoặc đang vướng động tác. Thông báo né được đòn chỉ hiện khi vùng sát thương thực sự gặp cửa sổ miễn nhiễm.
 - Smoke 960×540 kiểm tra bằng Space, vị trí trước/sau, chi phí thể lực, hướng lúc đứng yên sau khi đi lên, lượt nhấn lại trong cooldown và một lần lướt đụng biên. CombatSmoke xác nhận một đòn chạm i-frame phát sự kiện né thành công và sát thương trở lại sau khi hết miễn nhiễm.
-- Bản sửa nằm tại `build/r5-windows-dodge-final/IRONBOUND/IRONBOUND.exe`. Đã xác nhận launcher nạp JVM đi kèm. Bản đóng gói qua smoke lướt và bãi tập Smith. Build Desktop/Web và smoke Chrome qua, gồm ảnh Rogue lướt trong hầm. [Đối chiếu ba khung hình Desktop trước và sau](build/r5-check/dodge-comparison.jpg). Lượt kiểm tra bãi tập bốn lớp trước thay đổi lướt cũng qua trên gói `build/r5-windows-20261223`.
+- Bản sửa nằm tại `build/r5-windows-dodge-final/IRONBOUND/IRONBOUND.exe`. Đã xác nhận launcher nạp JVM đi kèm. Bản đóng gói qua smoke lướt và bãi tập Smith. Build Desktop/Web và smoke Chrome qua, gồm ảnh Rogue lướt trong hầm. [Đối chiếu ba khung hình Desktop trước và sau](../build/r5-check/dodge-comparison.jpg). Lượt kiểm tra bãi tập bốn lớp trước thay đổi lướt cũng qua trên gói `build/r5-windows-20261223`.
 
 ### Tăng tốc khi bắt đầu lướt
 
 - Space lướt tối đa 128 px logic và giảm tốc về cuối. Trên cùng đoạn sàn với Smith, sau 108 ms đi thường được 12,5 px, bản lướt 92 px đi được 29,9 px và bản mới đi được 79,2 px. Bản mới nhanh gấp 6,3 lần phím đi ở thời điểm đó. Rogue trên bản Windows đóng gói đạt 6,0 lần tốc độ đi của lớp này.
 - Tăng độ rõ của bụi, dư ảnh và vệt lướt theo quãng đường thực. Kiểm tra va chạm dọc đường ở bước nhỏ để cú bứt tốc dừng trước footbox và biên. Giữ chi phí 20 thể lực, hồi chiêu 0,82 giây và miễn nhiễm 40–200 ms. Bãi tập chờ vòng cảnh báo kết thúc khi người chơi lướt ra ngoài tầm bia.
-- `:lwjgl3:installDist`, `:html:standalone`, `CombatSmoke`, smoke lướt Desktop và smoke nhập phím Rogue trong Chrome đã qua. Cả bốn lớp qua bài né và đỡ ở bãi tập. Bản Windows ở `build/r5-windows-dash-speed/IRONBOUND/IRONBOUND.exe` đã khởi động với JVM đi kèm. [Đối chiếu ở mốc 108 ms](build/r5-check/dash-speed-comparison.png).
+- `:lwjgl3:installDist`, `:html:standalone`, `CombatSmoke`, smoke lướt Desktop và smoke nhập phím Rogue trong Chrome đã qua. Cả bốn lớp qua bài né và đỡ ở bãi tập. Bản Windows ở `build/r5-windows-dash-speed/IRONBOUND/IRONBOUND.exe` đã khởi động với JVM đi kèm. [Đối chiếu ở mốc 108 ms](../build/r5-check/dash-speed-comparison.png).
 
 ```powershell
 $env:GRADLE_USER_HOME = (Resolve-Path .gradle/tool-home).Path

@@ -32,4 +32,4 @@ flowchart TD
 
 ## Phạm vi dữ liệu và tài nguyên
 
-Giữ nguyên hợp đồng tiến trình, năm chương và ba kết thúc. Dữ liệu collision 19 cảnh từ `R52_LEVEL_LAYOUTS.json` là đề xuất bố trí. Hai cảnh đã render dùng atlas R5.2.1 cùng tài nguyên được phép tái dùng từ R5.1.0. Quy tắc loot, forge, độ bền, cấp mở khóa và checkpoint nằm ở dữ liệu canonical hiện có. Xem [kiến trúc chung](../ARCHITECTURE.md), [QA](../../QA_R521.md) và chỉ mục hợp đồng [R5](../R5_MASTER_CHECKLIST.md).
+Giữ nguyên hợp đồng tiến trình, năm chương và ba kết thúc. Dữ liệu collision 19 cảnh từ `R52_LEVEL_LAYOUTS.json` là đề xuất bố trí. Hai cảnh đã render dùng atlas R5.2.1 cùng tài nguyên được phép tái dùng từ R5.1.0. Quy tắc loot, forge, độ bền, cấp mở khóa và checkpoint nằm ở dữ liệu canonical hiện có. Xem [kiến trúc chung](../ARCHITECTURE.md), [QA](../QA_R521.md) và chỉ mục hợp đồng [R5](../R5_MASTER_CHECKLIST.md).
