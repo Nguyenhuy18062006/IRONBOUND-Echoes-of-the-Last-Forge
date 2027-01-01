@@ -179,6 +179,15 @@ public final class R521CombatSmoke {
         require(!room.dodge().active() && !room.dodge().tryStart(), "Qua cửa giữ hồi lướt");
         require(room.combat().skills().ember() == ember - 1 && room.combat().skills().cooldown(1) == 4,
             "Ember và hồi kỹ năng qua cửa");
+        camp = room.enterRoom(f.world, "camp", 100, 610, true, unexpected);
+        camp.encounter().restorePools(camp.encounter().maxHealth() - 10, ammo);
+        camp.dodge().restoreStamina(10, levels.current().staminaBonus);
+        camp.restAtCamp();
+        require(camp.encounter().health() == camp.encounter().maxHealth() && camp.encounter().ammunition() == ammo,
+            "Nghỉ ở Trại hồi HP, giữ đạn");
+        require(camp.dodge().stamina() == camp.dodge().maxStamina()
+            && camp.combat().skills().ember() == camp.combat().skills().maximum()
+            && camp.combat().skills().cooldown(1) == 4, "Nghỉ hồi thể lực và Ember, giữ hồi kỹ năng");
         levels.restore(levels.experience(), levels.rewardedSources());
         require(!levels.awardOnce(enemies[0].spawnId, 12) && levels.experience() == 12, "Sổ thưởng sau khi phục hồi");
     }

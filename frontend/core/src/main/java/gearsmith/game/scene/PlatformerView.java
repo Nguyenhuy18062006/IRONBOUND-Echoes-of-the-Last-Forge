@@ -606,8 +606,11 @@ public final class PlatformerView implements Disposable {
         if (controls.pressed(Action.INTERACT) && !encounter.actionLocked() && !dodge.active()) {
             Exploration.Prop prop = nearbyOpeningProp();
             if (prop != null) {
-                if ("talk_blacksmith".equals(prop.interaction)) session.acceptQuest();
-                else session.collectJournal();
+                switch (prop.interaction) {
+                    case "talk_blacksmith": session.acceptQuest(); break;
+                    case "collect_journal": session.collectJournal(); break;
+                    case "rest": session.restAtCamp(); break;
+                }
                 clearPendingInput();
                 return;
             }
@@ -655,6 +658,7 @@ public final class PlatformerView implements Disposable {
         if (!motion.grounded() || encounter.health() == 0) return null;
         for (Exploration.Prop prop : props) {
             boolean available = camp ? "talk_blacksmith".equals(prop.interaction) && !session.questStarted()
+                || "rest".equals(prop.interaction) && session.canRestAtCamp()
                 : "collect_journal".equals(prop.interaction) && !session.journalCollected();
             if (available && Math.abs(prop.x - motion.x()) <= INTERACTION_REACH
                 && Math.abs(prop.y - motion.y()) < 4) return prop;
@@ -1268,7 +1272,11 @@ public final class PlatformerView implements Disposable {
     private String controlHint() {
         if (encounter.health() == 0) return canRespawn() ? controls.label(Action.INTERACT) + " · Hồi sinh tại Trại" : "";
         Exploration.Prop prop = nearbyOpeningProp();
-        if (prop != null) return controls.label(Action.INTERACT) + (camp ? " · Nói chuyện với thợ trưởng" : " · Thu nhật ký");
+        if (prop != null) {
+            String action = "rest".equals(prop.interaction) ? "Nghỉ bên lửa trại"
+                : camp ? "Nói chuyện với thợ trưởng" : "Thu nhật ký";
+            return controls.label(Action.INTERACT) + " · " + action;
+        }
         PlatformSceneData.Gate gate = nearbyGate();
         if (gate != null) return session.meetsGateRequirement(gate.requirement)
             ? controls.label(Action.INTERACT) + " · " + gate.destinationName

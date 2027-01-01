@@ -210,6 +210,18 @@ with Image.open(sys.argv[1]) as screen:
         assert.equal(before.version, 3);
         assert.equal(before.quest_ember_started, true);
         assert.equal(before.tutorialProgress & 3, 3, "Save giữ hai bài di chuyển và nhảy đã thực hiện");
+        // Bố trí riêng HP trong hồ sơ Chrome của ca kiểm phục hồi.
+        const fixture = await call("Runtime.evaluate", {
+            expression: `(() => {
+                const key = Object.keys(localStorage).find(key => localStorage.getItem(key).includes('ironbound-platformer'));
+                const save = JSON.parse(localStorage.getItem(key));
+                save.health = 82;
+                localStorage.setItem(key, JSON.stringify(save));
+                return save.health;
+            })()`,
+            returnByValue: true
+        });
+        assert.equal(fixture.result.value, 82, "Bố trí HP trong profile QA");
         await call("Page.reload");
         await delay(5000);
         await key("ArrowDown", "ArrowDown", 40);
@@ -221,12 +233,19 @@ with Image.open(sys.argv[1]) as screen:
         await delay(160);
         await key("f", "KeyF", 70);
         await delay(850);
+        await key("a", "KeyA", 65, 2730);
+        await delay(180);
+        await shot("campfire-before");
+        await key("f", "KeyF", 70);
+        await shot("campfire-after");
         const returned = await saveToMenu();
         assert.equal(returned.scene, "camp");
         assert.equal(returned.spawn, "dungeon_entry.exit.0");
         assert.equal(returned.quest_ember_started, true);
         assert.equal(returned.tutorialProgress, before.tutorialProgress);
-        console.log("PASS WebGL gặp thợ trưởng, lưu Hầm, tải lại trang, Continue và lưu Trại");
+        assert.equal(returned.health, 110, "F bên lửa trại hồi HP từ fixture 82");
+        assert.equal(returned.ammunition, before.ammunition, "Nghỉ giữ đạn");
+        console.log("PASS WebGL gặp thợ trưởng, lưu Hầm, Continue và nghỉ tại lửa trại");
     } else if (gateReview && page.endsWith("dev.html")) {
         await key("F8", "F8", 119);
         await delay(800);

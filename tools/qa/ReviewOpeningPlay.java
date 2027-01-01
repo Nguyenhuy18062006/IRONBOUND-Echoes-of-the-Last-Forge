@@ -22,7 +22,7 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
     private final GearsmithGame game = GearsmithGame.platformerPreview(false);
     private final String hero, output;
     private final Set<Integer> held = new HashSet<>();
-    private int pressed = -1, jump, stage, tick, lastHp, lastXp;
+    private int pressed = -1, jump, stage, tick, lastHp, lastXp, ammoBeforeRest, healthBeforeRest;
     private boolean mouse, lastMouse, guard;
     private boolean capturedDamage;
 
@@ -163,13 +163,26 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
                 else walk(motion, 65);
             }
             case 9 -> {
+                if (Math.abs(motion.x() - 960) > 38) {
+                    walk(motion, 960);
+                    break;
+                }
+                ammoBeforeRest = encounter.ammunition();
+                healthBeforeRest = encounter.health();
+                pressed = Input.Keys.F;
+                stage++;
+            }
+            case 10 -> {
                 if (!session.hasFlag("entry_clear") || session.progression().experience() != 54
                     || session.progression().rewardedSources().length != 3 || !session.journalCollected())
                     throw new AssertionError("Progression after returning to camp");
                 if (!session.tutorial().done(Lesson.MOVE) || !session.tutorial().done(Lesson.ATTACK)
                     || !session.tutorial().done(Lesson.CLIMB))
                     throw new AssertionError("Route should record movement, attack and climbing");
-                System.out.printf("PASS %s complete slice HP=%d XP=%d tutorial=%d%n", hero, encounter.health(),
+                if (encounter.health() != encounter.maxHealth() || encounter.ammunition() != ammoBeforeRest)
+                    throw new AssertionError("Campfire should restore HP and keep ammunition");
+                capture("campfire");
+                System.out.printf("PASS %s complete slice HP=%d->%d XP=%d tutorial=%d%n", hero, healthBeforeRest, encounter.health(),
                     session.progression().experience(), session.tutorial().snapshot());
                 Gdx.app.exit();
                 return;

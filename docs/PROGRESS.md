@@ -1,5 +1,17 @@
 # Tiến độ thực tế
 
+## R5.3.2 · Yêu cầu bổ sung cho M5
+
+**Chờ cổng M4.** Gói `IRONBOUND_CHAPTERS_LOADING.zip` do chủ dự án cung cấp sẽ được dùng khi chuyển chiến dịch 19 cảnh. Phần giới thiệu chương dùng tranh bàn giao. Loading phản ánh tài nguyên tải thực tế và kết thúc ngay khi vào cảnh được. Chuyển phòng thường dùng fade nhẹ. Giới thiệu vật phẩm đối chiếu nguồn truyện và dữ liệu canonical, dùng Cormorant Garamond và Noto Sans chung. Intro, logo và concept giữ theo bản đã duyệt. Chỉ nhập payload runtime cần thiết. Dọn bản ZIP và preview nằm trong dự án sau khi xác minh tích hợp, kiểm bản gốc và theo [quy trình tài nguyên](ASSETS_GUIDE.md#nhập-gói-bàn-giao).
+
+## R5.3.2 · M4, nghỉ tại Trại và pose kỹ năng
+
+- **PASS RPG lửa trại.** F trong vùng `rest` tại Trại hồi HP, thể lực và Ember theo luật chiến dịch. Đạn, hồi chiêu và sổ thưởng được giữ. Replay bốn lớp Native đi Trại → Hầm → Trại → lửa trại bằng input, dùng HP và XP thực tế. Smith hồi 83 → 110, Runebound 95 → 122, Rogue 86 → 95 và Gadgeteer 84 → 102, mỗi lớp giữ 54 XP. [Replay Desktop](../build/qa/r532-final/campfire-route).
+- **PASS build và WebGL.** `.\gradlew.bat --offline :core:r521Regression :lwjgl3:installDist :html:standalone` và `python -X utf8 tools/qa/run_web_smoke.py --save --output build/qa/r532-final/web-campfire`. Lượt browser bố trí HP 82 trong profile QA, Continue ở Hầm, về Trại nghỉ và xác nhận save ghi 110 HP. [Build](../build/qa/r532-final/m4-campfire-build.log) · [WebGL](../build/qa/r532-final/web-campfire/result.log).
+- **PASS binding và nhịp thi triển Desktop, 4 tổ hợp bổ sung.** `capture --mode=--r53-review --trace-only` cho Runebound và Gadgeteer với Bow/Magic xác nhận `class.warrior.guardian` và `class.gadget.mine` phát tại frame 2, `class.gadget.mist` tại frame 3. Log nằm tại `build/qa/r531/r532-shared-skill-*`. Kiểm hình ảnh VFX các kỹ năng này trên Web còn **NOT RUN**.
+
+Inventory, Forge và các giao dịch RPG khác cùng socket đạn mặt đất/tích lực vẫn trong phạm vi M4. Chưa bật 17 cảnh còn lại.
+
 ## R5.3.2 · M4, phòng thủ và pose parry
 
 - **PASS replay Desktop 24/24** cho 12 tổ hợp ở hai hướng. Giữ đỡ trước báo chiêu gây mất ít HP. Bấm sát nhịp parry giữ HP và mở phản đòn. Phản đòn giảm HP chuột và giữ đạn. Địch tiếp tục đánh tới khi người chơi gục. F hồi sinh tại Trại và giữ đạn. Ca thử bố trí cự ly ban đầu 20 px, giữ HP và sát thương gốc. [Lệnh](../tools/qa/README.md#đỡ-parry-phản-đòn-và-hồi-sinh) · [Hướng phải](../build/qa/r532-final/defense) · [Hướng trái](../build/qa/r532-final/defense-left).

@@ -129,6 +129,16 @@ public final class PlatformSession implements CampaignPanels.Journal {
         encounter.leaveRoom();
         encounter.restorePools(encounter.maxHealth(), encounter.ammunition());
         encounter.restorePrimaryCooldown(0);
+        restAtCamp();
+    }
+
+    public boolean canRestAtCamp() {
+        return safeArea && encounter.health() > 0;
+    }
+
+    public void restAtCamp() {
+        if (!canRestAtCamp()) return;
+        encounter.heal(encounter.maxHealth());
         dodge.restoreStamina(dodge.maxStamina(), progression.current().staminaBonus);
         combat.skills().refill();
     }
