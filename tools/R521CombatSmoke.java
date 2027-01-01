@@ -16,13 +16,15 @@ import gearsmith.game.platformer.PlatformWorld;
 
 public final class R521CombatSmoke {
     private static final JsonValue BASE = new JsonReader().parse(new FileHandle("frontend/assets/exploration/scenes.json"));
-    private static final JsonValue HEROES = new JsonReader().parse(new FileHandle("frontend/assets/r5/assets.json")).require("heroes");
+    private static final JsonValue MANIFEST = new JsonReader().parse(new FileHandle("frontend/assets/r5/assets.json"));
+    private static final JsonValue HEROES = MANIFEST.require("heroes");
     private static final float STEP = PlatformMotion.STEP;
 
     public static void main(String[] args) {
         for (JsonValue hero : HEROES) {
             Fixture fixture = new Fixture(hero, 800, 610);
             combo(fixture);
+            for (String family : new String[] {"native", "bow", "magic"}) comboHits(hero, family);
             roomTransfer(hero);
             dashAttackBuffer(hero, 2, false);
             dashAttackBuffer(hero, 20, true);
@@ -109,6 +111,40 @@ public final class R521CombatSmoke {
         for (int i = 0; i < 100; i++) f.step(false, false);
         f.step(true, false);
         require(f.input.combo() == 1, "hết cửa sổ thì về đòn đầu");
+    }
+
+    private static void comboHits(JsonValue hero, String family) {
+        Fixture f = new Fixture(hero, 124, 610);
+        if (!family.equals("native")) {
+            JsonValue shared = MANIFEST.require("campaign").require("sharedProfiles").require("shared." + family);
+            R5GameplayData.configureSharedWeapon(f.combat, shared, hero.require("stats"));
+        }
+        DungeonEncounter.Rat target = new DungeonEncounter.Rat("enemy.rat", 124, 610, 500, 0, 0,
+            new gearsmith.game.combat.EnemyAttack[0], 0);
+        f.combat.activateEnemies(new DungeonEncounter.Rat[] {target});
+        for (int expected = 1; expected <= 3; expected++) {
+            for (int tick = 0; tick < 180 && f.combat.primaryCooldownRemaining() > 0.1f; tick++) f.step(false, false);
+            int hp = target.hp;
+            f.step(true, false);
+            int commits = f.combat.attackCommitted() ? 1 : 0;
+            for (int tick = 0; tick < 180 && target.hp == hp; tick++) {
+                f.step(false, false);
+                if (f.combat.attackCommitted()) commits++;
+            }
+            require(f.input.combo() == expected && target.hp < hp && commits == 1,
+                "Một lần chạm đúng nhịp " + expected + " " + f.school + "/" + family);
+            System.out.printf("COMBO_HIT %s %s %d %d%n", f.school, family, expected, hp - target.hp);
+        }
+        target.x = 1200;
+        for (int i = 0; i < 120; i++) f.step(false, false);
+        int hp = target.hp;
+        f.step(true, false);
+        boolean committed = false;
+        for (int i = 0; i < 175; i++) {
+            f.step(false, false);
+            committed |= f.combat.attackCommitted();
+        }
+        require(committed && target.hp == hp && f.combat.projectiles().isEmpty(), "Đánh hụt ngoài tầm không gây sát thương");
     }
 
     private static void dashAttackBuffer(JsonValue hero, int pressTick, boolean expectedSwing) {

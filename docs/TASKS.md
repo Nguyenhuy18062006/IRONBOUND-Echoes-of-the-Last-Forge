@@ -56,5 +56,7 @@ Công nghệ backend và deployment theo [ROADMAP.md](ROADMAP.md).
 - [x] Kiểm tra checksum gói RC1, ma trận binding và tích hợp combo, VFX, shader, HUD hai phòng thử.
 - [x] Gỡ vệt lửa dash, bổ sung tàn ảnh từ lịch sử frame, bụi sát sàn, chế độ tắt VFX và đường cong A/B.
 - [x] Kiểm kê và dọn đầu ra sinh lại được trong giai đoạn A. Xem [báo cáo dọn dẹp](CLEANUP_R53.md).
+- [x] Dọn đầu ra lịch sử sau bàn giao R5.3.1, chuyển công cụ replay sang `tools/qa` và chạy lại bộ kiểm thử. Xem [kết quả đợt R5.3.1](CLEANUP_R53.md#đợt-dọn-dẹp-r531-sau-bàn-giao-qa).
 - [ ] Nghiệm thu tư thế dash và cổng combat đủ bốn lớp. Sau cổng này mới mở rộng 19 cảnh.
 - [ ] Nghiệm thu chiến dịch trước khi chuyển cây tài nguyên sang nhóm chức năng. Xem [checkpoint R5.3](PROGRESS_R53.md).
+- [x] Chốt Dash B và nhập atlas idle R5.3.2. Xem [bằng chứng và cổng còn mở](PROGRESS_R532.md).

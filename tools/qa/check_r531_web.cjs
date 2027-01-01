@@ -1,0 +1,168 @@
+const fs = require("fs");
+const assert = require("node:assert/strict");
+const {execFileSync} = require("node:child_process");
+const output = process.argv[2];
+const page = process.argv[3];
+const debugPort = process.argv[4] ?? "19491";
+const dashReview = process.argv[5] === "dash-b";
+const idleReview = process.argv[5] === "r532";
+const delay = run => new Promise(resolve => setTimeout(resolve, run));
+
+(async () => {
+    fs.mkdirSync(output, {recursive: true});
+    const tabs = await (await fetch(`http://127.0.0.1:${debugPort}/json`)).json();
+    const tab = tabs.find(tab => tab.type === "page");
+    const socket = new WebSocket(tab.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => {
+        socket.onopen = resolve;
+        socket.onerror = reject;
+    });
+    let next = 0;
+    const pending = new Map();
+    const errors = [];
+    const received = [];
+    socket.onmessage = event => {
+        const message = JSON.parse(event.data);
+        if (message.method === "Runtime.exceptionThrown") errors.push(message.params.exceptionDetails.exception?.description ?? message.params.exceptionDetails.text);
+        if (message.method === "Network.loadingFailed" && !message.params.canceled) errors.push(message.params.errorText);
+        if (message.method === "Network.responseReceived" && message.params.response.status >= 400) {
+            errors.push(message.params.response.status + " " + message.params.response.url);
+        }
+        if (message.method === "Network.responseReceived") received.push(message.params.response.url);
+        if (message.method === "Log.entryAdded" && /shader|GL_INVALID|WebGL.*error/i.test(message.params.entry.text) && message.params.entry.level === "error") { errors.push(message.params.entry.text); }
+        const reply = pending.get(message.id);
+        if (reply) {
+            pending.delete(message.id);
+            if (message.error) reply.reject(new Error(message.error.message));
+            else reply.resolve(message.result);
+        }
+    };
+    const call = (method, params = {}) => new Promise((resolve, reject) => {
+        const id = ++next;
+        pending.set(id, {resolve, reject});
+        socket.send(JSON.stringify({id, method, params}));
+        setTimeout(() => {
+            if (pending.delete(id)) reject(new Error("Hết thời gian CDP " + method));
+        }, 10000).unref();
+    });
+    await call("Page.enable");
+    await call("Runtime.enable");
+    await call("Network.enable");
+    await call("Log.enable");
+    if (dashReview || idleReview) {
+        await call("Emulation.setDeviceMetricsOverride", {width: 960, height: 690, deviceScaleFactor: 1, mobile: false});
+    }
+    await call("Page.navigate", {url: page});
+    for (let i = 0; i < 160; ++i) {
+        const result = await call("Runtime.evaluate", {expression: "Boolean(document.querySelector('#game canvas'))", returnByValue: true});
+        if (result.result.value) break;
+        await delay(250);
+        if (i === 159) throw new Error("Canvas WebGL chưa xuất hiện. " + errors.join(", "));
+    }
+    for (let i = 0; i < 50; ++i) {
+        const data = await call("Page.captureScreenshot", {format: "png"});
+        const screenshot = output + "/menu.png";
+        fs.writeFileSync(screenshot, Buffer.from(data.data, "base64"));
+        const visible = Number(execFileSync(process.env.PYTHON || "python", ["-c", `
+import sys
+from PIL import Image
+with Image.open(sys.argv[1]) as screenshot:
+    image = screenshot.convert('RGB')
+    print(sum(sum(image.getpixel((x, y))) for y in range(150, min(500, image.height), 20)
+              for x in range(120, min(880, image.width), 20)))
+`, screenshot], {encoding: "utf8"}));
+        if (visible > 8000) break;
+        if (errors.length || i === 49) throw new Error("Menu WebGL ch?a render: " + errors.join(" | "));
+        await delay(450);
+    }
+    const shot = async name => {
+        const value = await call("Page.captureScreenshot", {format: "png"});
+        fs.writeFileSync(output + "/" + name + ".png", Buffer.from(value.data, "base64"));
+    };
+    const event = (type, key, code, number) =>
+        call("Input.dispatchKeyEvent", {type, key, code, windowsVirtualKeyCode: number, nativeVirtualKeyCode: number});
+    const key = async (key, code, number, duration = 110) => {
+        await event("rawKeyDown", key, code, number);
+        await delay(duration);
+        await event("keyUp", key, code, number);
+    };
+    const toggleDash = async () => {
+        await event("rawKeyDown", "Alt", "AltLeft", 18);
+        await key("F8", "F8", 119, 45);
+        await event("keyUp", "Alt", "AltLeft", 18);
+    };
+    await shot("menu");
+    if (idleReview && page.endsWith("dev.html")) {
+        const idleSource = /\/idle532\/sprites\/smith_native-/;
+        const lightSource = /\/idle532\/light\/smith_native-/;
+        assert.equal(received.some(url => url.includes("/idle532/")), false, "Idle không được nạp trước ở menu");
+        const waitAsset = async pattern => {
+            for (let i = 0; i < 48 && !received.some(url => pattern.test(url)); ++i) await delay(180);
+            assert.equal(received.some(url => pattern.test(url)), true, `Thiếu request lazy ${pattern}`);
+            await delay(450);
+        };
+        await key("F8", "F8", 119, 70);
+        await waitAsset(idleSource);
+        await shot("developer");
+        assert.equal(received.some(url => lightSource.test(url)), false, "LITE không nạp material");
+        for (let i = 0; i < 9; i++) {
+            await key("ArrowDown", "ArrowDown", 40, 80);
+            await delay(35);
+        }
+        await shot("developer-shader-selection");
+        await key("Enter", "Enter", 13, 45);
+        await waitAsset(lightSource);
+        await key("F8", "F8", 119, 45);
+        await shot("idle-lit");
+        await key("d", "KeyD", 68, 180);
+        await event("rawKeyDown", "Shift", "ShiftLeft", 16);
+        await delay(70);
+        await shot("dash-b");
+        await event("keyUp", "Shift", "ShiftLeft", 16);
+        await key("Escape", "Escape", 27, 60);
+        await shot("pause");
+        await key("ArrowDown", "ArrowDown", 40, 60);
+        await key("Enter", "Enter", 13, 60);
+        await shot("settings");
+        console.log("PASS lazy sprite LITE, material LIT, Developer F8, Dash, Pause và Settings");
+    } else if (page.endsWith("dev.html")) {
+        await key("F3", "F3", 114);
+        await delay(850);
+        await shot("room");
+        if (dashReview) {
+            await key("F1", "F1", 112, 45);
+            await shot("dash-default-help");
+            await toggleDash();
+            await key("F7", "F7", 118, 45);
+            await shot("dash-alternate-after-reset-help");
+            await toggleDash();
+            await key("F1", "F1", 112, 45);
+        }
+        await key("F2", "F2", 113, 45);
+        await shot("lit");
+        await key("F2", "F2", 113, 45);
+        await shot("off");
+        assert.notDeepEqual(fs.readFileSync(output + "/lit.png"), fs.readFileSync(output + "/off.png"));
+        await key("F2", "F2", 113, 45);
+        if (!dashReview) await toggleDash();
+        assert.notDeepEqual(fs.readFileSync(output + "/menu.png"), fs.readFileSync(output + "/room.png"));
+        await event("rawKeyDown", " ", "Space", 32);
+        await delay(210);
+        await shot("jump");
+        await event("keyUp", " ", "Space", 32);
+        await delay(650);
+        await event("rawKeyDown", "Shift", "ShiftLeft", 16);
+        await delay(70);
+        await shot("dash");
+        await event("keyUp", "Shift", "ShiftLeft", 16);
+        await key("d", "KeyD", 68, 800);
+        await shot("run");
+        await key("Escape", "Escape", 27);
+        await delay(200);
+        await shot("return");
+        assert.deepEqual(fs.readFileSync(output + "/menu.png"), fs.readFileSync(output + "/return.png"));
+    }
+    socket.close();
+    assert.deepEqual(errors, []);
+    console.log("PASS WebGL, input CDP và asset: " + page);
+})().catch(error => { console.error(error); process.exit(1); });

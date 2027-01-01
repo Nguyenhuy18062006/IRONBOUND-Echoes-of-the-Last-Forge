@@ -1,5 +1,13 @@
 # Hướng dẫn tài nguyên
 
+## Nhập gói bàn giao
+
+1. Ghi vị trí, kích thước và SHA-256 của ZIP. Kiểm tra danh sách checksum nếu gói có kèm. Để bản giải nén thử trong `build/handoff/`.
+2. Nhập các asset, manifest, shader và tài liệu thực dùng. Ghép JSON theo khóa và kiểm tra nhập lại cho kết quả giống nhau. Giữ đường dẫn của các tài nguyên đang được dùng.
+3. Đối chiếu tham chiếu Java, JSON, atlas, shader, Gradle, dữ liệu chiến dịch và các đường nạp động. Kiểm đóng gói và mở game trên Desktop/Web. Một tệp trùng byte vẫn cần giữ nếu đường dẫn của nó đang được dùng.
+4. Sau khi xác minh bản gốc cùng phiên bản trên Google Drive và tích hợp đã qua kiểm thử, dọn ZIP cục bộ và bản giải nén tạm trong dự án. Dọn build cũ hoặc replay trùng đã có bằng chứng thay thế. Giữ bản sao lưu duy nhất, save, tài liệu thiết kế, source và bằng chứng đang chờ nghiệm thu.
+5. Ghi dung lượng trước/sau và các mục đã dọn trong checkpoint hiện hành. Để ZIP, lớp biên dịch, cache và đầu ra QA dưới các đường dẫn đã có trong `.gitignore`.
+
 ## Kiểm kê
 
 Tư liệu trước đây nằm tại `frontend/art-source/GEARSMITH Pixel Art Assets/`. Bảng dưới mô tả riêng bộ cũ gồm **79 PNG và 1 DOCX**. Kiểm tra bằng giải mã PNG, xét cực trị alpha và so SHA-256 của cả 80 tệp. Kết quả không có tệp giống hệt theo byte. Xem [kiểm kê R4](ASSET_AUDIT.md) cho bộ mới và file ZIP ở gốc.

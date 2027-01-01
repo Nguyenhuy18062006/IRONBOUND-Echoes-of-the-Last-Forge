@@ -20,6 +20,7 @@ __pycache__/
 *.mv.db
 *.trace.db
 *.log
+*.log.[0-9]*
 .env
 .env.*
 !.env.example
@@ -39,9 +40,20 @@ application-local.*
 Thumbs.db
 .DS_Store
 
+# Local QA captures and handoffs
+/IRONBOUND_*_QA_REVIEW/
+/*.mp4
+/*.webm
+/*.avi
+/tools/qa/**/*.mp4
+/tools/qa/**/*.webm
+/tools/qa/**/*.avi
+/tools/qa/**/*.zip
+
 # Local source archives and the superseded GEARSMITH reference import
 /*.zip
 /frontend/art-source/**/*.zip
+*.idle532-tmp
 /frontend/art-source/GEARSMITH Pixel Art Assets/
 /frontend/art-source/release-r5/
 /frontend/art-source/release-r521/

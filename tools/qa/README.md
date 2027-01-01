@@ -1,0 +1,34 @@
+# Công cụ QA R5.3.1
+
+Chạy bằng JDK của dự án, Python có OpenCV và Pillow, và bản `:lwjgl3:installDist` tại module Desktop. Công cụ mở LWJGL3 với dữ liệu thử và lưu kết quả vào `build/qa/r531/`. Mỗi lượt cần tên riêng để tránh ghi đè replay. `--hero` và `--weapon` lần lượt theo thứ tự lớp Smith, Runebound, Rogue, Gadgeteer và họ Native, Bow, Magic.
+
+```powershell
+python -X utf8 tools/qa/run_r531.py capture combo-smith --hero 0 --weapon 0
+python -X utf8 tools/qa/run_r531.py capture dash-rogue --hero 2 --mode=--dash-metrics
+python -X utf8 tools/qa/run_r531.py capture lighting-smith --mode=--r53-review-shader-lit
+python -X utf8 tools/qa/run_r531.py charge bow-smith --weapon 1
+python -X utf8 tools/qa/run_r531.py scene dash-attack-smith
+python -X utf8 tools/qa/run_r531.py boss guardian-phase
+python -X utf8 tools/qa/run_r531.py bench lit-performance --shader LIT
+python -X utf8 tools/qa/run_r531.py idle532 smith-idle532 --hero 0 --weapon 0
+python -X utf8 tools/qa/run_r531.py controls532 controls-1080p --width 1920
+```
+
+Chạy benchmark riêng ngoài lúc ghi video. `charge`, `scene` và `boss` có bố trí vị trí hoặc HP phục vụ bài thử, được ghi trong bộ bằng chứng QA. Video gốc ghi từ frame thật ở 60 Hz.
+
+## WebGL
+
+Máy chủ HTTP cục bộ phục vụ `frontend/html/build/standalone` cùng `dev.html` cho Developer Mode. Mở Chrome với hồ sơ kiểm thử riêng, `--window-size=960,540` và `--remote-debugging-port=19491`. Chạy bằng Node có WebSocket tích hợp và Python có Pillow.
+
+```powershell
+python -X utf8 tools/qa/serve_r531_web.py 19490
+node tools/qa/check_r531_web.cjs build/qa/r531/web http://127.0.0.1:19490/dev.html 19491 r532
+```
+
+## Gói nghiệm thu
+
+```powershell
+python -X utf8 tools/qa/package_review.py verify-archive
+```
+
+Lệnh trên đọc ZIP R5.3.1 đã bàn giao, kiểm tra CRC, giải nén thử và giải mã toàn bộ video. Dùng `IRONBOUND_QA_FFMPEG` hoặc FFmpeg trong `PATH` nếu máy chưa có FFmpeg trong cây công cụ QA cục bộ. Các chế độ `assemble`, `verify` và `refresh` tạo lại hồ sơ lịch sử, dùng dữ liệu đầu vào ở `build/r531-qa/`, `build/r53-visual/` và replay trong `build/handoff/r531-review-work/raw/`. ZIP tạo lại nằm trong `build/qa/r531/` theo mặc định. Có thể dùng `IRONBOUND_QA_WORK` và `IRONBOUND_QA_OUTPUT` để chọn nơi làm việc và lưu ZIP tạo lại.

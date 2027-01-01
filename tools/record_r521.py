@@ -9,7 +9,8 @@ import numpy as np
 def main():
     width, height = map(int, sys.argv[1:3])
     path = sys.argv[3]
-    writer = cv2.VideoWriter(path, cv2.VideoWriter_fourcc(*"mp4v"), 60, (width, height))
+    fps = int(sys.argv[4]) if len(sys.argv) > 4 else 60
+    writer = cv2.VideoWriter(path, cv2.VideoWriter_fourcc(*"mp4v"), fps, (width, height))
     if not writer.isOpened():
         raise OSError(f"Không mở được bộ ghi video {path}")
     stride = width * height * 4
