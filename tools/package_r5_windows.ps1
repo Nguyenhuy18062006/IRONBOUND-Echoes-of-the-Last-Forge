@@ -25,7 +25,7 @@ try {
     $runtime = @()
     if ($RuntimeImage) { $runtime = @('--runtime-image', (Resolve-Path -LiteralPath $RuntimeImage).Path) }
     & $jpackage --type app-image --input $inputPath --dest $destinationPath --name $name `
-        --app-version 5.3.1 --main-jar ironbound-r521-preview.jar --main-class gearsmith.desktop.DesktopLauncher `
+        --app-version 5.3.2 --main-jar ironbound-r521-preview.jar --main-class gearsmith.desktop.DesktopLauncher `
         --arguments '--platformer-preview' --java-options '--enable-native-access=ALL-UNNAMED' --icon $icon @runtime
     if ($LASTEXITCODE -ne 0) { throw 'jpackage không tạo được ứng dụng Windows.' }
     Get-Item -LiteralPath (Join-Path $existingImage "$name.exe")

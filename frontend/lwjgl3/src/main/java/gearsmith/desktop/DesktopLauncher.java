@@ -24,7 +24,7 @@ public final class DesktopLauncher {
     private static void launch(boolean developer, boolean preview) {
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
         config.setTitle("IRONBOUND: Echoes of the Last Forge"
-            + (preview ? " [R5.3.1 Platformer Preview]" : developer ? " [Developer Mode]" : ""));
+            + (preview ? " [R5.3.2 Platformer Preview]" : developer ? " [Developer Mode]" : ""));
         JsonValue manifest = new JsonReader().parse(new Lwjgl3Files().classpath("r5/assets.json"));
         String[] icons = manifest.require("windowIcons").asStringArray();
         for (int i = 0; i < icons.length; i++) icons[i] = "r5/" + icons[i];
@@ -33,7 +33,7 @@ public final class DesktopLauncher {
         config.useVsync(true);
         config.setForegroundFPS(60);
         if (preview) {
-            new Lwjgl3Application(GearsmithGame.platformerPreview(), config);
+            new Lwjgl3Application(GearsmithGame.platformerPreview(developer), config);
             return;
         }
         DesktopSaveStore saves = new DesktopSaveStore(Paths.get(System.getProperty("user.home"), ".ironbound", "campaign-r5.json"));

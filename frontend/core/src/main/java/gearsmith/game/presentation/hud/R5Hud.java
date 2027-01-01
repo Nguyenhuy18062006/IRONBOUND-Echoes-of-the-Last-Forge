@@ -9,6 +9,8 @@ import gearsmith.game.assets.R5Assets;
 import gearsmith.game.progression.LevelProgression;
 import gearsmith.game.combat.ClassActions;
 import gearsmith.game.combat.ClassSkill;
+import gearsmith.game.scene.PlatformerBindings;
+import gearsmith.game.scene.PlatformerBindings.Action;
 
 public final class R5Hud {
     private static final Color HP = Color.valueOf("bc4742");
@@ -32,7 +34,7 @@ public final class R5Hud {
 
     public void draw(SpriteBatch batch, BitmapFont font, int width, int height, int hp, int maxHp,
                      float stamina, float maxStamina, LevelProgression level, String title, String objective, String hint,
-                     int ammunition, int capacity) {
+                     int ammunition, int capacity, String reloadKey) {
         portraitFrame.fit(batch, 8, height - 57, 49, 49, true);
         portrait.fit(batch, 17, height - 48, 31, 31, true);
         font.getData().setScale(0.67f);
@@ -49,7 +51,7 @@ public final class R5Hud {
         bar(batch, font, xp, fraction, height - 49, XP);
         if (capacity > 0) {
             font.setColor(TEXT);
-            font.draw(batch, "Đạn " + ammunition + "/" + capacity + " · X: Nạp", 69, height - 72);
+            font.draw(batch, "Đạn " + ammunition + "/" + capacity + " · " + reloadKey + " Nạp", 69, height - 72);
         }
 
         int panelX = width - 198, panelY = height - 65;
@@ -69,7 +71,7 @@ public final class R5Hud {
     }
 
     public void skills(SpriteBatch batch, BitmapFont font, int width, int height, ClassActions state, int level,
-                       String rune, float runeCooldown) {
+                       String rune, float runeCooldown, PlatformerBindings controls) {
         font.getData().setScale(0.60f);
         bar(batch, font, "Ember " + (int) state.ember() + "/" + (int) state.maximum(),
             state.ember() / Math.max(1, state.maximum()), height - 64, Color.TEAL);
@@ -79,12 +81,13 @@ public final class R5Hud {
             ClassSkill skill = skills[i];
             boolean unlocked = level >= skill.unlockLevel;
             assets.cell("ui.slots", "normal").fit(batch, x, 39, 41, 35, true);
-            if (!unlocked) batch.setColor(0.44f, 0.44f, 0.44f, 1);
+            if (!unlocked || state.ember() < skill.ember) batch.setColor(0.44f, 0.44f, 0.44f, 1);
             assets.cell("ui.class_skills", skill.id).fit(batch, x + 8, 44, 25, 23, true);
             batch.setColor(Color.WHITE);
             font.setColor(GOLD);
             float cooldown = state.cooldown(i);
-            String label = !unlocked ? "Lv " + skill.unlockLevel : cooldown > 0 ? (int) Math.ceil(cooldown) + "s" : Integer.toString(i + 1);
+            String label = !unlocked ? "Lv " + skill.unlockLevel : cooldown > 0 ? (int) Math.ceil(cooldown) + "s"
+                : controls.label(i == 0 ? Action.SKILL_ONE : Action.SKILL_TWO);
             font.draw(batch, label, x, 46, 41, Align.center, false);
         }
         if (rune != null) {
@@ -93,8 +96,25 @@ public final class R5Hud {
             assets.cell("ui.slots", "normal").fit(batch, x, 39, 41, 35, true);
             assets.cell(icon.getString("assetId"), icon.getString("cell")).fit(batch, x + 8, 44, 25, 23, true);
             font.setColor(GOLD);
-            font.draw(batch, runeCooldown > 0 ? (int) Math.ceil(runeCooldown) + "s" : "3", x, 46, 41, Align.center, false);
+            font.draw(batch, runeCooldown > 0 ? (int) Math.ceil(runeCooldown) + "s" : controls.label(Action.RUNE), x, 46, 41, Align.center, false);
         }
+    }
+
+    public void quickItems(SpriteBatch batch, BitmapFont font, int width, int health, int energy, PlatformerBindings controls) {
+        quickItem(batch, font, width / 2f - 132, "health_potion", health, controls.label(Action.QUICK_ONE));
+        quickItem(batch, font, width / 2f - 88, "energy_potion", energy, controls.label(Action.QUICK_TWO));
+    }
+
+    private void quickItem(SpriteBatch batch, BitmapFont font, float x, String item, int quantity, String key) {
+        com.badlogic.gdx.utils.JsonValue icon = assets.manifest().require("campaign").require("itemIcons").get(item);
+        assets.cell("ui.slots", "normal").fit(batch, x, 39, 41, 35, true);
+        if (icon != null) {
+            if (quantity == 0) batch.setColor(0.44f, 0.44f, 0.44f, 1);
+            assets.cell(icon.getString("assetId"), icon.getString("cell")).fit(batch, x + 8, 44, 25, 23, true);
+            batch.setColor(Color.WHITE);
+        }
+        font.setColor(GOLD);
+        font.draw(batch, key + " · " + quantity, x, 46, 41, Align.center, false);
     }
 
     private void bar(SpriteBatch batch, BitmapFont font, String label, float fraction, int y, Color color) {

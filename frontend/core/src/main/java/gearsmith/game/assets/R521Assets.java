@@ -1,6 +1,8 @@
 package gearsmith.game.assets;
 
+import com.badlogic.gdx.Application;
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.assets.AssetManager;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -19,6 +21,8 @@ public final class R521Assets implements Disposable {
     private final Map<String, Texture> textures = new HashMap<>();
     private final Map<String, Frame[]> frames = new HashMap<>();
     private final Map<JsonValue, JsonValue> sequences = new HashMap<>();
+    private AssetManager idlePages;
+    private String idleAsset, idleSprite, idleMaterial;
 
     public R521Assets() { this(Gdx.files.internal("r521"), Gdx.files.internal("r522"), Gdx.files.internal("r53")); }
 
@@ -182,7 +186,38 @@ public final class R521Assets implements Disposable {
 
     public Texture material(JsonValue binding) {
         String path = materials == null ? null : materials.getString(binding.getString("asset"), null);
+        if (path != null && path.startsWith("r53/idle532/")) {
+            return idlePages != null && idlePages.isLoaded(path, Texture.class) ? idlePages.get(path, Texture.class) : null;
+        }
         return path == null ? null : texture(path);
+    }
+
+    public boolean prepareIdle(JsonValue binding, boolean detailedLighting) {
+        String id = binding.getString("asset");
+        if (!id.startsWith("r532.hero.")) return true;
+        if (idlePages == null) idlePages = new AssetManager();
+        if (!id.equals(idleAsset)) {
+            if (idleAsset != null) frames.remove(idleAsset);
+            unloadIdlePage(idleSprite);
+            unloadIdlePage(idleMaterial);
+            idleAsset = id;
+            idleMaterial = null;
+            idleSprite = asset(id).require("textures").getString(0);
+            idlePages.load(idleSprite, Texture.class);
+        }
+        String nextMaterial = detailedLighting && materials != null ? materials.getString(id, null) : null;
+        if (nextMaterial == null ? idleMaterial != null : !nextMaterial.equals(idleMaterial)) {
+            unloadIdlePage(idleMaterial);
+            idleMaterial = nextMaterial;
+            if (idleMaterial != null) idlePages.load(idleMaterial, Texture.class);
+        }
+        if (Gdx.app.getType() == Application.ApplicationType.WebGL) idlePages.update();
+        else idlePages.finishLoading();
+        return idlePages.isLoaded(idleSprite, Texture.class);
+    }
+
+    private void unloadIdlePage(String path) {
+        if (path != null && idlePages.contains(path)) idlePages.unload(path);
     }
 
     public JsonValue backgroundLight(String original, Texture background) {
@@ -291,6 +326,7 @@ public final class R521Assets implements Disposable {
     }
 
     private Texture texture(String path) {
+        if (path.startsWith("r53/idle532/")) return idlePages.get(path, Texture.class);
         Texture result = textures.get(path);
         if (result == null) {
             FileHandle file;
@@ -307,6 +343,11 @@ public final class R521Assets implements Disposable {
 
     @Override
     public void dispose() {
+        if (idlePages != null) {
+            unloadIdlePage(idleSprite);
+            unloadIdlePage(idleMaterial);
+            idlePages.dispose();
+        }
         for (Texture texture : textures.values()) texture.dispose();
         textures.clear();
         frames.clear();

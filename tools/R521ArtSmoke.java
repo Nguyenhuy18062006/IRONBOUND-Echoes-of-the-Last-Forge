@@ -37,6 +37,7 @@ public final class R521ArtSmoke {
         }
         runtime.dispose();
         checkR53(root, expansion, reader);
+        checkR532(root, expansion, reader);
         checkIdleBreathing();
         JsonValue presentation = reader.parse(root.child("presentation.json"));
         int frames = 0;
@@ -144,6 +145,44 @@ public final class R521ArtSmoke {
             require(idle.mode() == IdleBreathing.Mode.NORMAL);
         }
         System.out.println("PASS idle weighted slots and combat/exhaustion transitions");
+    }
+
+    private static void checkR532(FileHandle root, FileHandle expansion, JsonReader reader) {
+        FileHandle pack = new FileHandle("frontend/assets/r53");
+        R521Assets art = new R521Assets(root, expansion, pack);
+        JsonValue assets = reader.parse(pack.child("art.json")).require("assets");
+        JsonValue materials = reader.parse(pack.child("materials.json"));
+        String[] heroes = {"smith", "runebound", "rogue", "gadgeteer"};
+        for (int i = 0; i < heroes.length; i++) {
+            String hero = heroes[i];
+            for (String family : new String[] {"native", "bow", "magic"}) {
+                for (IdleBreathing.Mode mode : IdleBreathing.Mode.values()) {
+                    String id = "r532.hero." + hero + "." + family;
+                    JsonValue binding = art.heroBinding(hero, family, mode.action);
+                    require(binding.getString("asset").equals(id));
+                    JsonValue clip = assets.require(id).require("clips").require(mode.action);
+                    int duration = 0;
+                    for (JsonValue ms : clip.require("frameDurationsMs")) duration += ms.asInt();
+                    IdleBreathing idle = new IdleBreathing();
+                    boolean combat = mode == IdleBreathing.Mode.COMBAT;
+                    float stamina = mode == IdleBreathing.Mode.EXHAUSTED ? 0.18f : 1f;
+                    idle.advance(1f / 120, i, combat, stamina);
+                    require(idle.mode() == mode && Math.abs(idle.phase() - 1000f / 120 / duration) < 0.00001f);
+                    int first = art.bindingFrame(binding, 0, 1);
+                    JsonValue indices = clip.require("frameIndices");
+                    require(first == indices.getInt(0));
+                    require(art.bindingFrame(binding, Math.nextDown(1f), 1) == indices.getInt(indices.size - 1));
+                    float[] foot = new float[2];
+                    for (int direction : new int[] {-1, 1}) {
+                        require(art.socketOffset(binding, "ground", idle.phase(), 1, 116, direction, foot));
+                        require(foot[0] == 0 && foot[1] == 0);
+                    }
+                    require(new FileHandle("frontend/assets/" + materials.getString(id)).exists());
+                }
+            }
+        }
+        art.dispose();
+        System.out.println("PASS 36 idle R532 bindings, clip timing, mirrored ground pivots and material refs");
     }
 
     private static void checkContact(R521Assets art, JsonValue sync, JsonValue binding) {

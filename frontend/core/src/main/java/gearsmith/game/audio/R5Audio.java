@@ -9,7 +9,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 public final class R5Audio implements Disposable {
-    public enum Bus { MASTER, MUSIC, EFFECTS, AMBIENCE }
+    public enum Bus { MASTER, MUSIC, EFFECTS, AMBIENCE, UI }
 
     public interface Mix {
         float gain(Bus bus);
@@ -43,7 +43,8 @@ public final class R5Audio implements Disposable {
         String id = manifest.require("events").getString(event, null);
         if (id == null) return;
         JsonValue track = track(id);
-        float level = "telegraph".equals(track.getString("bus")) ? mix.gain(Bus.MASTER) : mix.gain(Bus.EFFECTS);
+        float level = "telegraph".equals(track.getString("bus")) ? mix.gain(Bus.MASTER)
+            : mix.gain(event.startsWith("ui.") ? Bus.UI : Bus.EFFECTS);
         if (level <= 0) return;
         if (!sounds.containsKey(id)) {
             Sound sound = null;

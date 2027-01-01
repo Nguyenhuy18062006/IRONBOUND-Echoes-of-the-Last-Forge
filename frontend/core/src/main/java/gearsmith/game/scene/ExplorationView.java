@@ -26,6 +26,9 @@ import gearsmith.game.progression.ForgeService;
 import gearsmith.game.progression.GearLedger;
 import gearsmith.game.save.CampaignSave;
 import gearsmith.game.presentation.hud.R5Hud;
+import gearsmith.game.platformer.AttackPress;
+import gearsmith.game.scene.PlatformerBindings.Action;
+import gearsmith.game.ui.GameSettings;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -75,6 +78,10 @@ public final class ExplorationView {
     private boolean pendingReload;
     private boolean audioEnabled = true;
     private OpeningTutorial tutorial;
+    private PlatformerBindings controls;
+    private GameSettings settings;
+    private final com.badlogic.gdx.math.Matrix4 hudTransform = new com.badlogic.gdx.math.Matrix4();
+    private final com.badlogic.gdx.math.Matrix4 normalTransform = new com.badlogic.gdx.math.Matrix4();
     private int gold, deathLoss;
     private boolean saveDirty;
     private BountyRun bounty;
@@ -925,27 +932,41 @@ public final class ExplorationView {
         }
     }
 
-    public void render(SpriteBatch batch, float dt, float dx, float dy) {
-        sceneTime += dt;
-        if (tutorial != null && !dead() && "camp".equals(currentScene()) && Gdx.input.isKeyJustPressed(Input.Keys.F1)) {
+    public void useControls(PlatformerBindings controls) { this.controls = controls; }
+    public void useSettings(GameSettings settings) { this.settings = settings; }
+
+    public void replayTutorial() {
+        if (tutorial != null && !dead()) {
             tutorial.restart();
             saveDirty = true;
         }
-        if (tutorial != null && !dead() && Gdx.input.isKeyJustPressed(Input.Keys.TAB)) {
+    }
+
+    public void clearPendingInput() {
+        pendingDodge = pendingAttack = pendingCharge = pendingReload = pendingRune = false;
+        pendingSkill = -1;
+        exploration.combat.cancelCharge();
+    }
+
+    public void render(SpriteBatch batch, float dt, float dx, float dy) {
+        if (controls == null) controls = new PlatformerBindings();
+        sceneTime += dt;
+        if (tutorial != null && !dead() && controls.pressed(Action.TUTORIAL)) {
             tutorial.skip();
             saveDirty = true;
         }
-        pendingDodge |= Gdx.input.isKeyJustPressed(Input.Keys.SPACE);
-        if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1)) pendingSkill = 0;
-        if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_2)) pendingSkill = 1;
-        pendingRune |= Gdx.input.isKeyJustPressed(Input.Keys.NUM_3);
-        pendingAttack |= Gdx.input.isKeyJustPressed(Input.Keys.F)
-            || Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
-        pendingCharge |= Gdx.input.isKeyJustPressed(Input.Keys.R)
-            || Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT);
-        pendingReload |= Gdx.input.isKeyJustPressed(Input.Keys.X);
-        boolean chargeHeld = Gdx.input.isKeyPressed(Input.Keys.R) || Gdx.input.isButtonPressed(Input.Buttons.RIGHT);
-        boolean guardHeld = Gdx.input.isKeyPressed(Input.Keys.SHIFT_LEFT) || Gdx.input.isKeyPressed(Input.Keys.SHIFT_RIGHT);
+        pendingDodge |= controls.pressed(Action.DASH);
+        if (controls.pressed(Action.SKILL_ONE)) pendingSkill = 0;
+        if (controls.pressed(Action.SKILL_TWO)) pendingSkill = 1;
+        if (gear != null && controls.pressed(Action.QUICK_ONE)) requestConsumable("health_potion");
+        if (gear != null && controls.pressed(Action.QUICK_TWO)) requestConsumable("energy_potion");
+        pendingRune |= controls.pressed(Action.RUNE);
+        AttackPress attack = controls.attack(dt);
+        pendingAttack |= attack.tap();
+        pendingCharge |= attack.chargeStart();
+        pendingReload |= controls.pressed(Action.RELOAD);
+        boolean chargeHeld = attack.chargeHeld();
+        boolean guardHeld = controls.held(Action.GUARD);
         accumulator += dt;
         while (accumulator >= STEP) {
             boolean wasDodging = exploration.dodge.active();
@@ -1033,7 +1054,7 @@ public final class ExplorationView {
         }
         if (bounty != null && exploration.combat.cleared()) advanceBounty();
         if (campaign != null) awardChapterRewards();
-        if (healRemaining == 0 && Gdx.input.isKeyJustPressed(Input.Keys.E)) {
+        if (healRemaining == 0 && controls.pressed(Action.INTERACT)) {
             Exploration.Room previous = exploration.room;
             boolean interacted = exploration.interact();
             if (previous != exploration.room) roomChanged();
@@ -1310,38 +1331,47 @@ public final class ExplorationView {
         String hint = "";
         if (exploration.nearbyBlacksmith() != null) {
             hint = exploration.questStarted() ? ""
-                : "E — Nói chuyện với thợ trưởng và nhận nhiệm vụ";
+                : controls.label(Action.INTERACT) + " — Nói chuyện với thợ trưởng và nhận nhiệm vụ";
         } else if (exit != null) {
-            hint = exploration.isOpen(exit) ? "E — Đi đến " + exploration.roomName(exit.target)
+            hint = exploration.isOpen(exit) ? controls.label(Action.INTERACT) + " — Đi đến " + exploration.roomName(exit.target)
                 : (camp ? "Hãy nhận nhiệm vụ từ thợ trưởng." : !exploration.levelOpen(exit.target) ? exploration.levelHint(exit.target)
                 : "Hãy hoàn thành mục tiêu để mở lối.");
         }
-        if (encounter.health() == 0) hint = "Bạn đã gục. Nhấn Esc để tạm dừng.";
-        else if (!camp && encounter.counterReady()) hint = "Đỡ đúng nhịp. Nhấn F để phản đòn.";
+        if (encounter.health() == 0) hint = "Bạn đã gục.";
+        else if (!camp && encounter.counterReady()) hint = "Đỡ đúng nhịp. " + controls.label(Action.PRIMARY) + " Phản đòn";
         if (hud != null) {
             JsonValue mission = missionCatalog.require(exploration.room.id);
             Exploration.Prop prop = exploration.nearbyObjective();
-            if (prop != null && !dead()) hint = "E — " + interactionLabel(mission, prop);
-            if (hint.isEmpty()) hint = tutorial.hint(exploration.inDungeon(), weaponSchool);
+            if (prop != null && !dead()) hint = controls.label(Action.INTERACT) + " — " + interactionLabel(mission, prop);
+            if (hint.isEmpty() && (settings == null || settings.hints())) hint = tutorial.hint(exploration.inDungeon(), weaponSchool, controls);
             if (healRemaining > 0) hint = "Đang dùng vật phẩm hồi phục…";
             String title = mission.getString("titleVi");
             String objective = questObjective(mission);
             if (bounty != null) {
                 title = bounty.definition.getString("nameVi");
                 objective = bounty.objective();
-                if (exploration.nearReplayExit()) hint = "E — Rút lui về Trại Tro Tàn";
+                if (exploration.nearReplayExit()) hint = controls.label(Action.INTERACT) + " — Rút lui về Trại Tro Tàn";
             }
             if (dodgeNoticeRemaining > 0 && !dead()) hint = dodgeNotice;
+            float scale = settings == null ? 1 : settings.hudScale();
+            if (scale != 1) {
+                normalTransform.set(batch.getTransformMatrix());
+                hudTransform.set(normalTransform).translate(width * 0.5f, height * 0.5f, 0).scale(scale, scale, 1)
+                    .translate(-width * 0.5f, -height * 0.5f, 0);
+                batch.setTransformMatrix(hudTransform);
+            }
             hud.draw(batch, font, width, height, encounter.health(), encounter.maxHealth(), exploration.dodge.stamina(),
                 exploration.dodge.maxStamina(), exploration.progression, title, objective, hint,
-                encounter.ammunition(), encounter.magazineCapacity());
+                encounter.ammunition(), encounter.magazineCapacity(), controls.label(Action.RELOAD));
             hud.skills(batch, font, width, height, exploration.classActions(), exploration.progression.current().number,
-                activeRune(), activeRuneCooldown());
+                activeRune(), activeRuneCooldown(), controls);
+            hud.quickItems(batch, font, width, ownedCount("health_potion"), ownedCount("energy_potion"), controls);
             for (DungeonEncounter.Rat enemy : encounter.rats()) {
                 if (boss(enemy.assetId) && enemy.hp > 0) {
                     hud.boss(batch, font, width, height, title, enemy.hp, enemy.maxHealth);
                 }
             }
+            if (scale != 1) batch.setTransformMatrix(normalTransform);
             return;
         }
         panel(batch, 10, height - 63, width - 20, 53);
@@ -1369,8 +1399,8 @@ public final class ExplorationView {
             font.draw(batch, "HP " + encounter.health() + "/" + encounter.maxHealth(), width - 112, height - 39);
             font.setColor(CREAM);
         }
-        if (hint.isEmpty()) hint = camp ? "WASD / Phím hướng: Di chuyển    Space: Né    Esc: Trở về menu"
-            : "F: Đánh    Giữ R: Tích lực    Shift: Đỡ    Space: Né    Esc: Menu";
+        if (hint.isEmpty()) hint = camp ? controls.label(Action.INTERACT) + " Tương tác"
+            : controls.label(Action.PRIMARY) + " Đánh   " + controls.label(Action.GUARD) + " Đỡ   " + controls.label(Action.DASH) + " Né";
         if (dodgeNoticeRemaining > 0 && !dead()) hint = dodgeNotice;
         panel(batch, 10, 9, width - 20, 30);
         font.draw(batch, hint, 20, 32);

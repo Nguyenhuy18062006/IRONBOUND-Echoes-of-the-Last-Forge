@@ -10,6 +10,7 @@ import gearsmith.game.combat.DodgeAction;
 import gearsmith.game.combat.DungeonEncounter;
 import gearsmith.game.config.R5GameplayData;
 import gearsmith.game.platformer.PlatformCombat;
+import gearsmith.game.platformer.AttackPress;
 import gearsmith.game.platformer.PlatformMotion;
 import gearsmith.game.platformer.PlatformWorld;
 
@@ -23,10 +24,37 @@ public final class R521CombatSmoke {
             Fixture fixture = new Fixture(hero, 800, 610);
             combo(fixture);
             roomTransfer(hero);
+            dashAttackBuffer(hero, 2, false);
+            dashAttackBuffer(hero, 20, true);
             for (int slot = 0; slot < 2; slot++) skill(hero, slot);
         }
         terrain();
+        attackGesture();
         System.out.println("PASS: chuỗi ba đòn của bốn lớp, tám kỹ năng, giới hạn tầng và tuần tra.");
+    }
+
+    private static void attackGesture() {
+        AttackPress input = new AttackPress();
+        input.update(STEP, true, true);
+        require(!input.tap() && !input.chargeStart(), "Nhấn đầu chưa biết tap hay giữ");
+        input.update(STEP, false, false);
+        require(input.tap() && !input.chargeHeld(), "Tap ra đòn ngay khi nhả");
+        input.update(STEP, false, false);
+        require(!input.tap(), "Không lặp tap ở khung sau");
+        input.update(STEP, true, true);
+        int starts = 0;
+        for (int i = 0; i < 40; i++) {
+            input.update(STEP, false, true);
+            if (input.chargeStart()) starts++;
+            require(!input.tap(), "Giữ chuột không phát đòn thường");
+        }
+        require(starts == 1 && input.chargeHeld(), "Tích lực đúng một lần");
+        input.update(STEP, false, false);
+        require(!input.tap() && !input.chargeHeld(), "Nhả tích lực không phát tap");
+        input.update(STEP, true, true);
+        input.cancel(true);
+        input.update(STEP, false, false);
+        require(!input.tap(), "Nhả sau khi mất focus hoặc mở menu không tấn công");
     }
 
     private static void roomTransfer(JsonValue hero) {
@@ -81,6 +109,18 @@ public final class R521CombatSmoke {
         for (int i = 0; i < 100; i++) f.step(false, false);
         f.step(true, false);
         require(f.input.combo() == 1, "hết cửa sổ thì về đòn đầu");
+    }
+
+    private static void dashAttackBuffer(JsonValue hero, int pressTick, boolean expectedSwing) {
+        Fixture f = new Fixture(hero, 800, 610);
+        for (int tick = 1; tick <= 24; tick++) {
+            f.motion.step(1, 0, false, false, false, tick == 1, 1);
+            f.input.step(f.motion, f.dodge, tick == pressTick, false, false, false, false);
+            if (f.dodge.active()) require(!f.combat.swinging(), "Đòn thường không cắt dash");
+        }
+        require(!f.dodge.active(), "Dash kết thúc đúng tick 24");
+        require(f.combat.swinging() == expectedSwing, "Đệm đánh cuối dash tick " + pressTick + " " + f.school);
+        if (expectedSwing) require(f.input.combo() == 1, "Đòn sau dash bắt đầu chuỗi mới");
     }
 
     private static void skill(JsonValue hero, int slot) {

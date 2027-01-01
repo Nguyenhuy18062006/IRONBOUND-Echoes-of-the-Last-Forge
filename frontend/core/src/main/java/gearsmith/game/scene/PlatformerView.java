@@ -23,6 +23,7 @@ import gearsmith.game.combat.DungeonEncounter;
 import gearsmith.game.config.R5GameplayData;
 import gearsmith.game.platformer.PlatformCamera;
 import gearsmith.game.platformer.PlatformCombat;
+import gearsmith.game.platformer.AttackPress;
 import gearsmith.game.platformer.PlatformMotion;
 import gearsmith.game.platformer.PlatformWorld;
 import gearsmith.game.progression.LevelProgression;
@@ -30,6 +31,7 @@ import gearsmith.game.presentation.CombatEffects;
 import gearsmith.game.presentation.DashEffects;
 import gearsmith.game.presentation.ForgeLighting;
 import gearsmith.game.presentation.IdleBreathing;
+import gearsmith.game.ui.GameSettings;
 import gearsmith.game.presentation.SurfaceEffects;
 import gearsmith.game.scene.PlatformerBindings.Action;
 
@@ -57,6 +59,7 @@ public final class PlatformerView implements Disposable {
     private final CombatEffects effects = new CombatEffects(art);
     private final DashEffects dashEffects = new DashEffects();
     private final IdleBreathing idleBreathing = new IdleBreathing();
+    private boolean warnedIdleBinding;
     private final SurfaceEffects surfaceEffects = new SurfaceEffects();
     private final ForgeLighting lighting = new ForgeLighting();
     private final R5Assets baseArt = new R5Assets();
@@ -64,7 +67,7 @@ public final class PlatformerView implements Disposable {
     private final ShapeRenderer debug = new ShapeRenderer();
     private final FitViewport viewport = new FitViewport(WIDTH, HEIGHT);
     private final PlatformCamera camera = new PlatformCamera(WIDTH, HEIGHT);
-    private final PlatformerBindings controls = new PlatformerBindings();
+    private final PlatformerBindings controls;
     private final JsonValue layout;
     private final JsonValue baseData;
     private final JsonValue actions;
@@ -76,7 +79,7 @@ public final class PlatformerView implements Disposable {
     private final JsonValue backgroundLight;
     private final BitmapFont font;
     private final Texture pixel;
-    private final boolean standalone;
+    private final boolean developer, qaShortcuts;
     private final boolean camp;
     private final R5Assets.Frame hudPanel, hudMeter, portraitFrame;
     private final R5Assets.Frame ambienceArt;
@@ -97,6 +100,12 @@ public final class PlatformerView implements Disposable {
     private int hero, family, enemyType, hitstopTicks, testLevel = 1, pendingSkill = -1, lastFacing;
     private float accumulator, poseTime, defeatTime;
     private boolean reduceShake, reduceFlash, showHelp, showEffects = true;
+    private float shakeLevel = 1, hudScale = 1;
+    private boolean controlHints = true;
+    private boolean developerMenu, developerToggleConsumed, roomRequested, telemetry;
+    private int developerSelection;
+    private final com.badlogic.gdx.math.Matrix4 hudTransform = new com.badlogic.gdx.math.Matrix4();
+    private final com.badlogic.gdx.math.Matrix4 normalTransform = new com.badlogic.gdx.math.Matrix4();
     private float shakeTime, shakeStrength, visualTime;
     private float lightX, lightY;
     private boolean showCollision, jumpPending, dropPending, dashPending, primaryPending, secondaryPending, reloadPending;
@@ -106,11 +115,13 @@ public final class PlatformerView implements Disposable {
     private final float[] debugPoint = new float[2];
     private static final String[] DEBUG_SOCKETS = {"grip", "release", "muzzle", "trailStart", "trailEnd", "ground"};
 
-    public PlatformerView(BitmapFont font, Texture pixel, boolean standalone, boolean camp, R5Audio.Mix mix,
-                         PlatformerView previous) {
+    public PlatformerView(BitmapFont font, Texture pixel, boolean camp, R5Audio.Mix mix,
+                          PlatformerView previous, PlatformerBindings controls, boolean developer, boolean qaShortcuts) {
+        this.controls = controls;
         this.font = font;
         this.pixel = pixel;
-        this.standalone = standalone;
+        this.developer = developer;
+        this.qaShortcuts = qaShortcuts;
         this.camp = camp;
         audio = new R5Audio(baseArt.manifest().require("audio"), mix);
         hudPanel = baseArt.cell("ui.panel", "cell_0");
@@ -182,6 +193,9 @@ public final class PlatformerView implements Disposable {
             reduceShake = previous.reduceShake;
             reduceFlash = previous.reduceFlash;
             showEffects = previous.showEffects;
+            shakeLevel = previous.shakeLevel;
+            hudScale = previous.hudScale;
+            controlHints = previous.controlHints;
             lighting.setMode(previous.lighting.mode());
             session = previous.session.enterRoom(world, scene, spawnX, spawnY, camp,
                 () -> spawnEnemies(previous.encounter));
@@ -296,6 +310,7 @@ public final class PlatformerView implements Disposable {
         jumpPending = dropPending = dashPending = false;
         primaryPending = secondaryPending = reloadPending = false;
         pendingSkill = -1;
+        controls.suspendGameplay();
         pose = "idle";
         lastFacing = motion.facing();
         for (int i = 0; i < hitTime.length; i++) {
@@ -322,50 +337,51 @@ public final class PlatformerView implements Disposable {
 
     public void resize(int width, int height) { viewport.update(width, height, true); }
     public boolean controlsOpen() { return controls.open(); }
+    public boolean developerMenuOpen() { return developerMenu; }
+
+    public boolean takeRoomRequest() {
+        boolean pending = roomRequested;
+        roomRequested = false;
+        return pending;
+    }
+
+    public void openDeveloperMenu() {
+        if (!developer) return;
+        developerMenu = true;
+        developerToggleConsumed = true;
+        controls.suspendGameplay();
+        clearPendingInput();
+    }
+
+    public void applySettings(GameSettings settings) {
+        lighting.setMode(settings.lighting());
+        showEffects = settings.effects();
+        reduceFlash = settings.reducedFlash();
+        shakeLevel = settings.shake();
+        hudScale = settings.hudScale();
+        controlHints = settings.hints();
+        if (!showEffects) {
+            effects.clear();
+            dashEffects.clear();
+            surfaceEffects.clear();
+        }
+    }
+
+    public void clearPendingInput() {
+        jumpPending = dropPending = dashPending = primaryPending = secondaryPending = reloadPending = false;
+        pendingSkill = -1;
+        combatInputs.clearInput();
+    }
 
     public void render(SpriteBatch batch, float dt) {
-        boolean configuring = controls.update();
-        boolean shortcut = Gdx.input.isKeyPressed(Input.Keys.ALT_LEFT) || Gdx.input.isKeyPressed(Input.Keys.ALT_RIGHT);
-        if (!configuring && Gdx.input.isKeyJustPressed(Input.Keys.F1)) showHelp = !showHelp;
-        if (!configuring && Gdx.input.isKeyJustPressed(Input.Keys.F2)) {
-            if (shortcut) {
-                showEffects = !showEffects;
-                effects.clear();
-                dashEffects.clear();
-                surfaceEffects.clear();
-            } else {
-                ForgeLighting.Mode mode = lighting.mode();
-                lighting.setMode(mode == ForgeLighting.Mode.LITE ? ForgeLighting.Mode.LIT
-                    : mode == ForgeLighting.Mode.LIT ? ForgeLighting.Mode.OFF : ForgeLighting.Mode.LITE);
-            }
-        }
-        if (!configuring && Gdx.input.isKeyJustPressed(Input.Keys.F4)) showCollision = !showCollision;
-        if (!configuring && Gdx.input.isKeyJustPressed(Input.Keys.F5)) {
-            hero = (hero + 1) % HEROES.length;
-            reset();
-        }
-        if (!configuring && Gdx.input.isKeyJustPressed(Input.Keys.F6)) {
-            family = (family + 1) % FAMILIES.length;
-            reset();
-        }
-        if (!configuring && Gdx.input.isKeyJustPressed(Input.Keys.F7)) reset();
-        if (!configuring && Gdx.input.isKeyJustPressed(Input.Keys.F8)) {
-            if (shortcut) {
-                motion.setDashProfile(motion.dashProfile() == PlatformMotion.DashProfile.LINEAR_DECELERATION
-                    ? PlatformMotion.DashProfile.FRONT_LOADED : PlatformMotion.DashProfile.LINEAR_DECELERATION);
-            } else reduceShake = !reduceShake;
-        }
-        if (!configuring && Gdx.input.isKeyJustPressed(Input.Keys.F9)) reduceFlash = !reduceFlash;
-        if (!camp && !configuring && Gdx.input.isKeyJustPressed(Input.Keys.F10)) {
-            enemyType = (enemyType + 1) % ENEMIES.length;
-            reset();
-        }
+        boolean configuring = updateDeveloper() || controls.update();
+        if (qaShortcuts && !configuring) updateQaShortcuts();
         audio.update(dt);
         if (!configuring) advance(dt);
         float fraction = hitstopTicks > 0 ? 1 : accumulator / STEP;
         viewport.apply();
         float cameraX = camera.renderX(fraction), cameraY = camera.renderY(fraction);
-        float shake = reduceShake || !showEffects ? 0 : Math.max(0, 1 - shakeTime / 0.09f) * shakeStrength;
+        float shake = reduceShake || !showEffects ? 0 : Math.max(0, 1 - shakeTime / 0.09f) * shakeStrength * shakeLevel;
         float shakeX = (float) Math.sin(shakeTime * 191) * shake;
         float shakeY = (float) Math.cos(shakeTime * 157) * shake * 0.52f;
         viewport.getCamera().position.set(
@@ -381,17 +397,140 @@ public final class PlatformerView implements Disposable {
         viewport.getCamera().update();
         batch.setProjectionMatrix(viewport.getCamera().combined);
         batch.begin();
+        if (hudScale != 1) {
+            normalTransform.set(batch.getTransformMatrix());
+            hudTransform.set(normalTransform).translate(WIDTH * 0.5f, HEIGHT * 0.5f, 0).scale(hudScale, hudScale, 1)
+                .translate(-WIDTH * 0.5f, -HEIGHT * 0.5f, 0);
+            batch.setTransformMatrix(hudTransform);
+        }
         drawHud(batch);
-        if (showCollision && drawnHeroBinding != null) {
+        if (hudScale != 1) batch.setTransformMatrix(normalTransform);
+        if ((showCollision || telemetry) && drawnHeroBinding != null) {
             font.draw(batch, drawnHeroBinding.getString("clip") + "  #" + drawnHeroFrame, 22, 110);
         }
-        if (controls.open()) controls.draw(batch, font, pixel);
+        if (developerMenu) drawDeveloper(batch);
         batch.end();
     }
 
+    private void updateQaShortcuts() {
+        boolean shortcut = Gdx.input.isKeyPressed(Input.Keys.ALT_LEFT) || Gdx.input.isKeyPressed(Input.Keys.ALT_RIGHT);
+        if (Gdx.input.isKeyJustPressed(Input.Keys.F1)) showHelp = !showHelp;
+        if (Gdx.input.isKeyJustPressed(Input.Keys.F2)) {
+            if (shortcut) {
+                showEffects = !showEffects;
+                effects.clear();
+                dashEffects.clear();
+                surfaceEffects.clear();
+            } else {
+                ForgeLighting.Mode mode = lighting.mode();
+                lighting.setMode(mode == ForgeLighting.Mode.LITE ? ForgeLighting.Mode.LIT
+                    : mode == ForgeLighting.Mode.LIT ? ForgeLighting.Mode.OFF : ForgeLighting.Mode.LITE);
+            }
+        }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.F4)) showCollision = !showCollision;
+        if (Gdx.input.isKeyJustPressed(Input.Keys.F5)) {
+            hero = (hero + 1) % HEROES.length;
+            reset();
+        }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.F6)) {
+            family = (family + 1) % FAMILIES.length;
+            reset();
+        }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.F7)) reset();
+        if (Gdx.input.isKeyJustPressed(Input.Keys.F8)) {
+            if (shortcut) {
+                motion.setDashProfile(motion.dashProfile() == PlatformMotion.DashProfile.LINEAR_DECELERATION
+                    ? PlatformMotion.DashProfile.FRONT_LOADED : PlatformMotion.DashProfile.LINEAR_DECELERATION);
+            } else reduceShake = !reduceShake;
+        }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.F9)) reduceFlash = !reduceFlash;
+        if (!camp && Gdx.input.isKeyJustPressed(Input.Keys.F10)) {
+            enemyType = (enemyType + 1) % ENEMIES.length;
+            reset();
+        }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.L)) cycleTestLevel();
+    }
+
+    private boolean updateDeveloper() {
+        if (!developer || qaShortcuts) return false;
+        if (developerToggleConsumed) {
+            developerToggleConsumed = false;
+            return true;
+        }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.F8)) {
+            if (developerMenu) developerMenu = false;
+            else openDeveloperMenu();
+            developerToggleConsumed = false;
+            return true;
+        }
+        if (!developerMenu) return false;
+        if (controls.pressed(Action.PAUSE)) {
+            developerMenu = false;
+            controls.suspendGameplay();
+        } else if (Gdx.input.isKeyJustPressed(Input.Keys.UP)) {
+            developerSelection = (developerSelection + 11) % 12;
+        } else if (Gdx.input.isKeyJustPressed(Input.Keys.DOWN)) {
+            developerSelection = (developerSelection + 1) % 12;
+        } else if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
+            switch (developerSelection) {
+                case 0: hero = (hero + 1) % HEROES.length; reset(); break;
+                case 1: family = (family + 1) % FAMILIES.length; reset(); break;
+                case 2: roomRequested = true; developerMenu = false; break;
+                case 3: if (!camp) { enemyType = (enemyType + 1) % ENEMIES.length; reset(); } break;
+                case 4: cycleTestLevel(); break;
+                case 5:
+                    encounter.restorePools(encounter.maxHealth(), encounter.magazineCapacity());
+                    dodge.restoreStamina(dodge.maxStamina(), progression.current().staminaBonus);
+                    combatInputs.skills().restoreEmber(combatInputs.skills().maximum());
+                    break;
+                case 6: reset(); break;
+                case 7: showCollision = !showCollision; break;
+                case 8: telemetry = !telemetry; break;
+                case 9:
+                    ForgeLighting.Mode[] modes = ForgeLighting.Mode.values();
+                    lighting.setMode(modes[(lighting.mode().ordinal() + 1) % modes.length]);
+                    break;
+                case 10:
+                    showEffects = !showEffects;
+                    effects.clear(); dashEffects.clear(); surfaceEffects.clear();
+                    break;
+                default:
+                    motion.setDashProfile(motion.dashProfile() == PlatformMotion.DashProfile.FRONT_LOADED
+                        ? PlatformMotion.DashProfile.LINEAR_DECELERATION : PlatformMotion.DashProfile.FRONT_LOADED);
+            }
+        }
+        return true;
+    }
+
+    private void cycleTestLevel() { testLevel = testLevel == 1 ? 3 : testLevel == 3 ? 7 : 1; }
+
+    private void drawDeveloper(SpriteBatch batch) {
+        hudPanel.panel(batch, 260, 77, 440, 389, 55, 11);
+        font.getData().setScale(1);
+        font.setColor(HUD_GOLD);
+        font.draw(batch, "Developer Mode", 285, 439);
+        String[] items = {"Lớp · " + NAMES[hero], "Vũ khí · " + WEAPONS[family], "Cảnh · " + scene,
+            "Địch · " + (camp ? "Vào Hầm để chọn" : ENEMIES[enemyType]), "Cấp thử · " + testLevel,
+            "Nạp HP, thể lực, Ember và đạn", "Đặt lại phòng", "Va chạm, pivot và socket · " + showCollision,
+            "FPS và khung animation · " + telemetry, "Shader · " + lighting.mode(), "VFX · " + showEffects,
+            "Dash · " + (motion.dashProfile() == PlatformMotion.DashProfile.FRONT_LOADED ? "B" : "A")};
+        font.getData().setScale(0.79f);
+        for (int i = 0; i < items.length; i++) {
+            font.setColor(i == developerSelection ? HUD_GOLD : Color.WHITE);
+            font.draw(batch, (i == developerSelection ? "> " : "  ") + items[i], 287, 407 - i * 24);
+        }
+        font.setColor(Color.WHITE);
+        font.draw(batch, "↑/↓ Chọn · Enter Thực hiện · F8 Đóng", 285, 107);
+        font.getData().setScale(1);
+    }
+
     private void advance(float dt) {
-        if (Gdx.input.isKeyJustPressed(Input.Keys.L)) testLevel = testLevel == 1 ? 3 : testLevel == 3 ? 7 : 1;
         visualTime += dt;
+        if (controls.pressed(Action.INTERACT) && atPreviewGate()) {
+            roomRequested = true;
+            clearPendingInput();
+            return;
+        }
         int horizontal = controls.axis(Action.LEFT, Action.RIGHT);
         int climb = controls.axis(Action.UP, Action.DOWN);
         boolean jumpHeld = controls.held(Action.JUMP);
@@ -400,12 +539,13 @@ public final class PlatformerView implements Disposable {
             else jumpPending = true;
         }
         dashPending |= controls.pressed(Action.DASH);
-        primaryPending |= controls.pressed(Action.PRIMARY) || Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
-        secondaryPending |= controls.pressed(Action.SECONDARY) || Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT);
+        AttackPress attack = controls.attack(dt);
+        primaryPending |= attack.tap();
+        secondaryPending |= attack.chargeStart();
         reloadPending |= controls.pressed(Action.RELOAD);
         if (controls.pressed(Action.SKILL_ONE)) pendingSkill = 0;
         if (controls.pressed(Action.SKILL_TWO)) pendingSkill = 1;
-        boolean secondaryHeld = controls.held(Action.SECONDARY) || Gdx.input.isButtonPressed(Input.Buttons.RIGHT);
+        boolean secondaryHeld = attack.chargeHeld();
         boolean guard = controls.held(Action.GUARD);
         accumulator += dt;
         while (accumulator >= STEP) {
@@ -414,6 +554,19 @@ public final class PlatformerView implements Disposable {
             shakeTime += STEP;
             accumulator -= STEP;
         }
+    }
+
+    private boolean atPreviewGate() {
+        if (!motion.grounded() || encounter.health() == 0) return false;
+        String destination = camp ? "dungeon_entry" : "camp";
+        for (JsonValue exit : layout.require("exits")) {
+            if (!destination.equals(exit.getString("target"))) continue;
+            JsonValue rect = exit.require("rect");
+            float center = rect.getFloat(0) + rect.getFloat(2) / 2;
+            float floor = rect.getFloat(1) + rect.getFloat(3);
+            if (Math.abs(motion.x() - center) <= 48 && Math.abs(motion.y() - floor) <= 4) return true;
+        }
+        return false;
     }
 
     private void tick(int horizontal, int climb, boolean jumpHeld, boolean secondaryHeld, boolean guard) {
@@ -916,8 +1069,20 @@ public final class PlatformerView implements Disposable {
     }
 
     private void drawIdle(SpriteBatch batch, String id, float x, float y, int facing) {
+        String familyId = FAMILIES[family];
+        String action = idleBreathing.mode().action;
+        JsonValue active = art.heroBinding(id, familyId, action);
+        if (active != null) {
+            if (art.prepareIdle(active, showEffects && lighting.usesMaterial())) {
+                drawBinding(batch, active, idleBreathing.phase(), 1f, x, y, facing);
+                return;
+            }
+        } else if (!warnedIdleBinding) {
+            Gdx.app.error("IRONBOUND idle", "Thiếu binding " + id + "/" + familyId + "/" + action);
+            warnedIdleBinding = true;
+        }
         int slot = idleBreathing.slot();
-        JsonValue binding = art.heroBinding(id, FAMILIES[family], "idle");
+        JsonValue binding = art.heroBinding(id, familyId, "idle");
         if (binding != null) {
             drawnHeroBinding = binding;
             drawnHeroFrame = art.bindingPoseFrame(binding, slot);
@@ -966,16 +1131,19 @@ public final class PlatformerView implements Disposable {
         hudPanel.panel(batch, 789, 501, 159, 27, 55, 8);
         font.setColor(HUD_GOLD);
         font.draw(batch, camp ? "Trại Tro Tàn" : "Lối vào Hầm", 789, 520, 159, com.badlogic.gdx.utils.Align.center, false);
-        hudPanel.panel(batch, 12, 10, showHelp ? 690 : camp ? 358 : 312, showHelp ? 105 : 23, 55, 8);
-        font.getData().setScale(0.75f);
-        font.setColor(Color.WHITE);
-        font.draw(batch, camp ? controls.label(Action.LEFT) + "/" + controls.label(Action.RIGHT) + " Chạy   "
-            + controls.label(Action.JUMP) + " Nhảy   " + controls.label(Action.DASH) + " Lướt   F3 Hầm   F1 Trợ giúp"
-            : controls.label(Action.PRIMARY) + " Đánh   " + controls.label(Action.GUARD)
-                + " Đỡ   F3 Trại   F1 Trợ giúp", 23, showHelp ? 107 : 27);
-        if (showHelp) drawHelp(batch);
+        if (controlHints) {
+            font.getData().setScale(0.70f);
+            font.setColor(Color.WHITE);
+            font.draw(batch, atPreviewGate() ? controls.label(Action.INTERACT) + (camp ? " Vào Hầm" : " Về Trại")
+                : camp ? controls.label(Action.JUMP) + " Nhảy   " + controls.label(Action.DASH) + " Lướt"
+                : controls.label(Action.PRIMARY) + " Đánh   " + controls.label(Action.GUARD) + " Đỡ", 23, 27);
+        }
+        if (showHelp) {
+            hudPanel.panel(batch, 12, 33, 690, 83, 55, 8);
+            drawHelp(batch);
+        }
         if (!camp) drawSkillSlots(batch);
-        if (showCollision) font.draw(batch, Gdx.graphics.getFramesPerSecond() + " FPS  ·  " + pose
+        if (showCollision || telemetry) font.draw(batch, Gdx.graphics.getFramesPerSecond() + " FPS  ·  " + pose
             + "  ·  " + Math.round(motion.velocityX()) + " px/s", 771, 482);
         font.getData().setScale(scaleX, scaleY);
     }
@@ -1037,8 +1205,8 @@ public final class PlatformerView implements Disposable {
         font.draw(batch, "F5 Đổi lớp   F6 Vũ khí   F7 Đặt lại   F4 Va chạm", 23, 76);
         font.draw(batch, controls.label(Action.UP) + "/" + controls.label(Action.DOWN) + " Leo thang   "
             + controls.label(Action.DOWN) + "+" + controls.label(Action.JUMP) + " Rơi   Tab Đổi phím   "
-            + (standalone ? "Esc Thoát" : "Esc Về menu"), 23, 62);
-        font.draw(batch, controls.label(Action.PRIMARY) + " Đánh   " + controls.label(Action.SECONDARY) + " Tích lực   "
+            + controls.label(Action.PAUSE) + " Tạm dừng", 23, 62);
+        font.draw(batch, controls.label(Action.PRIMARY) + " Đánh / giữ tích lực   "
             + controls.label(Action.GUARD) + " Đỡ   " + controls.label(Action.RELOAD) + " Nạp   "
             + controls.label(Action.SKILL_ONE) + "/" + controls.label(Action.SKILL_TWO) + " Kỹ năng   L Cấp thử " + testLevel
             + "   Ember " + Math.round(combatInputs.skills().ember()), 23, 46);

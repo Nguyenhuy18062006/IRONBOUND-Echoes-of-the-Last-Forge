@@ -641,6 +641,10 @@ public final class DungeonEncounter {
     public int magazineCapacity() { return projectileWeapon == null ? 0 : projectileWeapon.capacity; }
     public List<Projectile> projectiles() { return projectiles; }
     public boolean charging() { return charging; }
+    public void cancelCharge() {
+        charging = false;
+        chargeTime = 0;
+    }
     public float chargeTime() { return chargeTime; }
     public boolean heavySwing() { return swinging() && heavySwing; }
     public boolean counterSwing() { return swinging() && counterSwing; }

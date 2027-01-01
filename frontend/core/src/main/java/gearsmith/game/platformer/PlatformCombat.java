@@ -53,8 +53,13 @@ public final class PlatformCombat {
             primary = secondary = secondaryHeld = guard = reload = false;
             buffered = linkRemaining = 0;
         }
-        if (secondary || guard || dodge.active()) {
+        if (secondary || guard) {
             linkRemaining = buffered = 0;
+        } else if (dodge.active()) {
+            linkRemaining = 0;
+            linkedInput = false;
+            if (dodge.duration() - dodge.elapsed() > BUFFER) buffered = 0;
+            else if (primary && encounter.primaryCooldownRemaining() <= BUFFER && !encounter.charging()) buffered = BUFFER;
         } else if (primary && encounter.primaryCooldownRemaining() <= BUFFER && !encounter.charging()) {
             buffered = BUFFER;
             linkedInput = combo > 0 && combo < 3 && linkRemaining > 0;
@@ -88,6 +93,11 @@ public final class PlatformCombat {
     }
 
     public int combo() { return combo; }
+    public void clearInput() {
+        buffered = linkRemaining = 0;
+        linkedInput = false;
+        encounter.cancelCharge();
+    }
     public ClassActions skills() { return skills; }
     public boolean airborne() { return airborne; }
     public boolean descending() { return descending; }

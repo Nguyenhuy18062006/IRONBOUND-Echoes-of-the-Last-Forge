@@ -2,6 +2,7 @@ package gearsmith.game.scene;
 
 import gearsmith.game.combat.DungeonEncounter;
 import gearsmith.game.combat.EnemyAttack;
+import gearsmith.game.scene.PlatformerBindings.Action;
 
 final class OpeningTutorial {
     // Keep the first five values in save order for campaigns started before the range was added.
@@ -104,22 +105,25 @@ final class OpeningTutorial {
         warning = retry = 0;
     }
 
-    String hint(boolean inDungeon, String school) {
+    String hint(boolean inDungeon, String school, PlatformerBindings controls) {
+        String skip = " · " + controls.label(Action.TUTORIAL) + " Bỏ qua";
+        String attack = controls.label(Action.PRIMARY);
+        String interact = controls.label(Action.INTERACT);
         switch (lesson) {
-            case MOVE: return "WASD hoặc phím hướng: Di chuyển ngang và sâu  ·  Tab: Bỏ qua";
-            case PRIMARY: return "Bãi tập cạnh lối vào Trại · F hoặc chuột trái: Đánh trúng bia · Tab: Bỏ qua";
-            case SECONDARY: return ("firearm".equals(school) ? "Giữ và nhả R: Bắn ngắm" : "Giữ và nhả R: Đòn phụ")
-                + " · Tab: Bỏ qua";
-            case DODGE: return "Space: Lướt khỏi vòng báo trước. Giữ hướng để chọn đường lướt · Tab: Bỏ qua";
-            case DEFENSE: return "Trở lại gần bia và giữ Shift để đỡ · Tab: Bỏ qua";
-            case INVENTORY: return "I: Mở túi đồ và xem vũ khí khởi đầu · Tab: Bỏ qua";
-            case FORGE: return "E tại lò rèn: Xem chi phí, độ bền và xác suất · Tab: Bỏ qua";
-            case INTERACT: return "E: Nói chuyện với thợ trưởng bên lò rèn  ·  Tab: Bỏ qua";
+            case MOVE: return controls.label(Action.LEFT) + "/" + controls.label(Action.RIGHT) + " · "
+                + controls.label(Action.UP) + "/" + controls.label(Action.DOWN) + " Di chuyển" + skip;
+            case PRIMARY: return attack + " Đánh trúng bia ở bãi tập cạnh lối vào Trại" + skip;
+            case SECONDARY: return "Giữ và nhả " + attack + ("firearm".equals(school) ? " để bắn ngắm" : " để tung đòn tích lực") + skip;
+            case DODGE: return controls.label(Action.DASH) + " Lướt khỏi vòng báo trước" + skip;
+            case DEFENSE: return "Giữ " + controls.label(Action.GUARD) + " để đỡ ở gần bia" + skip;
+            case INVENTORY: return controls.label(Action.CHARACTER) + " Mở túi đồ và xem vũ khí khởi đầu" + skip;
+            case FORGE: return interact + " Xem công thức tại lò rèn" + skip;
+            case INTERACT: return interact + " Nói chuyện với thợ trưởng bên lò rèn" + skip;
             case FIELD:
-                if (!inDungeon) return "Đến cổng trại và nhấn E để vào hầm ngục";
-                return "firearm".equals(school) ? "F: Bắn  ·  Giữ R: Ngắm  ·  X: Nạp đạn  ·  Tab: Bỏ qua"
-                    : "F: Đánh  ·  Giữ R: Tích lực  ·  Shift: Đỡ  ·  Tab: Bỏ qua";
-            case LOOT: return "E: Thu nhật ký. Dọn hết địch để ghi điểm hồi sinh · Tab: Bỏ qua";
+                if (!inDungeon) return interact + " Vào hầm ngục tại cổng Trại";
+                return attack + " Tấn công · " + ("firearm".equals(school) ? controls.label(Action.RELOAD) + " Nạp đạn"
+                    : controls.label(Action.GUARD) + " Đỡ") + skip;
+            case LOOT: return interact + " Thu nhật ký. Dọn hết địch để ghi điểm hồi sinh" + skip;
             default: return "";
         }
     }
