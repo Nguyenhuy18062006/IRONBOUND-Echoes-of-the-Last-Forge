@@ -36,7 +36,7 @@ public final class R521ArtSmoke {
                 }
             }
         }
-        checkAirMagicSockets(runtime, assets);
+        checkAirRangedSockets(runtime, assets);
         for (JsonValue attack : reader.parse(expansion.child("attacks.json"))) {
             int candidate = attack.getInt("activeFrameCandidate");
             JsonValue clip = assets.require(attack.getString("asset")).require("clips").require(attack.getString("clip"));
@@ -94,25 +94,28 @@ public final class R521ArtSmoke {
         System.out.println("PASS atlas frames=" + frames + ", hero bindings, effects, weighted timing and mirrored sockets");
     }
 
-    private static void checkAirMagicSockets(R521Assets runtime, JsonValue assets) {
+    private static void checkAirRangedSockets(R521Assets runtime, JsonValue assets) {
         float[] right = new float[2], left = new float[2];
         for (String hero : new String[] {"smith", "runebound", "rogue", "gadgeteer"}) {
-            JsonValue binding = runtime.heroBinding(hero, "magic", "air_attack");
-            JsonValue asset = assets.require(binding.getString("asset"));
-            for (int i = 0; i < 4; i++) {
-                float time = (i + 0.5f) / 4;
-                int frame = runtime.bindingFrame(binding, time, 1);
-                require(frame == 16 + i);
-                require(runtime.socketOffset(binding, "release", time, 1, 116, 1, right));
-                require(runtime.socketOffset(binding, "release", time, 1, 116, -1, left));
-                require(right[0] > 0 && right[1] > 0 && right[0] == -left[0] && right[1] == left[1]);
-                JsonValue rect = asset.require("frames").get(frame);
-                float scale = 116 / asset.getFloat("standingHeight");
-                float x = rect.getFloat(5) + right[0] / scale, y = rect.getFloat(6) - right[1] / scale;
-                require(x >= 0 && x < rect.getFloat(3) && y >= 0 && y < rect.getFloat(4));
+            for (String family : new String[] {"magic", "bow"}) {
+                JsonValue binding = runtime.heroBinding(hero, family, "air_attack");
+                JsonValue asset = assets.require(binding.getString("asset"));
+                for (int i = 0; i < 4; i++) {
+                    if ("bow".equals(family) && i != 2) continue;
+                    float time = (i + 0.5f) / 4;
+                    int frame = runtime.bindingFrame(binding, time, 1);
+                    require(frame == 16 + i);
+                    require(runtime.socketOffset(binding, "release", time, 1, 116, 1, right));
+                    require(runtime.socketOffset(binding, "release", time, 1, 116, -1, left));
+                    require(right[0] > 0 && right[1] > 0 && right[0] == -left[0] && right[1] == left[1]);
+                    JsonValue rect = asset.require("frames").get(frame);
+                    float scale = 116 / asset.getFloat("standingHeight");
+                    float x = rect.getFloat(5) + right[0] / scale, y = rect.getFloat(6) - right[1] / scale;
+                    require(x >= 0 && x < rect.getFloat(3) && y >= 0 && y < rect.getFloat(4));
+                }
             }
         }
-        System.out.println("PASS 16 air Magic release sockets in atlas bounds and mirrored at the actor pivot");
+        System.out.println("PASS air release sockets within atlas bounds and mirrored: Magic 16, Bow 4");
     }
 
     private static void auditProjectileSockets(FileHandle root, FileHandle expansion, FileHandle lighting) {

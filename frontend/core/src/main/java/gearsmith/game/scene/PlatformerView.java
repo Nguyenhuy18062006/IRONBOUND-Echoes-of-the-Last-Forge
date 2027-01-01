@@ -316,11 +316,11 @@ public final class PlatformerView implements Disposable {
         encounter = session.encounter();
         progression = session.progression();
         combatInputs = session.combat();
-        encounter.useProjectileOrigin(this::airMagicOrigin);
+        encounter.useProjectileOrigin(this::airWeaponOrigin);
     }
 
-    private boolean airMagicOrigin(float x, float y, int facing, float[] worldPoint) {
-        if (!"magic".equals(weaponSchool) || !combatInputs.airborne() || encounter.heavySwing()) return false;
+    private boolean airWeaponOrigin(float x, float y, int facing, float[] worldPoint) {
+        if (family == 0 || !combatInputs.airborne() || encounter.heavySwing()) return false;
         JsonValue binding = art.heroBinding(HEROES[hero], FAMILIES[family], "air_attack");
         float time = encounter.hammerElapsed(), duration = encounter.swingDuration();
         if (binding != null && art.hasContactMarker(binding)) {

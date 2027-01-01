@@ -12,6 +12,7 @@ mode = parser.add_mutually_exclusive_group()
 mode.add_argument('--gates', action='store_true')
 mode.add_argument('--save', action='store_true')
 mode.add_argument('--air-magic', action='store_true')
+mode.add_argument('--air-bow', action='store_true')
 args = parser.parse_args()
 web, output, chrome = args.web.resolve(), args.output.resolve(), args.chrome.resolve()
 output.mkdir(parents=True, exist_ok=True)
@@ -72,7 +73,8 @@ with ExitStack() as stack:
         except OSError:
             time.sleep(.2)
     else: raise RuntimeError('Chrome CDP chưa sẵn sàng')
-    test = 'gates' if args.gates else 'save' if args.save else 'air-magic' if args.air_magic else 'r532'
+    test = ('gates' if args.gates else 'save' if args.save else 'air-magic' if args.air_magic
+            else 'air-bow' if args.air_bow else 'r532')
     result=subprocess.run([node,'tools/qa/check_r531_web.cjs',str(output),url,str(debug),test],cwd=root,capture_output=True,text=True,encoding='utf8',timeout=90)
     (output/'result.log').write_text(result.stdout+result.stderr,encoding='utf8')
     print(result.stdout+result.stderr,flush=True)

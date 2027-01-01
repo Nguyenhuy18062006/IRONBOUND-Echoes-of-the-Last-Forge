@@ -100,6 +100,10 @@
     }
   },
   "frameSockets": {
+    "r521.hero.smith.bow": {"18": {"release": [187, 73]}},
+    "r521.hero.runebound.bow": {"18": {"release": [194, 68]}},
+    "r521.hero.rogue.bow": {"18": {"release": [195, 90]}},
+    "r521.hero.gadgeteer.bow": {"18": {"release": [202, 68]}},
     "r521.hero.smith.magic": {"16": {"release": [122, 12]}, "17": {"release": [206, 28]}, "18": {"release": [243, 36]}, "19": {"release": [180, 74]}},
     "r521.hero.runebound.magic": {"16": {"release": [188, 12]}, "17": {"release": [245, 39]}, "18": {"release": [273, 33]}, "19": {"release": [197, 28]}},
     "r521.hero.rogue.magic": {"16": {"release": [125, 13]}, "17": {"release": [191, 47]}, "18": {"release": [238, 51]}, "19": {"release": [189, 67]}},

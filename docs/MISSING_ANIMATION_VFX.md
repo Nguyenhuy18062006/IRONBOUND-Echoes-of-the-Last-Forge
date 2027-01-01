@@ -4,9 +4,9 @@ Phạm vi kiểm kê là bộ R5.2.1, tám binding lớp × cung/trượng và c
 
 | Nhân vật hoặc asset ID | Clip / dữ liệu cần bổ sung | Hiện trạng và cách kiểm tra |
 | --- | --- | --- |
-| `r521.hero.runebound.bow`, `r521.hero.runebound.magic` | `class.warrior.guardian` | Thiếu toàn bộ clip thi triển cầm cung/trượng. Kiểm tra tư thế cầm, pivot chân và thời điểm hiệu ứng phòng thủ. |
-| `r521.hero.gadgeteer.bow`, `r521.hero.gadgeteer.magic` | `class.gadget.mine`, `class.gadget.mist` | Thiếu toàn bộ clip đặt thiết bị và phun sương với hai vũ khí chung. Kiểm tra điểm thả thiết bị và vị trí tạo sương. |
-| Tám bộ `r521.hero.<lớp>.<bow/magic>` | `primary_attack`, combo 2/3, `guard_parry_sequence` | Đòn mặt đất và đỡ dùng clip R5.1 đã repack theo binding. Chưa có hai clip đòn nối riêng cho từng tổ hợp. Tách pha giữ/đỡ/phản kích khi có pose đúng động tác. |
+| `r522.pose.runebound.bow.skill`, `r522.pose.runebound.magic.skill` | `class.warrior.guardian` | Binding và clip thi triển đã có trong R5.2.2. Cần đối chiếu tư thế cầm, pivot chân và thời điểm hiệu ứng phòng thủ trong runtime hai nền tảng. |
+| `r522.pose.gadgeteer.bow.skill`, `r522.pose.gadgeteer.magic.skill` | `class.gadget.mine`, `class.gadget.mist` | Binding và clip thi triển đã có trong R5.2.2. Cần đối chiếu điểm thả thiết bị và vị trí tạo sương trong runtime hai nền tảng. |
+| Tám tổ hợp lớp cầm cung hoặc trượng | `primary_attack`, `combo_2`, `combo_3`, `guard_parry_sequence` | Đòn mở và đỡ dùng clip R5.1 đã repack. Combo 2/3 có clip riêng trong R5.3. R5.2.2 chia các frame vào các pha giữ, parry và phản kích. Cần kiểm khớp contact, socket và pose của từng pha. |
 | `enemy.rat` | `idle` | Binding gốc trỏ tới action R5.1 thiếu trong nhóm runtime. Phòng thử dùng pose đầu của `r521.enemy.rat/move` khi chuột đứng yên. |
 | `r521.enemy.jailer`, `r521.enemy.grove_sentinel`, `r521.enemy.furnace_overseer`, `r521.enemy.final_forge_guardian` | `alternate_attack`, 4 frame mỗi clip | Có art. Cần ghép đúng attack ID với startup, active và recovery của từng boss, sau đó quay đủ phase. |
 | Bốn bộ native và tám tổ hợp vũ khí | Socket đầu nòng, điểm nhả tên/phép, tay cầm và hai đầu vệt vũ khí | Atlas có pivot chân từng frame. Chưa có tọa độ socket từng frame được duyệt cho toàn bộ bộ vũ khí. Ưu tiên hai hướng, đổi clip, nhả đạn, parry và đòn trên không. |
@@ -17,6 +17,8 @@ Ledger nguồn có 105 mục cần xem trong engine. Số 1.160 là số frame t
 ## Điểm nhả đạn trong R5.3.2
 
 Checkpoint sau đã đo và ghép socket cho bốn clip Magic trên không. Các hàng Magic dưới đây ghi hiện trạng trước khi sửa. Xem [ảnh đo](../build/qa/r532-final/sockets/air-staff-tips.png) và [replay sau khi sửa](../build/qa/r532-final/air-magic-replays). Hàng Rogue Native vẫn cần tích hợp điểm phát vật lý.
+
+Bốn clip Bow trên không đã ghép `release` ở frame 18 từ gờ đặt tên. [Ảnh đo](../build/qa/r532-final/sockets/air-bow-18.png) · [Replay đại diện](../build/qa/r531/r532-air-bow-visual) · [Frame WebGL](../build/qa/r532-final/web-air-bow-verified/bow-air.png).
 
 | Lớp và vũ khí | Binding runtime | Khung và hiện trạng | Ảnh replay |
 | --- | --- | --- | --- |

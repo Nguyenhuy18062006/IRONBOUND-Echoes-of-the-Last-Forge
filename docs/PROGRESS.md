@@ -1,5 +1,13 @@
 # Tiến độ thực tế
 
+## R5.3.2 · M4, điểm nhả Bow trên không
+
+- **PASS bốn socket Bow** tại frame 18 của `air_attack`. Tọa độ lấy ở gờ đặt tên của cung trên frame đã nhả. Cả vật thể va chạm và hiệu ứng nhả dùng chung tọa độ theo pivot của frame đang vẽ. [Ảnh đo từ atlas](../build/qa/r532-final/sockets/air-bow-18.png).
+- **PASS Desktop 8/8.** `python -X utf8 tools/qa/run_r531.py capture r532-air-bow-<lớp> --hero <0..3> --weapon 1 --mode=--air-bow --trace-only` xác nhận mỗi lớp bắn khi đang lên hướng phải và đang rơi hướng trái. Cả tám phát từ frame 18 tại socket đã lật. [Clip và ảnh đại diện Gadgeteer](../build/qa/r531/r532-air-bow-visual).
+- **PASS build, hồi quy và WebGL.** `.\gradlew.bat --offline :core:r521Regression :lwjgl3:installDist :html:standalone` kiểm 20 socket Bow/Magic trên không, rồi `python -X utf8 tools/qa/run_web_smoke.py --air-bow --output build/qa/r532-final/web-air-bow-verified` lấy frame Smith nhả tên và VFX trên Chrome. [Build](../build/qa/r532-final/m4-air-bow-build.log) · [Frame WebGL](../build/qa/r532-final/web-air-bow-verified/bow-air.png).
+
+Phạm vi socket đợt này là phát Bow khi đang ở trên không. Còn điểm phát trên mặt đất, đòn tích lực và Native projectile trong danh sách chờ của M4. Hai phòng thử vẫn là phạm vi gameplay của checkpoint.
+
 ## R5.3.2 · M4, combo trên địch di động và nhật ký platformer
 
 - **PASS combo trúng 12/12 tổ hợp trên địch di động**, tính 10 ca trước và hai ca Native bổ sung. Smith và Gadgeteer nhảy qua `warden.pulse` rồi bấm/nhả ba lần trong cửa sổ phản công của Archive Warden 180 HP. Smith ghi ba lần giảm HP ở tick 87, 148 và 209. Gadgeteer ghép ID phát 1–3 với hit ở tick 136, 209 và 282. Hai ca cùng có `poses=7 committed=7 damage=7`. Lượt đánh trực diện trước đó vẫn là bằng chứng quái có thể ngắt chuỗi. [Smith](../build/qa/r531/r532-warden-recovery-0/input.log) · [Gadgeteer](../build/qa/r531/r532-warden-recovery-3/input.log).
