@@ -35,6 +35,7 @@ import gearsmith.game.ui.R5InventoryView;
 import gearsmith.game.ui.R5JournalView;
 import gearsmith.game.ui.R5ForgeView;
 import gearsmith.game.progression.ForgeService;
+import gearsmith.game.presentation.UiFonts;
 import gearsmith.game.ui.R5MenuArt;
 import java.util.ArrayList;
 import java.util.List;
@@ -68,6 +69,7 @@ public final class GearsmithGame extends ApplicationAdapter {
     private final Rectangle dialogButton = new Rectangle();
     private SpriteBatch batch;
     private BitmapFont font;
+    private UiFonts uiFonts;
     private Texture pixel;
     private R5Assets assets;
     private R5MenuArt menuArt;
@@ -143,12 +145,12 @@ public final class GearsmithGame extends ApplicationAdapter {
     @Override
     public void create() {
         batch = new SpriteBatch();
-        font = new BitmapFont(Gdx.files.internal("exploration/vietnamese.fnt"));
-        font.getRegion().getTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        uiFonts = new UiFonts();
+        font = uiFonts.body();
         settings = new GameSettings();
         controls = new PlatformerBindings();
         assets = new R5Assets();
-        menuArt = new R5MenuArt(assets, WIDTH, HEIGHT);
+        menuArt = new R5MenuArt(assets, uiFonts, WIDTH, HEIGHT);
         if (!platformerPreview) {
             audio = new R5Audio(assets.manifest().require("audio"), settings::gain);
             if (!developerMode) {
@@ -353,7 +355,7 @@ public final class GearsmithGame extends ApplicationAdapter {
     private void openPlatformerRoom(PlatformSceneData.Arrival arrival, boolean transferSession, PlatformSave restore) {
         if (restore != null || transferSession || platformerRoom == null || !platformerRoom.usesSpawn(arrival)) {
             PlatformerView previous = platformerRoom;
-            platformerRoom = new PlatformerView(font, pixel, platformerResources, arrival,
+            platformerRoom = new PlatformerView(uiFonts, pixel, platformerResources, arrival,
                 transferSession ? previous : null, restore, controls, developerMode, qaShortcuts);
             if (!transferSession) platformerRoom.applySettings(settings);
             if (previous != null) {
@@ -374,7 +376,7 @@ public final class GearsmithGame extends ApplicationAdapter {
         }
         if (screen == Screen.MENU && developerMode && listener != null && Gdx.input.isKeyJustPressed(Input.Keys.F2)) {
             if (developerRoom == null) {
-                developerRoom = new DeveloperRoom(listener);
+                developerRoom = new DeveloperRoom(listener, uiFonts.body());
                 developerRoom.create();
                 developerRoom.resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
             }
@@ -722,7 +724,7 @@ public final class GearsmithGame extends ApplicationAdapter {
 
     private void createExploration(JsonValue hero) {
         if (exploration != null) exploration.dispose();
-        exploration = new ExplorationView(pixel, assets, audio, hero);
+        exploration = new ExplorationView(pixel, assets, audio, hero, uiFonts);
         exploration.useControls(controls);
         exploration.useSettings(settings);
         exploration.resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
@@ -934,12 +936,13 @@ public final class GearsmithGame extends ApplicationAdapter {
         String title = quest == null ? ending.getString("labelVi") : quest.getString("titleVi");
         String caption = quest == null ? ending.getString("narrationVi")
             : assets.manifest().require("campaign").require("epilogues").require(ending.getString("id")).getString(quest.getString("heroId"));
-        font.getData().setScale(1.15f);
-        font.setColor(COPPER);
-        font.draw(batch, title, 172, 169, WIDTH - 344, Align.center, true);
-        font.getData().setScale(1);
-        font.setColor(IVORY);
-        font.draw(batch, caption, 172, 141, WIDTH - 344, Align.center, true);
+        BitmapFont storyFont = uiFonts.heading();
+        UiFonts.size(storyFont, 1.15f);
+        storyFont.setColor(COPPER);
+        storyFont.draw(batch, title, 172, 169, WIDTH - 344, Align.center, true);
+        UiFonts.size(storyFont, 1);
+        storyFont.setColor(IVORY);
+        storyFont.draw(batch, caption, 172, 141, WIDTH - 344, Align.center, true);
         menuArt.button(batch, font, next, "Tiếp tục", true, true, next.contains(pointer), false);
         menuArt.frame(batch);
         batch.end();
@@ -1031,7 +1034,7 @@ public final class GearsmithGame extends ApplicationAdapter {
         if (screen == Screen.MENU) {
             String[] labels = developerMode ? DEVELOPER_OPTIONS : R5_OPTIONS;
             for (int i = 0; i < labels.length; i++) {
-                menuArt.button(batch, font, i, labels[i], enabledOption(i), selection == i, hovered == i, pressed == i);
+                menuArt.button(batch, uiFonts.heading(), i, labels[i], enabledOption(i), selection == i, hovered == i, pressed == i);
             }
             if (!saveNotice.isEmpty()) text(saveNotice, 132, 134, 0.9f, IVORY);
         } else if (controls.open()) controls.draw(batch, font, pixel);
@@ -1081,7 +1084,7 @@ public final class GearsmithGame extends ApplicationAdapter {
     }
 
     private void text(String value, int x, int y, float scale, Color color) {
-        font.getData().setScale(scale);
+        UiFonts.size(font, scale);
         font.setColor(color);
         font.draw(batch, value, x, y);
     }
@@ -1095,7 +1098,7 @@ public final class GearsmithGame extends ApplicationAdapter {
         if (audio != null) audio.dispose();
         if (assets != null) assets.dispose();
         pixel.dispose();
-        font.dispose();
+        uiFonts.dispose();
         batch.dispose();
     }
 }

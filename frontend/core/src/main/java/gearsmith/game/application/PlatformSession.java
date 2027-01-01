@@ -212,7 +212,7 @@ public final class PlatformSession implements CampaignPanels.Journal {
 
     public int healthBeforeCombat() { return healthBefore; }
     public int healthAfterCombat() { return healthAfterCombat; }
-    public boolean enemyTookDamage(int index) { return encounter.rats()[index].hp < enemyHealthBefore[index]; }
+    public int enemyDamage(int index) { return Math.max(0, enemyHealthBefore[index] - encounter.rats()[index].hp); }
 
     private void awardEnemyXp(DungeonEncounter.Rat enemy) {
         LevelProgression.Level before = progression.current();

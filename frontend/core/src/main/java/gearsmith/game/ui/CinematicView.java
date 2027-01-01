@@ -5,6 +5,7 @@ import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import gearsmith.game.presentation.UiFonts;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
@@ -77,7 +78,7 @@ public final class CinematicView {
                 batch.setColor(Color.WHITE);
             }
         }
-        if (settings.subtitles()) drawCaption(batch, font);
+        if (settings.subtitles()) drawCaption(batch, menu.heading());
         if (sequence.getBoolean("skippable", false)) {
             menu.button(batch, font, skip, "Space: Bỏ qua", true, false, skip.contains(pointer), false);
         }
@@ -90,7 +91,7 @@ public final class CinematicView {
             batch.draw(pixel, 92, 65, width - 184, 55);
             batch.setColor(Color.WHITE);
             font.setColor(Color.WHITE);
-            font.getData().setScale(1.12f);
+            UiFonts.size(font, 1.12f);
             font.draw(batch, subtitle.getString("textVi"), 112, 99, width - 224, Align.center, true);
             return;
         }

@@ -8,6 +8,7 @@ import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.JsonValue;
 import gearsmith.game.assets.R5Assets;
+import gearsmith.game.presentation.UiFonts;
 
 public final class R5MenuArt {
     private static final Color IVORY = Color.valueOf("ffedca");
@@ -16,9 +17,11 @@ public final class R5MenuArt {
     private final Rectangle logoBox;
     private final Rectangle[] buttons;
     private final GlyphLayout text = new GlyphLayout();
+    private final UiFonts fonts;
     private final int width, height;
 
-    public R5MenuArt(R5Assets assets, int width, int height) {
+    public R5MenuArt(R5Assets assets, UiFonts fonts, int width, int height) {
+        this.fonts = fonts;
         this.width = width;
         this.height = height;
         JsonValue layout = assets.manifest().require("menu");
@@ -59,18 +62,18 @@ public final class R5MenuArt {
         border.fit(batch, 0, 0, width, height, false);
     }
 
+    BitmapFont heading() { return fonts.heading(); }
+
     public void dialog(SpriteBatch batch, BitmapFont font, String title, String notice) {
         panel.panel(batch, 542, 72, 352, 399, 55, 15);
-        font.getData().setScale(1.4f);
-        font.setColor(IVORY);
-        text.setText(font, title);
-        if (text.width > 312) {
-            font.getData().setScale(1.4f * 312 / text.width);
-            text.setText(font, title);
-        }
-        font.draw(batch, text, 718 - text.width / 2, 438);
+        BitmapFont titleFont = heading();
+        UiFonts.size(titleFont, 1.4f);
+        titleFont.setColor(IVORY);
+        UiFonts.fit(titleFont, text, title, 312);
+        titleFont.draw(batch, text, 718 - text.width / 2, 439);
         if (!notice.isEmpty()) {
-            font.getData().setScale(0.87f);
+            UiFonts.size(font, 0.87f);
+            font.setColor(IVORY);
             font.draw(batch, notice, 565, 146, 306, Align.center, true);
         }
     }
@@ -91,13 +94,9 @@ public final class R5MenuArt {
         else if (enabled && hovered && !focused) batch.setColor(1, 0.9f, 0.75f, 0.95f);
         skin.panel(batch, box.x, box.y, box.width, box.height, 49, 14);
         batch.setColor(Color.WHITE);
-        font.getData().setScale(1.12f);
+        UiFonts.size(font, 1.12f);
         font.setColor(enabled ? IVORY : DISABLED);
-        text.setText(font, label);
-        if (text.width > box.width - 22) {
-            font.getData().setScale(1.12f * (box.width - 22) / text.width);
-            text.setText(font, label);
-        }
+        UiFonts.fit(font, text, label, box.width - 22);
         font.draw(batch, text, box.x + (box.width - text.width) / 2,
             box.y + (box.height + text.height) / 2 - (pressed ? 1 : 0));
     }

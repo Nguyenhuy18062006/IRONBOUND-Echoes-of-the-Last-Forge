@@ -1,6 +1,7 @@
 {
   "trees": [
     "audio",
+    "fonts",
     "r5",
     "r521",
     "r522",
@@ -8,8 +9,6 @@
     "exploration/licenses"
   ],
   "files": [
-    "exploration/scenes.json",
-    "exploration/vietnamese.fnt",
-    "exploration/vietnamese.png"
+    "exploration/scenes.json"
   ]
 }

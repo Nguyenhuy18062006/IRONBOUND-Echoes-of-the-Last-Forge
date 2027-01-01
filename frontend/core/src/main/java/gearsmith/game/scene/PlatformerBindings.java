@@ -6,6 +6,7 @@ import com.badlogic.gdx.Preferences;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import gearsmith.game.presentation.UiFonts;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import gearsmith.game.platformer.AttackPress;
 
@@ -103,6 +104,7 @@ public final class PlatformerBindings {
         if (input == MOUSE + Input.Buttons.LEFT) return "Chuột trái";
         if (input == MOUSE + Input.Buttons.RIGHT) return "Chuột phải";
         if (input >= MOUSE) return "Chuột " + (1 + input - MOUSE);
+        if (input == Input.Keys.BACKSPACE) return "Backspace";
         return Input.Keys.toString(input);
     }
 
@@ -206,6 +208,7 @@ public final class PlatformerBindings {
     }
 
     public void draw(SpriteBatch batch, BitmapFont font, Texture pixel) {
+        UiFonts.size(font, 0.92f);
         batch.setColor(0.055f, 0.045f, 0.04f, 0.98f);
         batch.draw(pixel, 188, 61, 584, 418);
         batch.setColor(0.67f, 0.46f, 0.25f, 1);

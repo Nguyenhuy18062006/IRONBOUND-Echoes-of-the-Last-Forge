@@ -2,6 +2,7 @@ package gearsmith.game.ui;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import gearsmith.game.presentation.UiFonts;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Rectangle;
@@ -69,14 +70,15 @@ public final class R5ClassSelection {
 
     public void draw(SpriteBatch batch, BitmapFont font, Vector2 pointer) {
         background.fit(batch, 0, 0, width, height, false);
-        font.getData().setScale(1.7f);
-        font.setColor(GOLD);
-        font.draw(batch, "Chọn nhân vật", cards[0].x, height - 65);
+        BitmapFont heading = menu.heading();
+        UiFonts.size(heading, 1.7f);
+        heading.setColor(GOLD);
+        heading.draw(batch, "Chọn nhân vật", cards[0].x, height - 65);
         for (int i = 0; i < lineup.length; i++) {
             Rectangle card = cards[i];
             if (i == selection) focus.panel(batch, card.x + 2, card.y - 16, card.width - 4, 30, 49, 13);
             lineup[i].fit(batch, card.x + 2, card.y + 26, card.width - 4, card.height - 27, true);
-            font.getData().setScale(0.78f);
+            UiFonts.size(font, 0.78f);
             font.setColor(i == selection || card.contains(pointer) ? GOLD : TEXT);
             font.draw(batch, heroes.get(i).getString("name"), card.x, card.y + 3, card.width, Align.center, false);
         }
@@ -91,12 +93,12 @@ public final class R5ClassSelection {
         JsonValue hero = selected();
         JsonValue stats = hero.require("stats");
         float y = details.y + details.height - 21;
-        y = line(batch, font, hero.getString("name"), y, 1.2f, GOLD) - 3;
+        y = line(batch, menu.heading(), hero.getString("name"), y, 1.2f, GOLD) - 3;
         y = line(batch, font, hero.getString("roleVi"), y, 0.88f, TEXT) - 10;
         y = line(batch, font, "HP " + stats.getInt("maxHp") + "   Thể lực " + stats.getInt("maxStamina")
             + "   Ember " + stats.getInt("maxEmber"), y, 0.85f, TEXT) - 5;
         y = line(batch, font, "Tấn công " + stats.getInt("attack") + "   Phòng thủ " + stats.getInt("defense"), y, 0.85f, TEXT) - 8;
-        y = line(batch, font, hero.require("weapon").getString("nameVi"), y, 0.99f, GOLD) - 9;
+        y = line(batch, menu.heading(), hero.require("weapon").getString("nameVi"), y, 0.99f, GOLD) - 9;
         y = line(batch, font, hero.getString("strength"), y, 0.86f, TEXT) - 7;
         y = line(batch, font, hero.getString("weakness"), y, 0.86f, TEXT) - 14;
         for (JsonValue skill : hero.require("abilities")) {
@@ -106,7 +108,7 @@ public final class R5ClassSelection {
     }
 
     private float line(SpriteBatch batch, BitmapFont font, String value, float y, float scale, Color color) {
-        font.getData().setScale(scale);
+        UiFonts.size(font, scale);
         text.setText(font, value, color, details.width - 28, Align.left, true);
         font.draw(batch, text, details.x + 14, y);
         return y - text.height;

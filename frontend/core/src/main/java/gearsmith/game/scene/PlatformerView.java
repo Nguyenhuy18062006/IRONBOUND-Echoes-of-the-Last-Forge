@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.utils.Disposable;
@@ -30,11 +31,13 @@ import gearsmith.game.platformer.PlatformWorld;
 import gearsmith.game.progression.LevelProgression;
 import gearsmith.game.save.PlatformSave;
 import gearsmith.game.presentation.CombatEffects;
+import gearsmith.game.presentation.DamageNumbers;
 import gearsmith.game.presentation.DashEffects;
 import gearsmith.game.presentation.ForgeLighting;
 import gearsmith.game.presentation.IdleBreathing;
 import gearsmith.game.ui.GameSettings;
 import gearsmith.game.presentation.SurfaceEffects;
+import gearsmith.game.presentation.UiFonts;
 import gearsmith.game.scene.PlatformerBindings.Action;
 
 /** Cảnh kiểm tra riêng trước khi chuyển sơ đồ của chiến dịch. */
@@ -59,6 +62,7 @@ public final class PlatformerView implements Disposable {
     private static final Color HUD_WARM = Color.valueOf("dca165");
     private final R521Assets art;
     private final CombatEffects effects;
+    private final DamageNumbers damageNumbers = new DamageNumbers();
     private final DashEffects dashEffects = new DashEffects();
     private final IdleBreathing idleBreathing = new IdleBreathing();
     private boolean warnedIdleBinding;
@@ -82,7 +86,8 @@ public final class PlatformerView implements Disposable {
     private final PlatformWorld.Ladder[] ladders;
     private final Texture background;
     private final JsonValue backgroundLight;
-    private final BitmapFont font;
+    private final BitmapFont font, heading;
+    private final GlyphLayout hudText = new GlyphLayout();
     private final Texture pixel;
     private final boolean developer, qaShortcuts;
     private final boolean camp;
@@ -121,11 +126,12 @@ public final class PlatformerView implements Disposable {
     private final float[] debugPoint = new float[2];
     private static final String[] DEBUG_SOCKETS = {"grip", "release", "muzzle", "trailStart", "trailEnd", "ground"};
 
-    public PlatformerView(BitmapFont font, Texture pixel, Resources resources, PlatformSceneData.Arrival arrival,
+    public PlatformerView(UiFonts fonts, Texture pixel, Resources resources, PlatformSceneData.Arrival arrival,
                           PlatformerView previous, PlatformSave save, PlatformerBindings controls,
                           boolean developer, boolean qaShortcuts) {
         this.controls = controls;
-        this.font = font;
+        font = fonts.body();
+        heading = fonts.heading();
         this.pixel = pixel;
         this.developer = developer;
         this.qaShortcuts = qaShortcuts;
@@ -341,6 +347,7 @@ public final class PlatformerView implements Disposable {
         hitstopTicks = 0;
         shakeTime = 1;
         effects.clear();
+        damageNumbers.clear();
         dashEffects.clear();
         idleBreathing.restart();
         surfaceEffects.clear();
@@ -569,7 +576,7 @@ public final class PlatformerView implements Disposable {
 
     private void drawDeveloper(SpriteBatch batch) {
         hudPanel.panel(batch, 260, 77, 440, 389, 55, 11);
-        font.getData().setScale(1);
+        UiFonts.size(font, 1);
         font.setColor(HUD_GOLD);
         font.draw(batch, "Developer Mode", 285, 439);
         String[] items = {"Lớp · " + NAMES[hero], "Vũ khí · " + WEAPONS[family], "Cảnh · " + scene,
@@ -577,14 +584,14 @@ public final class PlatformerView implements Disposable {
             "Nạp HP, thể lực, Ember và đạn", "Đặt lại phòng", "Va chạm, pivot và socket · " + showCollision,
             "FPS và khung animation · " + telemetry, "Shader · " + lighting.mode(), "VFX · " + showEffects,
             "Dash · " + (motion.dashProfile() == PlatformMotion.DashProfile.FRONT_LOADED ? "B" : "A")};
-        font.getData().setScale(0.79f);
+        UiFonts.size(font, 0.79f);
         for (int i = 0; i < items.length; i++) {
             font.setColor(i == developerSelection ? HUD_GOLD : Color.WHITE);
             font.draw(batch, (i == developerSelection ? "> " : "  ") + items[i], 287, 407 - i * 24);
         }
         font.setColor(Color.WHITE);
         font.draw(batch, "↑/↓ Chọn · Enter Thực hiện · F8 Đóng", 285, 107);
-        font.getData().setScale(1);
+        UiFonts.size(font, 1);
     }
 
     private void advance(float dt) {
@@ -656,6 +663,7 @@ public final class PlatformerView implements Disposable {
         camera.step(world, motion.x(), motion.y(), motion.velocityX());
         if (encounter.health() == 0) defeatTime += STEP;
         effects.advance(STEP);
+        damageNumbers.advance(STEP);
         dashEffects.advance(STEP);
         surfaceEffects.advance(STEP);
         boolean dashStarted = motion.dodgeResult() == DodgeAction.Result.STARTED && encounter.health() > 0;
@@ -742,6 +750,8 @@ public final class PlatformerView implements Disposable {
         primaryPending = secondaryPending = reloadPending = false;
         int before = session.healthBeforeCombat(), after = session.healthAfterCombat();
         if (before == 0) return;
+        if (showEffects) damageNumbers.emit(before - after, motion.x(),
+            world.height - motion.y() + HERO_HEIGHT + 6, true);
         if (!wasSwinging && encounter.swinging()) emitHeroEffect("AttackStarted", weaponSchool);
         if (encounter.attackCommitted()) emitHeroEffect("AttackActive", weaponSchool);
         if (encounter.enemyWarning() != null) {
@@ -782,8 +792,10 @@ public final class PlatformerView implements Disposable {
             DungeonEncounter.Rat rat = rats[i];
             enemyMotionTime[i] = rat.x == enemyX[i] ? 0 : enemyMotionTime[i] + STEP;
             enemyX[i] = rat.x;
-            if (session.enemyTookDamage(i)) {
+            int damage = session.enemyDamage(i);
+            if (damage > 0) {
                 hitTime[i] = 0;
+                if (showEffects) damageNumbers.emit(damage, rat.x, world.height - rat.y + rat.bodyHeight() + 8, false);
                 DungeonEncounter.Projectile impact = encounter.socketImpact(rat);
                 if (impact != null) {
                     effects.emitAt("HitConfirmed", weaponSchool, impact.x, world.height - impact.y, impact.dx < 0 ? -1 : 1);
@@ -866,6 +878,7 @@ public final class PlatformerView implements Disposable {
         }
         if (!showEffects) return;
         effects.draw(batch, true, reduceFlash);
+        damageNumbers.draw(batch, font, 0.86f);
         ClassActions skills = combatInputs.skills();
         ClassSkill casting = skills.casting();
         if (casting != null && (casting.action == ClassSkill.Action.AREA || casting.action == ClassSkill.Action.GUARD
@@ -1196,10 +1209,11 @@ public final class PlatformerView implements Disposable {
         batch.setColor(Color.WHITE);
         portraitFrame.fit(batch, 12, 465, 67, 62, true);
         baseArt.cell("ui.hero_portraits", HEROES[hero] + "_portrait").fit(batch, 23, 474, 44, 44, true);
-        font.getData().setScale(0.79f);
+        UiFonts.hudSize(font, 0.79f);
         font.setColor(HUD_GOLD);
-        font.draw(batch, NAMES[hero] + " / " + WEAPONS[family], 76, 522);
-        font.getData().setScale(0.72f);
+        UiFonts.fit(font, hudText, NAMES[hero] + " / " + WEAPONS[family], 169);
+        font.draw(batch, hudText, 76, 522);
+        UiFonts.hudSize(font, 0.72f);
         drawMeter(batch, 76, 495, 169, HUD_HEALTH, encounter.health() / (float) encounter.maxHealth(),
             "HP " + encounter.health() + "/" + encounter.maxHealth());
         drawMeter(batch, 76, 480, 169, HUD_STAMINA, dodge.staminaFraction(), "Thể lực " + Math.round(dodge.stamina()));
@@ -1213,14 +1227,15 @@ public final class PlatformerView implements Disposable {
             font.draw(batch, "Đạn " + encounter.ammunition() + "/" + encounter.magazineCapacity(), 78, 460);
         }
         drawBossHud(batch);
-        font.getData().setScale(0.86f);
         hudPanel.panel(batch, 789, 501, 159, 27, 55, 8);
-        font.setColor(HUD_GOLD);
-        font.draw(batch, camp ? "Trại Tro Tàn" : "Lối vào Hầm", 789, 520, 159, com.badlogic.gdx.utils.Align.center, false);
+        UiFonts.hudSize(heading, 0.86f);
+        heading.setColor(HUD_GOLD);
+        heading.draw(batch, camp ? "Trại Tro Tàn" : "Lối vào Hầm", 789, 521, 159, com.badlogic.gdx.utils.Align.center, false);
         if (controlHints) {
-            font.getData().setScale(0.70f);
+            UiFonts.hudSize(font, 0.70f);
             font.setColor(Color.WHITE);
-            font.draw(batch, controlHint(), 23, 27);
+            UiFonts.fit(font, hudText, controlHint(), camp ? 690 : 384);
+            font.draw(batch, hudText, 23, 27);
         }
         if (showHelp) {
             hudPanel.panel(batch, 12, 33, 690, 83, 55, 8);
@@ -1255,10 +1270,10 @@ public final class PlatformerView implements Disposable {
         for (DungeonEncounter.Rat rat : encounter.rats()) {
             if (rat.hp <= 0 || !rat.boss() || Math.abs(rat.x - motion.x()) > WIDTH * 0.5f) continue;
             int index = java.util.Arrays.asList(ENEMIES).indexOf(rat.assetId.substring("enemy.".length())) - 5;
-            font.getData().setScale(0.91f);
-            font.setColor(HUD_GOLD);
-            font.draw(batch, BOSS_NAMES[index], 271, 529, 418, com.badlogic.gdx.utils.Align.center, false);
-            font.getData().setScale(0.68f);
+            UiFonts.hudSize(heading, 0.91f);
+            heading.setColor(HUD_GOLD);
+            heading.draw(batch, BOSS_NAMES[index], 271, 533, 418, com.badlogic.gdx.utils.Align.center, false);
+            UiFonts.hudSize(font, 0.68f);
             drawMeter(batch, 271, 498, 418, HUD_HEALTH, rat.hp / (float) rat.maxHealth, rat.hp + " / " + rat.maxHealth);
             break;
         }
@@ -1273,7 +1288,6 @@ public final class PlatformerView implements Disposable {
         batch.draw(pixel, 414, y + 17, 21, 1);
         batch.draw(pixel, 525, y + 17, 21, 1);
         batch.setColor(Color.WHITE);
-        font.getData().setScale(0.62f);
         for (int i = 0; i < definitions.length; i++) {
             ClassSkill skill = definitions[i];
             float x = 437 + i * 44;
@@ -1286,7 +1300,9 @@ public final class PlatformerView implements Disposable {
             font.setColor(HUD_GOLD);
             String label = !weaponAllowed ? "Vũ khí" : !usable ? "Cấp " + skill.unlockLevel : state.cooldown(i) > 0
                 ? (int) Math.ceil(state.cooldown(i)) + "s" : controls.label(i == 0 ? Action.SKILL_ONE : Action.SKILL_TWO);
-            font.draw(batch, label, x, y + 11, 42, com.badlogic.gdx.utils.Align.center, false);
+            UiFonts.hudSize(font, 0.62f);
+            UiFonts.fit(font, hudText, label, 42);
+            font.draw(batch, hudText, x + (42 - hudText.width) / 2, y + 11);
         }
         font.setColor(Color.WHITE);
     }
@@ -1304,7 +1320,7 @@ public final class PlatformerView implements Disposable {
     }
 
     private void drawHelp(SpriteBatch batch) {
-        font.getData().setScale(0.76f);
+        UiFonts.hudSize(font, 0.76f);
         font.draw(batch, "F5 Đổi lớp   F6 Vũ khí   F7 Đặt lại   F4 Va chạm", 23, 76);
         font.draw(batch, controls.label(Action.UP) + "/" + controls.label(Action.DOWN) + " Leo thang   "
             + controls.label(Action.DOWN) + "+" + controls.label(Action.JUMP) + " Rơi   Tab Đổi phím   "

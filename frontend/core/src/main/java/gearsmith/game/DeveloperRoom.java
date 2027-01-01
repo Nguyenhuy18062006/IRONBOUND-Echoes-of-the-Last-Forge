@@ -8,6 +8,7 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import gearsmith.game.presentation.UiFonts;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Vector2;
@@ -40,14 +41,14 @@ final class DeveloperRoom extends ApplicationAdapter {
     private float cameraX, cameraY, elapsed, clock, accumulator, previousX, previousY, actorX, actorY;
     private boolean pendingDodge;
 
-    DeveloperRoom(GearsmithGame.RunListener listener) {
+    DeveloperRoom(GearsmithGame.RunListener listener, BitmapFont font) {
         this.listener = listener;
+        this.font = font;
     }
 
     @Override
     public void create() {
         batch = new SpriteBatch();
-        font = new BitmapFont();
         font.getRegion().getTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         backdrop = load("maps/forge-floor.png");
         smith = load("characters/smith-motion.png");
@@ -311,7 +312,7 @@ final class DeveloperRoom extends ApplicationAdapter {
     }
 
     private void label(String value, float x, float y, float size, Color color, boolean centered) {
-        font.getData().setScale(size);
+        UiFonts.size(font, size);
         font.setColor(color);
         layout.setText(font, value);
         font.draw(batch, layout, centered ? x - layout.width / 2 : x, y);
@@ -330,7 +331,6 @@ final class DeveloperRoom extends ApplicationAdapter {
     @Override
     public void dispose() {
         batch.dispose();
-        font.dispose();
         for (Texture texture : new Texture[] {backdrop, smith, light, beetle, gold, potion, props, pixel}) {
             texture.dispose();
         }

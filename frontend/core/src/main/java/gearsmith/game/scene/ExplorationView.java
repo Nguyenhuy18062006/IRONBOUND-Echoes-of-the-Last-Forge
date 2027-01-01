@@ -27,6 +27,8 @@ import gearsmith.game.progression.ForgeService;
 import gearsmith.game.progression.GearLedger;
 import gearsmith.game.save.CampaignSave;
 import gearsmith.game.presentation.hud.R5Hud;
+import gearsmith.game.presentation.UiFonts;
+import gearsmith.game.presentation.DamageNumbers;
 import gearsmith.game.platformer.AttackPress;
 import gearsmith.game.scene.PlatformerBindings.Action;
 import gearsmith.game.ui.GameSettings;
@@ -51,7 +53,10 @@ public final class ExplorationView implements CampaignPanels.Inventory, Campaign
     private final Map<String, Integer> items = new HashMap<>();
     private final Exploration exploration;
     private final FitViewport viewport;
-    private final BitmapFont font;
+    private final BitmapFont font, heading;
+    private final DamageNumbers damageNumbers = new DamageNumbers();
+    private Exploration.Room damageRoom;
+    private int[] enemyHealthBefore = new int[0];
     private final Music music, ambience;
     private final Texture pixel;
     private final int width, height;
@@ -94,9 +99,11 @@ public final class ExplorationView implements CampaignPanels.Inventory, Campaign
     private int healUses;
     private GearLedger gear;
 
-    public ExplorationView(Texture pixel, R5Assets assets, R5Audio sceneAudio, JsonValue hero) {
+    public ExplorationView(Texture pixel, R5Assets assets, R5Audio sceneAudio, JsonValue hero, UiFonts fonts) {
         this.pixel = pixel;
         this.sceneAudio = sceneAudio;
+        font = fonts.body();
+        heading = fonts.heading();
         activeHero = hero;
         JsonValue data = new JsonReader().parse(Gdx.files.internal("exploration/scenes.json"));
         JsonValue render = data.get("render");
@@ -191,7 +198,6 @@ public final class ExplorationView implements CampaignPanels.Inventory, Campaign
             R5GameplayData.readProgression(progress.get("levels")), enemyXp, objectiveXp, interactionFlags,
             1 + stats.getFloat("moveSpeedPct", 0) / 100);
         visibleRats = new DungeonEncounter.Rat[Math.max(maxVisible, 6)];
-        font = new BitmapFont(Gdx.files.internal("exploration/vietnamese.fnt"));
         if (sceneAudio != null) {
             music = ambience = null;
             return;
@@ -974,6 +980,17 @@ public final class ExplorationView implements CampaignPanels.Inventory, Campaign
             if (tutorial != null) tutorial.prepare(exploration);
             DungeonEncounter encounter = exploration.combat;
             int health = encounter.health();
+            boolean showDamage = settings == null || settings.effects();
+            if (damageRoom != exploration.room) {
+                damageRoom = exploration.room;
+                damageNumbers.clear();
+            }
+            damageNumbers.advance(STEP);
+            DungeonEncounter.Rat[] damageTargets = encounter.rats();
+            if (showDamage) {
+                if (enemyHealthBefore.length < damageTargets.length) enemyHealthBefore = new int[damageTargets.length];
+                for (int i = 0; i < damageTargets.length; i++) enemyHealthBefore[i] = damageTargets[i].hp;
+            }
             int xp = exploration.progression.experience();
             int defeated = encounter.defeatedCount();
             int lesson = tutorial == null ? -1 : tutorial.stage();
@@ -1022,6 +1039,14 @@ public final class ExplorationView implements CampaignPanels.Inventory, Campaign
                     saveDirty = true;
                 }
                 if (worn) applyEquipment();
+            }
+            if (showDamage) {
+                damageNumbers.emit(health - encounter.health(), exploration.x, height - exploration.y + 64, true);
+                for (int i = 0; i < damageTargets.length; i++) {
+                    DungeonEncounter.Rat enemy = damageTargets[i];
+                    damageNumbers.emit(enemyHealthBefore[i] - enemy.hp, enemy.x,
+                        height - enemy.y + (boss(enemy.assetId) ? 80 : 34), false);
+                }
             }
             pendingRune = false;
             if ((exploration.inDungeon() || encounter.practicing()) && health > 0) {
@@ -1142,6 +1167,7 @@ public final class ExplorationView implements CampaignPanels.Inventory, Campaign
             }
         }
         if (sceneArt != null) sceneArt.foreground(batch, exploration.room.id);
+        if (settings == null || settings.effects()) damageNumbers.draw(batch, font, 0.68f);
         drawHud(batch);
         batch.end();
     }
@@ -1361,7 +1387,7 @@ public final class ExplorationView implements CampaignPanels.Inventory, Campaign
                     .translate(-width * 0.5f, -height * 0.5f, 0);
                 batch.setTransformMatrix(hudTransform);
             }
-            hud.draw(batch, font, width, height, encounter.health(), encounter.maxHealth(), exploration.dodge.stamina(),
+            hud.draw(batch, font, heading, width, height, encounter.health(), encounter.maxHealth(), exploration.dodge.stamina(),
                 exploration.dodge.maxStamina(), exploration.progression, title, objective, hint,
                 encounter.ammunition(), encounter.magazineCapacity(), controls.label(Action.RELOAD));
             hud.skills(batch, font, width, height, exploration.classActions(), exploration.progression.current().number,
@@ -1369,15 +1395,18 @@ public final class ExplorationView implements CampaignPanels.Inventory, Campaign
             hud.quickItems(batch, font, width, ownedCount("health_potion"), ownedCount("energy_potion"), controls);
             for (DungeonEncounter.Rat enemy : encounter.rats()) {
                 if (boss(enemy.assetId) && enemy.hp > 0) {
-                    hud.boss(batch, font, width, height, title, enemy.hp, enemy.maxHealth);
+                    hud.boss(batch, heading, width, height, title, enemy.hp, enemy.maxHealth);
                 }
             }
             if (scale != 1) batch.setTransformMatrix(normalTransform);
             return;
         }
         panel(batch, 10, height - 63, width - 20, 53);
+        UiFonts.hudSize(heading, 0.92f);
+        heading.setColor(COPPER);
+        heading.draw(batch, exploration.room.name, 20, height - 17);
+        UiFonts.hudSize(font, 0.83f);
         font.setColor(COPPER);
-        font.draw(batch, exploration.room.name, 20, height - 17);
         LevelProgression progress = exploration.progression;
         String experience = "Lv " + progress.current().number + "  EXP " + progress.experience();
         if (!progress.atCap()) experience += "/" + progress.nextThreshold();
@@ -1472,7 +1501,6 @@ public final class ExplorationView implements CampaignPanels.Inventory, Campaign
     }
 
     public void dispose() {
-        font.dispose();
         if (warnings != null) warnings.dispose();
         if (sceneArt != null) sceneArt.dispose();
         for (Art sprite : art.values()) if (sprite.texture != null) sprite.texture.dispose();

@@ -2,6 +2,7 @@ package gearsmith.game.ui;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import gearsmith.game.presentation.UiFonts;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
@@ -100,7 +101,7 @@ public final class R5ForgeView {
         backdrop.fit(batch, 0, 0, 960, 540, false);
         menu.panel(batch, 34, 74, 452, 410);
         menu.panel(batch, 502, 45, 427, 439);
-        text(batch, font, "Lò rèn", 54, 475, 1.35f, GOLD);
+        text(batch, menu.heading(), "Lò rèn", 54, 479, 1.35f, GOLD);
         menu.button(batch, font, tab, "Tab: " + TABS[mode], true, false, overTab(pointer), false);
         int start = index / PAGE * PAGE;
         for (int i = 0; i < Math.min(PAGE, offers.size() - start); i++) {
@@ -121,14 +122,14 @@ public final class R5ForgeView {
         JsonValue icon = icons.require(offer.output.name);
         slot.fit(batch, 524, 386, 70, 67, true);
         assets.cell(icon.getString("assetId"), icon.getString("cell")).fit(batch, 536, 398, 46, 43, true);
-        text(batch, font, offer.output.getString("nameVi"), 610, 438, 1.21f, GOLD);
+        text(batch, menu.heading(), offer.output.getString("nameVi"), 610, 438, 1.21f, GOLD);
         if (offer.predecessor != null && state.items().containsKey(offer.predecessor)) {
             JsonValue previous = catalog.require(offer.predecessor);
             GearLedger.Item gear = state.condition(previous);
             text(batch, font, "Độ bền " + gear.durability + "/" + GearLedger.maxDurability(previous)
                 + " · Hạng +" + gear.rank + " · Ấn " + gear.ward, 610, 408, 0.9f, TEXT);
         }
-        text(batch, font, "Nguyên liệu", 526, 367, 1.13f, GOLD);
+        text(batch, menu.heading(), "Nguyên liệu", 526, 367, 1.13f, GOLD);
         float y = 342;
         for (Map.Entry<String, Integer> ingredient : offer.costs.entrySet()) {
             JsonValue entry = catalog.require(ingredient.getKey());
@@ -140,7 +141,7 @@ public final class R5ForgeView {
         text(batch, font, "Chi phí " + offer.coin + " xu", 535, y - 2, 0.93f, TEXT);
         text(batch, font, "Thành công " + percent(offer.success) + " · Hỏng " + percent(10_000 - offer.success - offer.destruction)
             + " · Phá hủy " + percent(offer.destruction), 526, 201, 0.88f, offer.destruction > 0 ? RISK : GOLD);
-        font.getData().setScale(0.87f);
+        UiFonts.size(font, 0.87f);
         font.setColor(confirming ? RISK : TEXT);
         String explanation = confirming ? (offer.destruction > 0 ? "Xác nhận rèn và chấp nhận rủi ro mất trang bị." : "Xác nhận dùng nguyên liệu và xu.")
             : offer.error == null ? "" : offer.error;
@@ -155,7 +156,7 @@ public final class R5ForgeView {
     }
 
     private static void text(SpriteBatch batch, BitmapFont font, String value, float x, float y, float scale, Color color) {
-        font.getData().setScale(scale);
+        UiFonts.size(font, scale);
         font.setColor(color);
         font.draw(batch, value, x, y);
     }

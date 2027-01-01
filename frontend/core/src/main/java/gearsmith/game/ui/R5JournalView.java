@@ -3,6 +3,7 @@ package gearsmith.game.ui;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import gearsmith.game.presentation.UiFonts;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Rectangle;
@@ -91,7 +92,7 @@ public final class R5JournalView {
         art.panel(batch, 33, 32, map ? 720 : 550, 438);
         art.panel(batch, map ? 761 : 595, 32, map ? 166 : 332, 438);
         if (map) {
-            for (int i = 0; i < CHAPTERS.length; i++) label(batch, font, CHAPTERS[i], 52, 432 - 59 * i, 96, COPPER, 0.98f);
+            for (int i = 0; i < CHAPTERS.length; i++) label(batch, art.heading(), CHAPTERS[i], 52, 432 - 59 * i, 96, COPPER, 0.98f);
             drawPaths(batch, scene);
         }
         for (int i = 0; i < missions.size(); i++) {
@@ -152,7 +153,7 @@ public final class R5JournalView {
             Texture picture = assets.picture("backgrounds", background);
             batch.draw(picture, 775, 379, 138, 78);
         }
-        float y = label(batch, font, scene.visited(id) ? mission.getString("titleVi") : "Chưa khám phá",
+        float y = label(batch, art.heading(), scene.visited(id) ? mission.getString("titleVi") : "Chưa khám phá",
             775, 355, 138, COPPER, 1.16f);
         if ("optional".equals(mission.getString("kind"))) y = label(batch, font, "Nhánh phụ", 775, y, 138, MUTED, 0.95f);
         JsonValue gate = campaign.require("gates").get(id);
@@ -173,11 +174,11 @@ public final class R5JournalView {
             label(batch, font, "Khám phá khu vực để mở mục nhật ký.", 616, 440, 288, MUTED, 1f);
             return;
         }
-        float y = label(batch, font, mission.getString("titleVi"), 616, 440, 288, COPPER, 1.3f) - 10;
+        float y = label(batch, art.heading(), mission.getString("titleVi"), 616, 440, 288, COPPER, 1.3f) - 10;
         for (String section : new String[] {"requiredObjectives", "optionalObjectives"}) {
             JsonValue goals = mission.require(section);
             if (goals.size == 0) continue;
-            y = label(batch, font, "requiredObjectives".equals(section) ? "Mục tiêu" : "Mục tiêu tùy chọn", 616, y, 288, COPPER, 1f);
+            y = label(batch, art.heading(), "requiredObjectives".equals(section) ? "Mục tiêu" : "Mục tiêu tùy chọn", 616, y, 288, COPPER, 1f);
             for (JsonValue goal : goals) {
                 boolean done = scene.objectiveComplete(mission, goal);
                 y = label(batch, font, (done ? "Xong - " : "•  ") + goal.getString("labelVi"), 616, y, 288, done ? COMPLETE : PAPER, 0.93f);
@@ -188,7 +189,7 @@ public final class R5JournalView {
     }
 
     private float label(SpriteBatch batch, BitmapFont font, String text, float x, float y, float width, Color color, float scale) {
-        font.getData().setScale(scale);
+        UiFonts.size(font, scale);
         font.setColor(color);
         layout.setText(font, text, color, width, Align.left, true);
         font.draw(batch, layout, x, y);

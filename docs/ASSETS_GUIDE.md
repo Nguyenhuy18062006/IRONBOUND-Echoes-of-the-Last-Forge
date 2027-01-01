@@ -1,5 +1,11 @@
 # Hướng dẫn tài nguyên
 
+## Font giao diện
+
+Runtime nạp một atlas Noto Sans và một atlas Cormorant Garamond từ `frontend/assets/fonts`. Cả hai có glyph tiếng Việt dựng sẵn và giấy phép OFL trong cùng thư mục. Tệp TTF nguồn chỉ dùng cho bước sinh atlas. [Noto Sans](https://github.com/google/fonts/tree/main/ofl/notosans) · [Cormorant Garamond](https://github.com/google/fonts/tree/main/ofl/cormorantgaramond).
+
+Tạo lại atlas bằng `python -X utf8 tools/stage_ui_fonts.py <NotoSans-variable.ttf> <CormorantGaramond-variable.ttf>` với Pillow và fontTools. Chuẩn runtime là BMFont ở mật độ 2×. `UiFonts` quản lý hai texture và giải phóng chúng khi đóng game.
+
 ## Nhập gói bàn giao
 
 1. Ghi vị trí, kích thước và SHA-256 của ZIP. Kiểm tra danh sách checksum nếu gói có kèm. Để bản giải nén thử trong `build/handoff/`.

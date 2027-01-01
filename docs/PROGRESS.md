@@ -1,5 +1,14 @@
 # Tiến độ thực tế
 
+## R5.3.2 · Typography, HUD và replay hai phòng
+
+- **PASS font tiếng Việt.** Hai atlas mật độ 2× dùng chung qua `UiFonts`. Cormorant Garamond dùng cho tiêu đề, tên boss, tên địa danh và thoại. Noto Sans dùng cho chỉ số, điều khiển và số sát thương. Kích thước chữ HUD tăng mặc định 20%. Nhãn dài tự vừa khung. Số sát thương lấy từ HP thực mất và đi theo công tắc VFX. [Nguồn và lệnh tạo font](ASSETS_GUIDE.md#font-giao-diện).
+- **PASS Desktop** ở 960×540, 1280×720 và 1920×1080. `R5UiSmoke <width> <output> 0 --campaign` lưu ảnh menu, Settings, tutorial, Inventory, Forge, Journal và cutscene. Lượt chiến dịch này là smoke test có fixture HP/XP. [Ảnh và log](../build/qa/r532-final/typography).
+- **PASS bốn lớp Native ở chỉ số khởi đầu.** [ReviewOpeningPlay](../tools/qa/ReviewOpeningPlay.java) dùng input Desktop để gặp thợ trưởng, đi qua cổng thật, nhặt nhật ký, leo hai thang, hạ ba chuột ở HP gốc rồi về Trại. Mỗi lớp được 54 XP từ ba ID thưởng. Rogue nạp đạn giữa các trận để tránh bị ngắt lúc đang chịu đòn. [Log và ảnh](../build/qa/r532-final/typography).
+- **PASS build, payload và chạy thực tế.** `.\gradlew.bat --offline :core:r521Regression :lwjgl3:installDist :lwjgl3:playerJar :lwjgl3:previewJar :html:standalone`. Verifier khớp 323 tệp runtime trong hai JAR và Web. [WebGL và Continue](../build/qa/r532-final/typography/web/result.log) · [EXE thử nghiệm](../build/qa/r532-final/typography/windows/IRONBOUND-R53/IRONBOUND-R53.exe) · [Log EXE](../build/qa/r532-final/typography/windows-smoke/exe-smoke.log).
+
+M4 còn mở cho RPG, tutorial đầy đủ và rà socket/animation/VFX còn thiếu. Trại và Hầm là hai cảnh platformer đã chạy. M5–M7, 17 cảnh còn lại và bản phát hành chính thức vẫn đang chờ.
+
 ## R5.3.2 · M4, điểm nhả Bow trên không
 
 - **PASS bốn socket Bow** tại frame 18 của `air_attack`. Tọa độ lấy ở gờ đặt tên của cung trên frame đã nhả. Cả vật thể va chạm và hiệu ứng nhả dùng chung tọa độ theo pivot của frame đang vẽ. [Ảnh đo từ atlas](../build/qa/r532-final/sockets/air-bow-18.png).

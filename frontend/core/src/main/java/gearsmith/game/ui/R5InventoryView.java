@@ -2,6 +2,7 @@ package gearsmith.game.ui;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import gearsmith.game.presentation.UiFonts;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
@@ -129,7 +130,7 @@ public final class R5InventoryView {
         menu.panel(batch, 234, 83, 373, 390);
         menu.panel(batch, 618, 45, 310, 428);
         String title = mode == Mode.STORAGE ? "Kho của Trại" : mode == Mode.SHOP ? "Thương nhân" : "Túi đồ";
-        title(batch, font, title, 245, 459);
+        title(batch, menu.heading(), title, 245, 459);
         String tabLabel = mode == Mode.STORAGE ? (alternate ? "Tab · Trong kho" : "Tab · Trong túi")
             : mode == Mode.SHOP ? (alternate ? "Tab · Bán" : "Tab · Mua") : "Tab · " + GROUP_LABELS[group];
         menu.button(batch, font, tab, tabLabel, true, false, overTab(pointer), false);
@@ -160,7 +161,7 @@ public final class R5InventoryView {
     }
 
     private void drawLoadout(SpriteBatch batch, BitmapFont font, CampaignPanels.Inventory state) {
-        title(batch, font, "Trang bị", 49, 452);
+        title(batch, menu.heading(), "Trang bị", 49, 452);
         assets.frame(assets.action(state.heroId() + "/native", "idle"), 0).fit(batch, 62, 202, 130, 213, true);
         int index = 0;
         for (String slotId : new String[] {"weapon", "head", "body", "hands", "feet", "offhand", "accessory", "tool"}) {
@@ -176,11 +177,12 @@ public final class R5InventoryView {
     private void details(SpriteBatch batch, BitmapFont font, CampaignPanels.Inventory state, JsonValue item, Vector2 pointer) {
         JsonValue tier = rarity.require(item.getString("rarity"));
         icon(item.name).fit(batch, 643, 379, 71, 68, true);
-        font.getData().setScale(1.06f);
-        font.setColor(GOLD);
-        font.draw(batch, item.getString("nameVi"), 723, 432, 176, Align.left, true);
+        BitmapFont heading = menu.heading();
+        UiFonts.size(heading, 1.06f);
+        heading.setColor(GOLD);
+        heading.draw(batch, item.getString("nameVi"), 723, 432, 176, Align.left, true);
         label(batch, font, tier.getString("nameVi"), 723, 389, Color.valueOf(tier.getString("color").substring(1)), 0.90f);
-        font.getData().setScale(0.93f);
+        UiFonts.size(font, 0.93f);
         font.setColor(TEXT);
         font.draw(batch, item.getString("descriptionVi", ""), 645, 357, 260, Align.left, true);
         float line = 273;
@@ -192,7 +194,7 @@ public final class R5InventoryView {
         if (hidden != null) for (JsonValue effect : hidden) {
             String description = state.emberEffectDescription(item.name, effect.asString());
             if (description.isEmpty()) continue;
-            font.getData().setScale(0.84f);
+            UiFonts.size(font, 0.84f);
             font.setColor(GOLD);
             font.draw(batch, description, 647, line, 252, Align.left, true);
             line -= 36;
@@ -242,7 +244,7 @@ public final class R5InventoryView {
     }
 
     private static void label(SpriteBatch batch, BitmapFont font, String text, float x, float y, Color color, float scale) {
-        font.getData().setScale(scale);
+        UiFonts.size(font, scale);
         font.setColor(color);
         font.draw(batch, text, x, y);
     }
