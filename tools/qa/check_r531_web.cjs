@@ -176,6 +176,8 @@ with Image.open(sys.argv[1]) as screen:
             camp = await label("save-camp");
         }
         assert.ok(camp.includes("1"), "Nhãn Trại phải hiển thị. " + errors.join(" | "));
+        await key(" ", "Space", 32, 200);
+        await delay(700);
         await key("d", "KeyD", 68, 960);
         await delay(160);
         await key("f", "KeyF", 70);
@@ -205,8 +207,9 @@ with Image.open(sys.argv[1]) as screen:
         const before = await saveToMenu();
         assert.equal(before.scene, "dungeon_entry");
         assert.equal(before.spawn, "camp.exit.0");
-        assert.equal(before.version, 2);
+        assert.equal(before.version, 3);
         assert.equal(before.quest_ember_started, true);
+        assert.equal(before.tutorialProgress & 3, 3, "Save giữ hai bài di chuyển và nhảy đã thực hiện");
         await call("Page.reload");
         await delay(5000);
         await key("ArrowDown", "ArrowDown", 40);
@@ -222,6 +225,7 @@ with Image.open(sys.argv[1]) as screen:
         assert.equal(returned.scene, "camp");
         assert.equal(returned.spawn, "dungeon_entry.exit.0");
         assert.equal(returned.quest_ember_started, true);
+        assert.equal(returned.tutorialProgress, before.tutorialProgress);
         console.log("PASS WebGL gặp thợ trưởng, lưu Hầm, tải lại trang, Continue và lưu Trại");
     } else if (gateReview && page.endsWith("dev.html")) {
         await key("F8", "F8", 119);

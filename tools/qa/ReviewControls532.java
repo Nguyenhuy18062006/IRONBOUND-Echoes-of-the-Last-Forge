@@ -13,6 +13,7 @@ import com.badlogic.gdx.utils.JsonWriter;
 import gearsmith.game.GearsmithGame;
 import gearsmith.game.combat.DungeonEncounter;
 import gearsmith.game.application.PlatformSession;
+import gearsmith.game.application.PlatformTutorial.Lesson;
 import gearsmith.desktop.DesktopSaveStore;
 import gearsmith.game.save.PlatformSave;
 import gearsmith.game.scene.PlatformerBindings;
@@ -230,7 +231,12 @@ public final class ReviewControls532 extends ApplicationAdapter {
                 require(saved.experience == 18 && saved.health == healthBefore && saved.ammunition == ammoBefore,
                     "Lưu XP, HP và đạn");
                 require(saved.questStarted && !saved.journalCollected, "Lưu cờ nhận nhiệm vụ");
+                require((saved.tutorialProgress & (1 << Lesson.MOVE.ordinal())) != 0, "Save giữ bài di chuyển đạt bằng input");
                 JsonValue legacy = new JsonReader().parse(saves.read());
+                legacy.remove("tutorialProgress");
+                legacy.require("version").set(2L, null);
+                PlatformSave previous = PlatformSave.parse(legacy.toJson(JsonWriter.OutputType.json));
+                require(previous.questStarted && previous.tutorialProgress == 0, "Save v2 giữ nhiệm vụ khi chưa có hướng dẫn");
                 legacy.require("version").set(1L, null);
                 legacy.remove("quest_ember_started");
                 legacy.remove("journalCollected");
@@ -275,28 +281,35 @@ public final class ReviewControls532 extends ApplicationAdapter {
                 break;
             case 11:
                 require("PLATFORMER_ROOM".equals(ReviewBench.get(game, "screen").toString()), "Thoát bản đồ về đúng phòng platformer");
+                key = Input.Keys.BACKSPACE;
+                break;
+            case 12:
                 Object roomAfterMap = ReviewBench.get(game, "platformerRoom");
-                DungeonEncounter journalEncounter = ((PlatformSession) ReviewBench.get(roomAfterMap, "session")).encounter();
+                PlatformSession tutorialSession = (PlatformSession) ReviewBench.get(roomAfterMap, "session");
+                require(tutorialSession.tutorial().complete(), "Backspace bỏ qua hướng dẫn trong phòng");
+                DungeonEncounter journalEncounter = tutorialSession.encounter();
                 journalEncounter.restorePools(0, journalEncounter.ammunition());
                 break;
-            case 12: key = Input.Keys.ESCAPE; break;
             case 13:
-            case 14: key = Input.Keys.DOWN; break;
-            case 15: key = Input.Keys.ENTER; break;
-            case 16:
+                key = Input.Keys.ESCAPE;
+                break;
+            case 14:
+            case 15: key = Input.Keys.DOWN; break;
+            case 16: key = Input.Keys.ENTER; break;
+            case 17:
                 PlatformSave defeatedSave = PlatformSave.parse(saves.read());
                 require(defeatedSave.health == 0 && defeatedSave.journalCollected, "Lưu tử trận và nhật ký đã thu");
                 restart();
                 key = Input.Keys.DOWN;
                 break;
-            case 17: key = Input.Keys.ENTER; break;
-            case 18:
+            case 18: key = Input.Keys.ENTER; break;
+            case 19:
                 PlatformerView defeated = (PlatformerView) ReviewBench.get(game, "platformerRoom");
                 require(defeated != null && defeated.snapshot().health == 0, "Continue giữ trạng thái tử trận");
                 if (!defeated.canRespawn()) saveStep--;
                 else key = Input.Keys.F;
                 break;
-            case 19:
+            case 20:
                 PlatformerView camp = (PlatformerView) ReviewBench.get(game, "platformerRoom");
                 PlatformSave recovered = camp.snapshot();
                 require("camp".equals(recovered.scene) && recovered.health == 95 && recovered.ammunition == ammoBefore,
@@ -304,6 +317,8 @@ public final class ReviewControls532 extends ApplicationAdapter {
                 require(recovered.experience == 18 && recovered.enemies.size() == 3,
                     "Hồi sinh giữ EXP và trạng thái địch ở Hầm");
                 require(recovered.questStarted && recovered.journalCollected, "Continue và hồi sinh giữ nhiệm vụ và nhật ký");
+                require(((PlatformSession) ReviewBench.get(camp, "session")).tutorial().complete(),
+                    "Continue và hồi sinh giữ trạng thái đã bỏ qua");
                 capture("respawn-camp");
                 saves.write("{\"format\":\"ironbound-platformer\",\"version\":25}");
                 restart();

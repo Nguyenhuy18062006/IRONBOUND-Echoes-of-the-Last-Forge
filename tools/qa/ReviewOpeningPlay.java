@@ -9,6 +9,7 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.PixmapIO;
 import gearsmith.game.GearsmithGame;
 import gearsmith.game.application.PlatformSession;
+import gearsmith.game.application.PlatformTutorial.Lesson;
 import gearsmith.game.combat.DungeonEncounter;
 import gearsmith.game.scene.PlatformerView;
 import gearsmith.game.platformer.PlatformMotion;
@@ -165,7 +166,11 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
                 if (!session.hasFlag("entry_clear") || session.progression().experience() != 54
                     || session.progression().rewardedSources().length != 3 || !session.journalCollected())
                     throw new AssertionError("Progression after returning to camp");
-                System.out.printf("PASS %s complete slice HP=%d XP=%d%n", hero, encounter.health(), session.progression().experience());
+                if (!session.tutorial().done(Lesson.MOVE) || !session.tutorial().done(Lesson.ATTACK)
+                    || !session.tutorial().done(Lesson.CLIMB))
+                    throw new AssertionError("Route should record movement, attack and climbing");
+                System.out.printf("PASS %s complete slice HP=%d XP=%d tutorial=%d%n", hero, encounter.health(),
+                    session.progression().experience(), session.tutorial().snapshot());
                 Gdx.app.exit();
                 return;
             }

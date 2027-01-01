@@ -1,6 +1,7 @@
 package gearsmith.game.application;
 
 import com.badlogic.gdx.utils.JsonValue;
+import gearsmith.game.application.PlatformTutorial.Lesson;
 import gearsmith.game.combat.DodgeAction;
 import gearsmith.game.combat.DungeonEncounter;
 import gearsmith.game.platformer.PlatformCombat;
@@ -28,6 +29,7 @@ public final class PlatformSession implements CampaignPanels.Journal {
     private final float moveScale, baseEmber;
     private final boolean safeArea;
     private final int[] enemyHealthBefore;
+    private final PlatformTutorial tutorial;
     private int healthBefore, healthAfterCombat;
     private boolean questStarted, journalCollected;
 
@@ -35,13 +37,15 @@ public final class PlatformSession implements CampaignPanels.Journal {
                            LevelProgression progression, Map<String, Integer> enemyXp, String weaponSchool,
                            float moveScale, float baseEmber, String roomId, boolean safeArea) {
         this(motion, dodge, encounter, combat, progression, enemyXp, weaponSchool, moveScale, baseEmber, roomId,
-            safeArea, new HashMap<String, DungeonEncounter.Rat[]>(), new HashMap<String, PlatformSave.EnemyState>());
+            safeArea, new HashMap<String, DungeonEncounter.Rat[]>(), new HashMap<String, PlatformSave.EnemyState>(),
+            new PlatformTutorial());
     }
 
     private PlatformSession(PlatformMotion motion, DodgeAction dodge, DungeonEncounter encounter, PlatformCombat combat,
                             LevelProgression progression, Map<String, Integer> enemyXp, String weaponSchool,
                             float moveScale, float baseEmber, String roomId, boolean safeArea,
-                            Map<String, DungeonEncounter.Rat[]> roomEnemies, Map<String, PlatformSave.EnemyState> savedEnemies) {
+                            Map<String, DungeonEncounter.Rat[]> roomEnemies, Map<String, PlatformSave.EnemyState> savedEnemies,
+                            PlatformTutorial tutorial) {
         this.motion = motion;
         this.dodge = dodge;
         this.encounter = encounter;
@@ -50,6 +54,7 @@ public final class PlatformSession implements CampaignPanels.Journal {
         this.enemyXp = enemyXp;
         this.roomEnemies = roomEnemies;
         this.savedEnemies = savedEnemies;
+        this.tutorial = tutorial;
         this.roomId = roomId;
         roomEnemies.put(roomId, encounter.rats());
         this.weaponSchool = weaponSchool;
@@ -75,7 +80,7 @@ public final class PlatformSession implements CampaignPanels.Journal {
         nextCombat.skills().capacity(combat.skills().maximum(), false);
         nextCombat.skills().restore(skillPools);
         PlatformSession next = new PlatformSession(nextMotion, dodge, encounter, nextCombat, progression, enemyXp, weaponSchool,
-            moveScale, baseEmber, id, safe, roomEnemies, savedEnemies);
+            moveScale, baseEmber, id, safe, roomEnemies, savedEnemies, tutorial);
         next.questStarted = questStarted;
         next.journalCollected = journalCollected;
         return next;
@@ -90,12 +95,13 @@ public final class PlatformSession implements CampaignPanels.Journal {
         }
         return new PlatformSave(scene, spawn, hero, family, encounter.health(), encounter.ammunition(),
             progression.experience(), dodge.stamina(), dodge.cooldownRemaining(), encounter.primaryCooldownRemaining(),
-            combat.skills().snapshot(), progression.rewardedSources(), enemies, questStarted, journalCollected);
+            combat.skills().snapshot(), progression.rewardedSources(), enemies, questStarted, journalCollected, tutorial.snapshot());
     }
 
     public void restore(PlatformSave save, PlatformWorld world) {
         questStarted = save.questStarted;
         journalCollected = save.journalCollected;
+        tutorial.restore(save.tutorialProgress);
         progression.restore(save.experience, save.rewarded);
         LevelProgression.Level level = progression.current();
         encounter.applyLevelBonuses(level.hpBonus, level.attackBonus, level.defenseBonus);
@@ -134,6 +140,7 @@ public final class PlatformSession implements CampaignPanels.Journal {
     public LevelProgression progression() { return progression; }
     public boolean questStarted() { return questStarted; }
     public boolean journalCollected() { return journalCollected; }
+    public PlatformTutorial tutorial() { return tutorial; }
     public void acceptQuest() { questStarted = true; }
     public void collectJournal() { journalCollected = true; }
 
@@ -192,8 +199,15 @@ public final class PlatformSession implements CampaignPanels.Journal {
         boolean casting = combat.skills().casting() != null;
         boolean locked = encounter.actionLocked() || casting;
         float moveFactor = guard ? 0.36f : locked ? 0.63f : 1;
+        float x = motion.x(), y = motion.y();
         motion.step(casting ? 0 : horizontal, casting ? 0 : climb, jump && !casting, jumpHeld, drop && !casting,
             dash && !locked, moveScale * encounter.movementFactor() * moveFactor);
+        if (tutorial.complete()) return;
+        if (horizontal != 0 && motion.grounded() && !dodge.active()) tutorial.walk(Math.abs(motion.x() - x));
+        if (motion.launched()) tutorial.record(Lesson.JUMP);
+        if (motion.dodgeResult() == DodgeAction.Result.STARTED) tutorial.record(Lesson.DASH);
+        if (motion.climbing() && Math.abs(motion.y() - y) > 0) tutorial.record(Lesson.CLIMB);
+        if (motion.droppingThroughPlatform()) tutorial.record(Lesson.DROP);
     }
 
     public void resolveCombat(boolean primary, boolean secondary, boolean secondaryHeld, boolean guard, boolean reload) {
@@ -203,6 +217,12 @@ public final class PlatformSession implements CampaignPanels.Journal {
         for (int i = 0; i < enemies.length; i++) enemyHealthBefore[i] = enemies[i].hp;
         boolean onLadder = motion.climbing();
         combat.step(motion, dodge, primary && !onLadder, secondary && !onLadder, secondaryHeld, guard && !onLadder, reload);
+        if (!tutorial.complete()) {
+            if (encounter.attackCommitted() && !encounter.counterSwing()) {
+                tutorial.record(encounter.heavySwing() ? Lesson.CHARGE : Lesson.ATTACK);
+            }
+            if (encounter.guarding()) tutorial.record(Lesson.GUARD);
+        }
         healthAfterCombat = encounter.health();
         for (int i = 0; i < enemies.length; i++) {
             DungeonEncounter.Rat enemy = enemies[i];

@@ -2,6 +2,7 @@ package gearsmith.game.scene;
 
 import com.badlogic.gdx.files.FileHandle;
 import gearsmith.game.application.PlatformSession;
+import gearsmith.game.application.PlatformTutorial.Lesson;
 import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
 import gearsmith.game.combat.ClassActions;
@@ -14,6 +15,7 @@ import gearsmith.game.platformer.PlatformCombat;
 import gearsmith.game.platformer.AttackPress;
 import gearsmith.game.platformer.PlatformMotion;
 import gearsmith.game.platformer.PlatformWorld;
+import gearsmith.game.progression.LevelProgression;
 
 public final class R521CombatSmoke {
     private static final JsonValue BASE = new JsonReader().parse(new FileHandle("frontend/assets/exploration/scenes.json"));
@@ -40,8 +42,48 @@ public final class R521CombatSmoke {
         rogueVolley();
         airSocketTargets();
         repeatedEnemyAttack();
+        platformTutorial();
         attackGesture();
         System.out.println("PASS: chuỗi ba đòn của bốn lớp, tám kỹ năng, giới hạn tầng và tuần tra.");
+    }
+
+    private static void platformTutorial() {
+        JsonValue hero = HEROES.get(0);
+        Fixture fixture = new Fixture(hero, 800, 610);
+        PlatformWorld world = new PlatformWorld(1200, 720, new PlatformWorld.Surface[] {
+            new PlatformWorld.Surface(0, 610, 1200, 110, false),
+            new PlatformWorld.Surface(100, 510, 400, 28, true)
+        }, new PlatformWorld.Ladder[] { new PlatformWorld.Ladder(220, 38, 510, 610) });
+        PlatformMotion motion = new PlatformMotion(world, fixture.dodge, 160, 610);
+        PlatformCombat input = new PlatformCombat(world, motion, fixture.combat, fixture.dodge,
+            fixture.input.skills().definitions(), 60);
+        LevelProgression levels = R5GameplayData.readProgression(BASE.require("progression").require("levels"));
+        PlatformSession session = new PlatformSession(motion, fixture.dodge, fixture.combat, input, levels,
+            java.util.Collections.singletonMap("enemy.rat", 18), fixture.school, 1, 60, "dungeon_entry", false);
+        for (int i = 0; i < 28; i++) session.move(1, 0, false, false, false, false, false, -1, 1);
+        require(session.tutorial().done(Lesson.MOVE), "Di chuyển đạt khi đã đi đủ quãng đường");
+        session.move(0, -1, false, false, false, false, false, -1, 1);
+        for (int i = 0; i < 110 && !motion.grounded(); i++) session.move(0, -1, false, false, false, false, false, -1, 1);
+        require(motion.y() == 510 && session.tutorial().done(Lesson.CLIMB), "Leo thang thật lên bục");
+        session.move(0, 0, false, false, true, false, false, -1, 1);
+        require(session.tutorial().done(Lesson.DROP) && !motion.grounded(), "Rơi xuyên bục thật");
+        for (int i = 0; i < 120 && !motion.grounded(); i++) session.move(0, 0, false, false, false, false, false, -1, 1);
+        session.move(0, 0, true, true, false, false, false, -1, 1);
+        session.move(1, 0, false, false, false, true, false, -1, 1);
+        require(session.tutorial().done(Lesson.JUMP) && session.tutorial().done(Lesson.DASH), "Nhảy rồi lướt thật");
+        for (int i = 0; i < 100; i++) session.move(0, 0, false, false, false, false, false, -1, 1);
+        session.resolveCombat(true, false, false, false, false);
+        for (int i = 0; i < 100; i++) session.resolveCombat(false, false, false, false, false);
+        require(session.tutorial().done(Lesson.ATTACK), "Đòn thường phải tới thời điểm chạm");
+        session.resolveCombat(false, true, true, false, false);
+        for (int i = 0; i < 70; i++) session.resolveCombat(false, false, true, false, false);
+        for (int i = 0; i < 100; i++) session.resolveCombat(false, false, false, false, false);
+        require(session.tutorial().done(Lesson.CHARGE), "Tích lực phải nhả đòn");
+        session.resolveCombat(false, false, false, true, false);
+        require(session.tutorial().complete(), "Đỡ và hoàn thành tám bài");
+        require(levels.experience() == 0 && !session.questStarted(), "Bài tập không cấp EXP hoặc tự nhận nhiệm vụ");
+        session.tutorial().restart();
+        require(session.tutorial().snapshot() == 0, "Xem lại xóa tiến độ bài tập");
     }
 
     private static void repeatedEnemyAttack() {
@@ -101,7 +143,7 @@ public final class R521CombatSmoke {
 
     private static void roomTransfer(JsonValue hero) {
         Fixture f = new Fixture(hero, 129, 610);
-        gearsmith.game.progression.LevelProgression levels = R5GameplayData.readProgression(BASE.require("progression").require("levels"));
+        LevelProgression levels = R5GameplayData.readProgression(BASE.require("progression").require("levels"));
         float ember = f.input.skills().maximum();
         DungeonEncounter.Rat[] enemies = f.combat.rats();
         enemies[0].spawnId = "dungeon_entry/enemy.rat/385,295";

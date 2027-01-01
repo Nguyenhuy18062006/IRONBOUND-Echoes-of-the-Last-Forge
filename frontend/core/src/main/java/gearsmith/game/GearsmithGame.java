@@ -989,6 +989,7 @@ public final class GearsmithGame extends ApplicationAdapter {
                 if (selection == 0) settings.toggleHints();
                 else if (selection == 1) settings.changeHudScale(direction);
                 else if (selection == 2) settings.toggleSubtitles();
+                else if (pauseReturn == Screen.PLATFORMER_ROOM && platformerRoom != null) platformerRoom.replayTutorial();
                 else if (exploration != null) exploration.replayTutorial();
                 if (platformerRoom != null) platformerRoom.applySettings(settings);
                 break;

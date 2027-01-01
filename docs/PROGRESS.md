@@ -1,5 +1,13 @@
 # Tiến độ thực tế
 
+## R5.3.2 · M4, hướng dẫn phân tầng và bản lưu v3
+
+- **PASS mô phỏng tám bài hướng dẫn.** `:core:r521CombatSmoke` kiểm đi đủ quãng đường, nhảy, lướt, đòn thường tới khung tác động, nhả tích lực, đỡ, leo thang và rơi qua bục một chiều. Các bài ghi tiến độ từ kết quả mô phỏng. Tiến độ độc lập với nhiệm vụ, EXP và điều kiện mở cổng. Gợi ý hiển thị theo phím đang gán, vị trí và ngữ cảnh. [Log](../build/qa/r532-final/m4-tutorial-sim.log).
+- **PASS Desktop.** `python -X utf8 tools/qa/run_r531.py save532 r532-tutorial-desktop` kiểm đọc v2, Continue từ v1, lưu v3 và giữ trạng thái bỏ qua hướng dẫn khi hồi sinh. Replay `ReviewOpeningPlay` qua đủ bốn lớp Native ở chỉ số khởi đầu, mỗi lớp đạt bài di chuyển, đòn thường và leo thang với 54 XP qua ba nguồn thưởng. [Lưu và hồi sinh](../build/qa/r531/r532-tutorial-desktop/input.log) · [Bốn lớp](../build/qa/r532-final/tutorial-route).
+- **PASS build và WebGL.** `.\gradlew.bat --offline :core:r521Regression :lwjgl3:installDist :html:standalone` và `python -X utf8 tools/qa/run_web_smoke.py --save --output build/qa/r532-final/web-tutorial`. Chrome xác nhận hai bài đi bộ và nhảy được giữ sau tải lại, Continue và quay về Trại. [Build](../build/qa/r532-final/m4-tutorial-build.log) · [WebGL](../build/qa/r532-final/web-tutorial/result.log).
+
+M4 còn mở cho Inventory/Forge và các giao dịch RPG trong hai phòng, các socket đạn trên mặt đất và tích lực, cùng phần nghiệm thu animation/VFX còn thiếu. Chức năng xem lại trong Pause khởi tạo lại tiến độ hướng dẫn. Save v1/v2 dùng tiến độ hướng dẫn ban đầu khi thiếu trường.
+
 ## R5.3.2 · Typography, HUD và replay hai phòng
 
 - **PASS font tiếng Việt.** Hai atlas mật độ 2× dùng chung qua `UiFonts`. Cormorant Garamond dùng cho tiêu đề, tên boss, tên địa danh và thoại. Noto Sans dùng cho chỉ số, điều khiển và số sát thương. Kích thước chữ HUD tăng mặc định 20%. Nhãn dài tự vừa khung. Số sát thương lấy từ HP thực mất và đi theo công tắc VFX. [Nguồn và lệnh tạo font](ASSETS_GUIDE.md#font-giao-diện).

@@ -15,6 +15,8 @@ import com.badlogic.gdx.utils.JsonValue;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import gearsmith.game.application.CampaignPanels;
 import gearsmith.game.application.PlatformSession;
+import gearsmith.game.application.PlatformTutorial;
+import gearsmith.game.application.PlatformTutorial.Lesson;
 import gearsmith.game.assets.R521Assets;
 import gearsmith.game.assets.R5Assets;
 import gearsmith.game.audio.R5Audio;
@@ -388,6 +390,7 @@ public final class PlatformerView implements Disposable {
 
     public boolean canOpenJournal() { return encounter.health() > 0 && !controlsOpen() && !developerMenu; }
     public CampaignPanels.Journal journal() { return session; }
+    public void replayTutorial() { session.tutorial().restart(); }
 
     public boolean canRespawn() { return encounter.health() == 0 && defeatTime >= 0.64f; }
 
@@ -596,6 +599,7 @@ public final class PlatformerView implements Disposable {
 
     private void advance(float dt) {
         visualTime += dt;
+        if (encounter.health() > 0 && controls.pressed(Action.TUTORIAL)) session.tutorial().skip();
         if (controls.pressed(Action.INTERACT) && !encounter.actionLocked() && !dodge.active()) {
             Exploration.Prop prop = nearbyOpeningProp();
             if (prop != null) {
@@ -1255,6 +1259,8 @@ public final class PlatformerView implements Disposable {
         if (gate != null) return session.meetsGateRequirement(gate.requirement)
             ? controls.label(Action.INTERACT) + " · " + gate.destinationName
             : "Nói chuyện với thợ trưởng để mở cổng Hầm";
+        String lesson = tutorialHint();
+        if (!lesson.isEmpty()) return lesson + "  ·  " + controls.label(Action.TUTORIAL) + " Bỏ qua";
         if (motion.canClimb()) return controls.label(Action.UP) + "/" + controls.label(Action.DOWN) + " Leo thang";
         PlatformWorld.Surface floor = motion.grounded() ? world.support(motion.x(), motion.y(), PlatformMotion.RADIUS) : null;
         if (floor != null && floor.oneWay) return controls.label(Action.DOWN) + " + " + controls.label(Action.JUMP) + " Rơi xuyên bục";
@@ -1264,6 +1270,29 @@ public final class PlatformerView implements Disposable {
             return controls.label(Action.RELOAD) + " Nạp đạn";
         }
         return controls.label(Action.PRIMARY) + " Đánh / giữ tích lực   " + controls.label(Action.GUARD) + " Đỡ";
+    }
+
+    private String tutorialHint() {
+        PlatformTutorial tutorial = session.tutorial();
+        if (tutorial.complete()) return "";
+        if (camp) {
+            if (!tutorial.done(Lesson.MOVE)) return controls.label(Action.LEFT) + "/" + controls.label(Action.RIGHT) + " Di chuyển";
+            if (!tutorial.done(Lesson.JUMP)) return controls.label(Action.JUMP) + " Nhảy";
+            if (!tutorial.done(Lesson.DASH)) return controls.label(Action.DASH) + " Lướt";
+            return "";
+        }
+        if (!tutorial.done(Lesson.CLIMB) && motion.canClimb()) {
+            return controls.label(Action.UP) + "/" + controls.label(Action.DOWN) + " Leo thang";
+        }
+        PlatformWorld.Surface floor = motion.grounded() ? world.support(motion.x(), motion.y(), PlatformMotion.RADIUS) : null;
+        if (!tutorial.done(Lesson.DROP) && floor != null && floor.oneWay) {
+            return controls.label(Action.DOWN) + " + " + controls.label(Action.JUMP) + " Rơi xuyên bục";
+        }
+        if (!nearbyEnemy()) return "";
+        if (!tutorial.done(Lesson.ATTACK)) return "Nhấn rồi nhả " + controls.label(Action.PRIMARY) + " để tấn công";
+        if (!tutorial.done(Lesson.CHARGE)) return "Giữ rồi nhả " + controls.label(Action.PRIMARY) + " để tích lực";
+        if (!tutorial.done(Lesson.GUARD)) return "Giữ " + controls.label(Action.GUARD) + " để đỡ, bấm sát nhịp để parry";
+        return "";
     }
 
     private void drawBossHud(SpriteBatch batch) {

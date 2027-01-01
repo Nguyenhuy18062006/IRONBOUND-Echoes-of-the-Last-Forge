@@ -194,5 +194,6 @@ public final class PlatformMotion {
     public boolean landed() { return landed; }
     public float landingSpeed() { return landingSpeed; }
     public boolean launched() { return launched; }
+    public boolean droppingThroughPlatform() { return dropped != null; }
     public DodgeAction.Result dodgeResult() { return dodgeResult; }
 }

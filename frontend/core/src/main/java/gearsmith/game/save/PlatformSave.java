@@ -3,6 +3,7 @@ package gearsmith.game.save;
 import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
 import com.badlogic.gdx.utils.JsonWriter;
+import gearsmith.game.application.PlatformTutorial;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -11,11 +12,12 @@ import java.util.TreeMap;
 
 /** Điểm nghỉ và tiến trình của lát cắt platformer. */
 public final class PlatformSave {
-    private static final int VERSION = 2;
+    private static final int VERSION = 3;
     private static final String FORMAT = "ironbound-platformer";
     public final String scene, spawn, hero, family;
     public final int health, ammunition, experience;
     public final boolean questStarted, journalCollected;
+    public final int tutorialProgress;
     public final float stamina, dashRecovery, attackRecovery;
     public final float[] skillPools;
     public final String[] rewarded;
@@ -24,7 +26,7 @@ public final class PlatformSave {
     public PlatformSave(String scene, String spawn, String hero, String family, int health, int ammunition,
                         int experience, float stamina, float dashRecovery, float attackRecovery,
                         float[] skillPools, String[] rewarded, Map<String, EnemyState> enemies,
-                        boolean questStarted, boolean journalCollected) {
+                        boolean questStarted, boolean journalCollected, int tutorialProgress) {
         this.scene = scene;
         this.spawn = spawn;
         this.hero = hero;
@@ -34,6 +36,7 @@ public final class PlatformSave {
         this.experience = experience;
         this.questStarted = questStarted;
         this.journalCollected = journalCollected;
+        this.tutorialProgress = tutorialProgress;
         this.stamina = stamina;
         this.dashRecovery = dashRecovery;
         this.attackRecovery = attackRecovery;
@@ -48,7 +51,7 @@ public final class PlatformSave {
             throw new IllegalArgumentException("Định dạng bản lưu platformer không hợp lệ");
         }
         int version = integer(data.require("version"));
-        if (version != 1 && version != VERSION) {
+        if (version < 1 || version > VERSION) {
             throw new IllegalArgumentException("Phiên bản bản lưu platformer không hợp lệ");
         }
         JsonValue skillData = data.require("skillPools");
@@ -73,11 +76,13 @@ public final class PlatformSave {
         String scene = identifier(data.require("scene")), spawn = identifier(data.require("spawn"));
         boolean questStarted = version == 1 ? visitedDungeon(scene, spawn, enemies) : flag(data, "quest_ember_started");
         boolean journalCollected = version >= 2 && flag(data, "journalCollected");
+        int tutorialProgress = version >= 3 ? integer(data.require("tutorialProgress")) : 0;
+        if (!PlatformTutorial.valid(tutorialProgress)) throw new IllegalArgumentException("Tiến độ hướng dẫn không hợp lệ");
         return new PlatformSave(scene, spawn,
             identifier(data.require("hero")), identifier(data.require("family")), integer(data.require("health")),
             integer(data.require("ammunition")), integer(data.require("experience")), nonnegative(data.require("stamina")),
             nonnegative(data.require("dashRecovery")), nonnegative(data.require("attackRecovery")), pools, rewarded, enemies,
-            questStarted, journalCollected);
+            questStarted, journalCollected, tutorialProgress);
     }
 
     public String toJson() {
@@ -93,6 +98,7 @@ public final class PlatformSave {
         data.addChild("experience", new JsonValue(experience));
         data.addChild("quest_ember_started", new JsonValue(questStarted));
         data.addChild("journalCollected", new JsonValue(journalCollected));
+        data.addChild("tutorialProgress", new JsonValue(tutorialProgress));
         data.addChild("stamina", new JsonValue(stamina));
         data.addChild("dashRecovery", new JsonValue(dashRecovery));
         data.addChild("attackRecovery", new JsonValue(attackRecovery));
