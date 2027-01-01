@@ -143,6 +143,9 @@ final class R5SceneArt {
                     int frame = "guard_hit".equals(animation) ? 2 : progress >= 1 ? 1 : 0;
                     pose(batch, hero, "guard_parry_sequence", frame, x, y, facing, heroScale);
                     return;
+                case "parry":
+                    pose(batch, hero, "guard_parry_sequence", progress < 0.5f ? 2 : 3, x, y, facing, heroScale);
+                    return;
                 case "reload":
                     clip(batch, "hero.rogue/support_native", animation, x, y, facing, progress, ticks, heroHeight / 288);
                     return;
@@ -159,6 +162,7 @@ final class R5SceneArt {
             case "heavy_release": animation = "secondary"; break;
             case "guard_enter": guardFrame = progress >= 1 ? 1 : 0; break;
             case "guard_hit": guardFrame = 2; break;
+            case "parry": guardFrame = progress < 0.5f ? 2 : 3; break;
             case "parry_counter": group = "hero.smith/special_native"; break;
             default: break;
         }

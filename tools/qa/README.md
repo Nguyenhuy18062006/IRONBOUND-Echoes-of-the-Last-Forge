@@ -44,6 +44,18 @@ java -cp "$review;$libs" ReviewEnemyAttacks
 
 Có thể truyền đúng một ID như `enemy.final_forge_guardian` sau tên lớp Java. Replay chạy mô phỏng 120 Hz trong phòng cô lập với Smith cầm Cung cấp 7, 10, 14 hoặc 18 tùy đối thủ. Địch bắt đầu ở HP manifest. Log ghi từng ID đòn quan sát được theo phase, số nhịp, tọa độ vùng chạm và HP. Ca đạt khi đủ đòn, đủ phase theo manifest, địch về 0 HP và người chơi sống.
 
+## Đỡ, parry, phản đòn và hồi sinh
+
+```powershell
+$review = 'build/qa/defense'
+$libs = 'frontend/lwjgl3/build/install/lwjgl3/lib/*'
+New-Item -ItemType Directory -Force $review | Out-Null
+javac -encoding UTF-8 -cp $libs -d $review tools/qa/ReviewBench.java tools/qa/R531ReviewCapture.java tools/qa/ReviewPlatformDefense.java
+java --enable-native-access=ALL-UNNAMED -cp "$review;$libs" ReviewPlatformDefense 0 1 "$review/smith-bow-left" --left --images
+```
+
+Tham số đầu lần lượt là lớp 0–3 và họ vũ khí 0–2. Mặc định nhân vật hướng phải. `--left` kiểm hướng trái và `--images` lưu frame đại diện. Ca thử bố trí người chơi và một chuột cách nhau 20 px ở sàn Hầm. Input chuột giữ đỡ, sau đó bấm đúng cửa sổ parry và phản đòn. Cả hai bên dùng HP và sát thương gốc. Sau phản đòn, địch tiếp tục tấn công tới khi nhân vật gục. F hồi sinh ở Trại và giữ lượng đạn.
+
 ## WebGL
 
 Máy chủ HTTP cục bộ phục vụ `frontend/html/build/standalone` cùng `dev.html` cho Developer Mode. Mở Chrome với hồ sơ kiểm thử riêng, `--window-size=960,540` và `--remote-debugging-port=19491`. Chạy bằng Node có WebSocket tích hợp và Python có Pillow.

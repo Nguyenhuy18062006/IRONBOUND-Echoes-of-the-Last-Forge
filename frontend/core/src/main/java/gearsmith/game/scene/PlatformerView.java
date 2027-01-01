@@ -49,6 +49,7 @@ public final class PlatformerView implements Disposable {
     private static final float HERO_HEIGHT = 116f;
     private static final float NPC_HEIGHT = 108f;
     private static final float INTERACTION_REACH = 56;
+    private static final float PARRY_POSE_SECONDS = 0.18f;
     private static final String[] HEROES = {"smith", "runebound", "rogue", "gadgeteer"};
     private static final String[] NAMES = {"Smith", "Runebound Warrior", "Rogue Gunner", "Gadgeteer"};
     private static final String[] FAMILIES = {"native", "bow", "magic"};
@@ -111,6 +112,8 @@ public final class PlatformerView implements Disposable {
     private String weaponSchool;
     private int hero, family, enemyType, hitstopTicks, testLevel = 1, pendingSkill = -1, lastFacing;
     private float accumulator, poseTime, defeatTime;
+    private float parryPoseRemaining;
+    private int parryFacing;
     private boolean reduceShake, reduceFlash, showHelp, showEffects = true;
     private float shakeLevel = 1, hudScale = 1;
     private boolean controlHints = true;
@@ -345,7 +348,7 @@ public final class PlatformerView implements Disposable {
         if (baseScene != null) baseScene.dispose();
         baseScene = new R5SceneArt(baseArt, (int) world.height, heroId(), HERO_HEIGHT);
         camera.reset(world, spawn.x, spawn.y);
-        accumulator = poseTime = defeatTime = 0;
+        accumulator = poseTime = defeatTime = parryPoseRemaining = 0;
         hitstopTicks = 0;
         shakeTime = 1;
         effects.clear();
@@ -668,6 +671,7 @@ public final class PlatformerView implements Disposable {
         if (encounter.health() == 0) defeatTime += STEP;
         effects.advance(STEP);
         damageNumbers.advance(STEP);
+        parryPoseRemaining = Math.max(0, parryPoseRemaining - STEP);
         dashEffects.advance(STEP);
         surfaceEffects.advance(STEP);
         boolean dashStarted = motion.dodgeResult() == DodgeAction.Result.STARTED && encounter.health() > 0;
@@ -788,9 +792,14 @@ public final class PlatformerView implements Disposable {
             emitHeroEffect("SkillCommitted", skill.id);
             audio.play(skill.id);
         }
-        if (encounter.parryHit() || encounter.blockCommitted()) {
-            emitHeroEffect(encounter.parryHit() ? "ParryConfirmed" : "BlockConfirmed", weaponSchool);
-            audio.play(encounter.parryHit() ? "combat.parry" : "combat.guard");
+        if (encounter.parryHit()) {
+            parryFacing = encounter.actionFacing();
+            parryPoseRemaining = PARRY_POSE_SECONDS;
+            effects.emit("ParryConfirmed", weaponSchool, motion.x(), world.height - motion.y(), parryFacing);
+            audio.play("combat.parry");
+        } else if (encounter.blockCommitted()) {
+            emitHeroEffect("BlockConfirmed", weaponSchool);
+            audio.play("combat.guard");
         } else if (after < before) audio.play(after == 0 ? "death.commit" : "combat.hurt");
         for (int i = 0; i < rats.length; i++) {
             DungeonEncounter.Rat rat = rats[i];
@@ -1041,6 +1050,10 @@ public final class PlatformerView implements Disposable {
             action = "heavy_prepare";
             time = encounter.chargeTime();
             duration = 0.64f;
+        } else if (parryPoseRemaining > 0 && !encounter.hurt()) {
+            action = "parry";
+            time = PARRY_POSE_SECONDS - parryPoseRemaining;
+            duration = PARRY_POSE_SECONDS;
         } else if (encounter.guarding()) {
             action = encounter.guardHit() ? "guard_hit" : "guard_enter";
             time = encounter.guardHit() ? 0.24f : Math.min(0.12f, encounter.guardElapsed());
@@ -1055,7 +1068,8 @@ public final class PlatformerView implements Disposable {
             duration = 1;
         } else return false;
 
-        int facing = encounter.actionLocked() || encounter.guarding() ? encounter.actionFacing() : motion.facing();
+        int facing = "parry".equals(action) ? parryFacing
+            : encounter.actionLocked() || encounter.guarding() ? encounter.actionFacing() : motion.facing();
         String key = combatPose(action);
         JsonValue binding = art.heroBinding(HEROES[hero], FAMILIES[family], key);
         if (binding != null) {
@@ -1081,9 +1095,9 @@ public final class PlatformerView implements Disposable {
             return "combo_" + Math.max(1, combatInputs.combo());
         }
         if (family == 0 || "defeat".equals(action) || "hurt".equals(action)) return action;
+        if ("parry".equals(action)) return "parry";
         if ("parry_counter".equals(action)) return "counter";
         if ("guard_enter".equals(action)) return encounter.guardElapsed() < 0.12f ? "guard_enter" : "guard_hold";
-        if ("guard_hit".equals(action) && encounter.counterReady()) return "parry";
         return action.startsWith("heavy") ? "secondary" : "guard_parry_sequence";
     }
 

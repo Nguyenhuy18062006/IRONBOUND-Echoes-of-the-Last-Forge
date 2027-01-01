@@ -1,5 +1,13 @@
 # Tiến độ thực tế
 
+## R5.3.2 · M4, phòng thủ và pose parry
+
+- **PASS replay Desktop 24/24** cho 12 tổ hợp ở hai hướng. Giữ đỡ trước báo chiêu gây mất ít HP. Bấm sát nhịp parry giữ HP và mở phản đòn. Phản đòn giảm HP chuột và giữ đạn. Địch tiếp tục đánh tới khi người chơi gục. F hồi sinh tại Trại và giữ đạn. Ca thử bố trí cự ly ban đầu 20 px, giữ HP và sát thương gốc. [Lệnh](../tools/qa/README.md#đỡ-parry-phản-đòn-và-hồi-sinh) · [Hướng phải](../build/qa/r532-final/defense) · [Hướng trái](../build/qa/r532-final/defense-left).
+- **PASS pose parry tách khỏi giữ đỡ.** Sự kiện parry chọn pose riêng cùng tick ở hướng đỡ đã khóa. Mỗi họ Bow/Magic được kiểm qua hai frame parry. Phản đòn vẫn chọn pose riêng khi được kích hoạt. [Frame đại diện](../build/qa/r532-final/defense-left/0-1/parry.png) · [Frame hồi](../build/qa/r532-final/defense-left/0-1/parry-recovery.png).
+- **PASS build và WebGL.** `.\gradlew.bat --offline :core:r521Regression :lwjgl3:installDist :html:standalone`. Bài Chrome `--gates` xác nhận render và thao tác chuyển phòng. Parry theo frame trên WebGL còn **NOT RUN**. [Build](../build/qa/r532-final/m4-defense-build.log) · [WebGL](../build/qa/r532-final/web-defense-build/result.log).
+
+M4 còn mở cho RPG trong hai phòng, điểm phát đạn mặt đất/tích lực và phần kiểm animation/VFX còn thiếu. Kiểm tra phòng thủ dùng bố trí cự ly có kiểm soát, tách riêng với lượt chơi tuyến Trại–Hầm ở chỉ số khởi đầu.
+
 ## R5.3.2 · M4, hướng dẫn phân tầng và bản lưu v3
 
 - **PASS mô phỏng tám bài hướng dẫn.** `:core:r521CombatSmoke` kiểm đi đủ quãng đường, nhảy, lướt, đòn thường tới khung tác động, nhả tích lực, đỡ, leo thang và rơi qua bục một chiều. Các bài ghi tiến độ từ kết quả mô phỏng. Tiến độ độc lập với nhiệm vụ, EXP và điều kiện mở cổng. Gợi ý hiển thị theo phím đang gán, vị trí và ngữ cảnh. [Log](../build/qa/r532-final/m4-tutorial-sim.log).
