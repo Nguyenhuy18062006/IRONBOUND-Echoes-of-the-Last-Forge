@@ -16,6 +16,18 @@
       "combo_3": {
         "asset": "r53.hero.smith.native",
         "clip": "combo_3"
+      },
+      "idle_normal": {
+        "asset": "r532.hero.smith.native",
+        "clip": "idle_normal"
+      },
+      "idle_combat": {
+        "asset": "r532.hero.smith.native",
+        "clip": "idle_combat"
+      },
+      "idle_exhausted": {
+        "asset": "r532.hero.smith.native",
+        "clip": "idle_exhausted"
       }
     },
     "smith/bow": {
@@ -26,6 +38,18 @@
       "combo_3": {
         "asset": "r53.hero.smith.bow",
         "clip": "combo_3"
+      },
+      "idle_normal": {
+        "asset": "r532.hero.smith.bow",
+        "clip": "idle_normal"
+      },
+      "idle_combat": {
+        "asset": "r532.hero.smith.bow",
+        "clip": "idle_combat"
+      },
+      "idle_exhausted": {
+        "asset": "r532.hero.smith.bow",
+        "clip": "idle_exhausted"
       }
     },
     "smith/magic": {
@@ -36,6 +60,18 @@
       "combo_3": {
         "asset": "r53.hero.smith.magic",
         "clip": "combo_3"
+      },
+      "idle_normal": {
+        "asset": "r532.hero.smith.magic",
+        "clip": "idle_normal"
+      },
+      "idle_combat": {
+        "asset": "r532.hero.smith.magic",
+        "clip": "idle_combat"
+      },
+      "idle_exhausted": {
+        "asset": "r532.hero.smith.magic",
+        "clip": "idle_exhausted"
       }
     },
     "runebound/native": {
@@ -54,6 +90,18 @@
       "combo_3": {
         "asset": "r53.hero.runebound.native",
         "clip": "combo_3"
+      },
+      "idle_normal": {
+        "asset": "r532.hero.runebound.native",
+        "clip": "idle_normal"
+      },
+      "idle_combat": {
+        "asset": "r532.hero.runebound.native",
+        "clip": "idle_combat"
+      },
+      "idle_exhausted": {
+        "asset": "r532.hero.runebound.native",
+        "clip": "idle_exhausted"
       }
     },
     "runebound/bow": {
@@ -64,6 +112,18 @@
       "combo_3": {
         "asset": "r53.hero.runebound.bow",
         "clip": "combo_3"
+      },
+      "idle_normal": {
+        "asset": "r532.hero.runebound.bow",
+        "clip": "idle_normal"
+      },
+      "idle_combat": {
+        "asset": "r532.hero.runebound.bow",
+        "clip": "idle_combat"
+      },
+      "idle_exhausted": {
+        "asset": "r532.hero.runebound.bow",
+        "clip": "idle_exhausted"
       }
     },
     "runebound/magic": {
@@ -74,6 +134,18 @@
       "combo_3": {
         "asset": "r53.hero.runebound.magic",
         "clip": "combo_3"
+      },
+      "idle_normal": {
+        "asset": "r532.hero.runebound.magic",
+        "clip": "idle_normal"
+      },
+      "idle_combat": {
+        "asset": "r532.hero.runebound.magic",
+        "clip": "idle_combat"
+      },
+      "idle_exhausted": {
+        "asset": "r532.hero.runebound.magic",
+        "clip": "idle_exhausted"
       }
     },
     "rogue/native": {
@@ -92,6 +164,18 @@
       "combo_3": {
         "asset": "r53.hero.rogue.native",
         "clip": "combo_3"
+      },
+      "idle_normal": {
+        "asset": "r532.hero.rogue.native",
+        "clip": "idle_normal"
+      },
+      "idle_combat": {
+        "asset": "r532.hero.rogue.native",
+        "clip": "idle_combat"
+      },
+      "idle_exhausted": {
+        "asset": "r532.hero.rogue.native",
+        "clip": "idle_exhausted"
       }
     },
     "rogue/bow": {
@@ -102,6 +186,18 @@
       "combo_3": {
         "asset": "r53.hero.rogue.bow",
         "clip": "combo_3"
+      },
+      "idle_normal": {
+        "asset": "r532.hero.rogue.bow",
+        "clip": "idle_normal"
+      },
+      "idle_combat": {
+        "asset": "r532.hero.rogue.bow",
+        "clip": "idle_combat"
+      },
+      "idle_exhausted": {
+        "asset": "r532.hero.rogue.bow",
+        "clip": "idle_exhausted"
       }
     },
     "rogue/magic": {
@@ -112,6 +208,18 @@
       "combo_3": {
         "asset": "r53.hero.rogue.magic",
         "clip": "combo_3"
+      },
+      "idle_normal": {
+        "asset": "r532.hero.rogue.magic",
+        "clip": "idle_normal"
+      },
+      "idle_combat": {
+        "asset": "r532.hero.rogue.magic",
+        "clip": "idle_combat"
+      },
+      "idle_exhausted": {
+        "asset": "r532.hero.rogue.magic",
+        "clip": "idle_exhausted"
       }
     },
     "gadgeteer/native": {
@@ -130,6 +238,18 @@
       "combo_3": {
         "asset": "r53.hero.gadgeteer.native",
         "clip": "combo_3"
+      },
+      "idle_normal": {
+        "asset": "r532.hero.gadgeteer.native",
+        "clip": "idle_normal"
+      },
+      "idle_combat": {
+        "asset": "r532.hero.gadgeteer.native",
+        "clip": "idle_combat"
+      },
+      "idle_exhausted": {
+        "asset": "r532.hero.gadgeteer.native",
+        "clip": "idle_exhausted"
       }
     },
     "gadgeteer/bow": {
@@ -140,6 +260,18 @@
       "combo_3": {
         "asset": "r53.hero.gadgeteer.bow",
         "clip": "combo_3"
+      },
+      "idle_normal": {
+        "asset": "r532.hero.gadgeteer.bow",
+        "clip": "idle_normal"
+      },
+      "idle_combat": {
+        "asset": "r532.hero.gadgeteer.bow",
+        "clip": "idle_combat"
+      },
+      "idle_exhausted": {
+        "asset": "r532.hero.gadgeteer.bow",
+        "clip": "idle_exhausted"
       }
     },
     "gadgeteer/magic": {
@@ -150,6 +282,18 @@
       "combo_3": {
         "asset": "r53.hero.gadgeteer.magic",
         "clip": "combo_3"
+      },
+      "idle_normal": {
+        "asset": "r532.hero.gadgeteer.magic",
+        "clip": "idle_normal"
+      },
+      "idle_combat": {
+        "asset": "r532.hero.gadgeteer.magic",
+        "clip": "idle_combat"
+      },
+      "idle_exhausted": {
+        "asset": "r532.hero.gadgeteer.magic",
+        "clip": "idle_exhausted"
       }
     }
   },

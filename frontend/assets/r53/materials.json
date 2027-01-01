@@ -23,5 +23,17 @@
   "r53.enemy.jailer": "r53/light/jailer_enemy.png",
   "r53.enemy.grove_sentinel": "r53/light/grove_sentinel_enemy.png",
   "r53.enemy.furnace_overseer": "r53/light/furnace_overseer_enemy.png",
-  "r53.enemy.final_forge_guardian": "r53/light/final_forge_guardian_enemy.png"
+  "r53.enemy.final_forge_guardian": "r53/light/final_forge_guardian_enemy.png",
+  "r532.hero.smith.native": "r53/idle532/light/smith_native.png",
+  "r532.hero.smith.bow": "r53/idle532/light/smith_bow.png",
+  "r532.hero.smith.magic": "r53/idle532/light/smith_magic.png",
+  "r532.hero.runebound.native": "r53/idle532/light/runebound_native.png",
+  "r532.hero.runebound.bow": "r53/idle532/light/runebound_bow.png",
+  "r532.hero.runebound.magic": "r53/idle532/light/runebound_magic.png",
+  "r532.hero.rogue.native": "r53/idle532/light/rogue_native.png",
+  "r532.hero.rogue.bow": "r53/idle532/light/rogue_bow.png",
+  "r532.hero.rogue.magic": "r53/idle532/light/rogue_magic.png",
+  "r532.hero.gadgeteer.native": "r53/idle532/light/gadgeteer_native.png",
+  "r532.hero.gadgeteer.bow": "r53/idle532/light/gadgeteer_bow.png",
+  "r532.hero.gadgeteer.magic": "r53/idle532/light/gadgeteer_magic.png"
 }
