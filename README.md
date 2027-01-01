@@ -2,13 +2,11 @@
 
 IRONBOUND là game hành động nhập vai chơi đơn nhìn ngang, lấy bối cảnh vương quốc công nghiệp Valdren đã sụp đổ. Sau Đêm Tàn Lửa, một người thợ rèn mất ký ức thức dậy giữa đống đổ nát. Cuộc tìm kiếm mảnh Ember Core để cứu lò rèn Trại Tro Tàn dẫn người chơi vào các hầm ngục và tàn tích máy móc.
 
-## Trạng thái bản thử R5.3.1
+## Trạng thái bản thử R5.3.2
 
-Bản thử gồm Trại Tro Tàn và lối vào Hầm ngục. Hai cảnh dùng cùng vật lý platformer 120 Hz, gồm trọng lực, nhảy, lướt, thang, bục một chiều và va chạm. Bốn lớp là Smith, Runebound Warrior, Rogue Gunner và Gadgeteer. Bản thử không dùng bản lưu chiến dịch và không có AI đồng hành.
+Bản thử gồm Trại Tro Tàn và lối vào Hầm ngục. Hai cảnh dùng cùng vật lý platformer 120 Hz, gồm trọng lực, nhảy, lướt, thang, bục một chiều và va chạm. Bốn lớp là Smith, Runebound Warrior, Rogue Gunner và Gadgeteer.
 
-Menu thử cho phép chọn lớp trước khi vào Trại. Hai phòng dùng nền và giao diện IRONBOUND, combo cùng shader R5.3 và các pose tương ứng từ R5.2.1–R5.2.2. Hội thoại, giao dịch, nhiệm vụ, checkpoint và hành trình năm chương hiện nằm trong luồng chiến dịch R5.1. Xem [checkpoint và phạm vi QA R5.3](docs/PROGRESS_R53.md).
-
-Chạy hồi quy vật lý, combat, phiên chơi, rèn và binding atlas bằng `gradlew.bat :core:r521Regression` từ gốc repo. Trong preview, F3 giữ trạng thái giao chiến khi đi giữa hai phòng. F7 bắt đầu lại lượt thử.
+Dùng phím tương tác tại cổng để đi giữa hai phòng. Bản thử có ô Save/Continue riêng. Hội thoại, giao dịch, nhiệm vụ và hành trình năm chương hiện nằm trong chiến dịch R5.1. Xem trạng thái từng phần và kết quả kiểm thử trong [sổ tiến độ](docs/PROGRESS.md).
 
 ## Build từ bản clone sạch
 
@@ -32,7 +30,7 @@ Atlas và clip mở rộng cho phòng thử dùng cấu hình `frontend/assets/r
 .\frontend\lwjgl3\build\install\lwjgl3\bin\lwjgl3.bat --platformer-preview
 ```
 
-Lệnh trên mở ngay Trại Tro Tàn. F3 chuyển tới Hầm thử. Để thử đường vào từ Main Menu và màn chọn lớp, truyền `--developer` cho cùng launcher.
+Lần đầu vào Trại Tro Tàn. Dùng **Về menu** trong màn tạm dừng để lưu. Sau đó có thể chọn **Tiếp tục** hoặc bắt đầu lượt mới và chọn lớp từ menu.
 
 Tạo app-image Windows sau khi Gradle đã tải các phụ thuộc.
 
@@ -49,40 +47,25 @@ $webRoot = (Resolve-Path frontend/html/build/standalone).Path
 java -m jdk.httpserver -b 127.0.0.1 -p 8091 -d $webRoot
 ```
 
-Trang standalone mặc định mở chiến dịch R5. Để chạy phòng thử R5.3 trên Web từ cùng bản build, hãy tạo trang Developer Mode.
-
-```powershell
-(Get-Content -Raw -Encoding UTF8 "$webRoot/index.html").Replace('id="game"', 'id="game" data-developer-mode="true"') |
-    Set-Content -Encoding UTF8 "$webRoot/preview.html"
-```
-
-Chọn **Chơi thử R5.3.1** hoặc nhấn F3 trong [bản thử Web cục bộ](http://localhost:8091/preview.html). Shell React/Vite trong `:html:dist` và Spring Boot/JDBC ở `:backend` phục vụ thử nghiệm bảng điểm F2.
+Trang standalone mặc định mở chiến dịch R5. Cách mở và chạy replay hai phòng platformer trên Chrome có trong [hướng dẫn QA](tools/qa/README.md).
 
 ## Điều khiển phòng thử
 
 | Phím | Hành động |
 | --- | --- |
-| A/D hoặc trái/phải | Di chuyển ngang |
-| Space | Nhảy |
-| W/S gần thang | Leo lên hoặc xuống |
-| S + Space | Rơi xuyên bục một chiều |
-| Shift | Lướt mặt đất hoặc trên không |
-| F hoặc chuột trái | Đòn thường và combo ở Hầm |
-| R hoặc chuột phải | Tích lực |
-| Ctrl | Đỡ và parry |
-| 1/2 | Kỹ năng lớp khi đạt ngưỡng |
-| X | Nạp súng |
-| Tab | Đổi phím |
-| F1 | Xem điều khiển |
-| F2 | Đổi ánh sáng Lite, Lit hoặc Off |
-| F3 | Chuyển giữa Trại và Hầm thử |
-| Alt + F2 | Bật hoặc tắt VFX để soi animation |
-| Alt + F8 | Đổi đường cong vận tốc dash A/B cho lần lướt kế tiếp |
+| A/D, Space, Shift | Đi ngang, nhảy, lướt |
+| W/S, S + Space | Leo gần thang, rơi xuyên bục một chiều |
+| Chuột trái | Nhấn đánh, giữ từ 160 ms để tích lực rồi nhả |
+| Chuột phải | Đỡ và parry |
+| R, Q/E | Nạp đạn, dùng kỹ năng đã mở |
+| F, Esc | Tương tác, tạm dừng hoặc quay lại |
+
+Cài đặt cho phép đổi phím. Chiến dịch R5.1 dùng Tab cho túi đồ, J cho nhật ký, M cho bản đồ và 1/2 cho vật phẩm nhanh.
 
 ## Tài liệu cho reviewer
 
 - [Kiến trúc và ranh giới module](docs/ARCHITECTURE.md)
 - [Kiểm toán tại dccc25a](docs/audit/CURRENT_ARCHITECTURE.md), [nợ kỹ thuật](docs/audit/TECHNICAL_DEBT.md) và [kế hoạch refactor](docs/REFACTOR_PLAN_R521.md)
-- [Checkpoint và QA R5.3](docs/PROGRESS_R53.md), [kiểm kê và dọn dẹp](docs/CLEANUP_R53.md)
+- [Tiến độ thực tế](docs/PROGRESS.md), [kiểm kê và dọn dẹp](docs/CLEANUP_R532.md)
 - Lịch sử [R5](docs/PROGRESS_R5.md), [R5.2.1](docs/PROGRESS_R521.md) và [QA R5.2.1](docs/QA_R521.md)
 - [Cốt truyện](docs/STORY.md), [thiết kế](docs/GDD.md) và [nguồn quy tắc canonical](docs/R5_MASTER_CHECKLIST.md)

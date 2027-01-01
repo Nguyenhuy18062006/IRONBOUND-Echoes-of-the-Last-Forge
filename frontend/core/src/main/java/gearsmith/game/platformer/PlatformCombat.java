@@ -26,6 +26,10 @@ public final class PlatformCombat {
                 return world.clearLine(x, y, targetX, targetY);
             }
 
+            @Override public float projectileFraction(float x, float y, float targetX, float targetY) {
+                return world.projectileFraction(x, y, targetX, targetY);
+            }
+
             @Override public boolean enemyStep(float fromX, float fromY, float toX, float toY) {
                 return world.groundEnemyStep(fromX, fromY, toX, toY);
             }

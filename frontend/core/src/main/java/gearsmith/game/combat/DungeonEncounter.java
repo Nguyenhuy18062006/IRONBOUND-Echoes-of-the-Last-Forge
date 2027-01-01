@@ -30,6 +30,7 @@ public final class DungeonEncounter {
     private int secondaryTargets;
     private java.util.function.DoublePredicate spendEmber = amount -> false;
     private final List<Projectile> projectiles = new ArrayList<>();
+    private int nextProjectileId;
     private int bonusGuard;
     private float bonusGuardTime;
     private int shield;
@@ -243,6 +244,7 @@ public final class DungeonEncounter {
     public boolean canUse(ClassSkill skill) {
         return health > 0 && !actionLocked() && !reloading() && ammunition >= skill.ammunition
             && (skill.school == null || !emergency)
+            && (projectileWeapon != null || skill.action != ClassSkill.Action.PIERCE && skill.action != ClassSkill.Action.SLIDE)
             && (skill.action != ClassSkill.Action.RIPOSTE || counterReady());
     }
 
@@ -254,8 +256,10 @@ public final class DungeonEncounter {
     }
 
     public void skillShot(ClassSkill skill, float x, float y, float dx, float dy) {
+        if (projectileWeapon == null) return;
         float range = skill.range > 0 ? skill.range : hammer.range;
-        projectiles.add(new Projectile(x, y, dx, dy, range, attack, skill.multiplier, new float[rats.length], skill.penetration));
+        projectiles.add(new Projectile(++nextProjectileId, x, y, dx, dy, projectileWeapon.speed, range, attack,
+            skill.multiplier, new float[rats.length], skill.penetration, 0, 1));
     }
 
     public boolean skillStrike(ClassSkill skill, float x, float y, float aimX, float aimY, Walkable walkable) {
@@ -523,48 +527,49 @@ public final class DungeonEncounter {
         float splash = sharedCharge ? secondarySplash : weapon.splash;
         int targets = sharedCharge ? secondaryTargets : hammer.maxTargets;
         for (int shot = 0; shot < weapon.count; shot++) {
-            projectiles.add(new Projectile(x, y, hammerX, hammerY, range, attack, multiplier, criticalByTarget, 0, splash, targets));
+            projectiles.add(new Projectile(++nextProjectileId, x, y, hammerX, hammerY, weapon.speed, range,
+                attack, multiplier, criticalByTarget, 0, splash, targets));
         }
     }
 
     private void stepProjectiles(float dt, Walkable walkable) {
         for (int index = projectiles.size() - 1; index >= 0; index--) {
             Projectile p = projectiles.get(index);
-            float distance = Math.min(p.remaining, projectileWeapon.speed * dt);
+            float distance = Math.min(p.remaining, p.speed * dt);
             float nextX = p.x + p.dx * distance, nextY = p.y + p.dy * distance;
-            if (!walkable.contains(nextX, nextY) || !clearLine(p.x, p.y, nextX, nextY, walkable)) {
-                projectiles.remove(index);
-                continue;
-            }
+            float wall = walkable.projectileFraction(p.x, p.y, nextX, nextY);
+            float travel = wall * distance;
             int first = -1;
-            float contact = distance;
+            float contact = Float.POSITIVE_INFINITY;
             for (int target = 0; target < rats.length; target++) {
                 Rat rat = rats[target];
-                float dx = rat.x - p.x, dy = rat.y - p.y;
-                float along = dx * p.dx + dy * p.dy;
-                float towardSegment = Math.max(0, Math.min(along, distance));
-                if (rat.hp > 0 && length(dx - p.dx * towardSegment, dy - p.dy * towardSegment) <= RAT_SPACING / 2
-                    && towardSegment <= contact) {
+                if (rat.hp <= 0) continue;
+                float hit = p.contact(rat.x, rat.y, RAT_SPACING / 2);
+                if (hit < contact && (wall < 1 ? hit < travel : hit <= travel)) {
                     first = target;
-                    contact = towardSegment;
+                    contact = hit;
                 }
             }
+            if (first < 0) contact = travel;
             p.x += p.dx * contact;
             p.y += p.dy * contact;
-            p.remaining -= distance;
-            if (first != -1 || p.remaining <= 0) {
-                if (p.splash > 0) splash(p, walkable);
-                else if (first != -1) projectileHit(p, first);
+            p.remaining -= contact;
+            if (first >= 0) {
+                projectileHit(p, first);
+                if (p.splash > 0 && p.targets > 1) splash(p, walkable, first);
+                projectiles.remove(index);
+            } else if (wall < 1 || p.remaining <= 0) {
+                if (wall == 1 && p.splash > 0) splash(p, walkable, -1);
                 projectiles.remove(index);
             }
         }
     }
 
-    private void splash(Projectile p, Walkable walkable) {
-        int targets = 0;
+    private void splash(Projectile p, Walkable walkable, int direct) {
+        int targets = direct < 0 ? 0 : 1;
         for (int i = 0; i < rats.length; i++) {
             Rat rat = rats[i];
-            if (rat.hp > 0 && length(p.x - rat.x, p.y - rat.y) <= p.splash
+            if (i != direct && rat.hp > 0 && length(p.x - rat.x, p.y - rat.y) <= p.splash
                 && clearLine(p.x, p.y, rat.x, rat.y, walkable)) {
                 projectileHit(p, i);
                 if (++targets == p.targets) return;
@@ -704,6 +709,10 @@ public final class DungeonEncounter {
             return true;
         }
 
+        default float projectileFraction(float x, float y, float targetX, float targetY) {
+            return contains(targetX, targetY) && clearLine(x, y, targetX, targetY) ? 1 : 0;
+        }
+
         default boolean enemyStep(float fromX, float fromY, float toX, float toY) {
             return contains(toX, toY);
         }
@@ -819,8 +828,10 @@ public final class DungeonEncounter {
     }
 
     public static final class Projectile {
+        public final int id;
         public float x, y;
         public final float dx, dy;
+        private final float speed;
         private final float multiplier;
         private final int power;
         private final float penetration;
@@ -829,16 +840,14 @@ public final class DungeonEncounter {
         private final float[] criticals;
         private float remaining;
 
-        Projectile(float x, float y, float dx, float dy, float range, int power, float multiplier, float[] criticals, float penetration) {
-            this(x, y, dx, dy, range, power, multiplier, criticals, penetration, 0, 1);
-        }
-
-        Projectile(float x, float y, float dx, float dy, float range, int power, float multiplier, float[] criticals,
+        Projectile(int id, float x, float y, float dx, float dy, float speed, float range, int power, float multiplier, float[] criticals,
                    float penetration, float splash, int targets) {
+            this.id = id;
             this.x = x;
             this.y = y;
             this.dx = dx;
             this.dy = dy;
+            this.speed = speed;
             this.remaining = range;
             this.multiplier = multiplier;
             this.power = power;
@@ -846,6 +855,16 @@ public final class DungeonEncounter {
             this.splash = splash;
             this.targets = targets;
             this.criticals = criticals;
+        }
+
+        float contact(float targetX, float targetY, float radius) {
+            float offsetX = targetX - x, offsetY = targetY - y;
+            float along = offsetX * dx + offsetY * dy;
+            float side = offsetX * dy - offsetY * dx;
+            float chordSquared = radius * radius - side * side;
+            if (chordSquared < 0) return Float.POSITIVE_INFINITY;
+            float halfChord = (float) Math.sqrt(chordSquared);
+            return along + halfChord < 0 ? Float.POSITIVE_INFINITY : Math.max(0, along - halfChord);
         }
     }
 

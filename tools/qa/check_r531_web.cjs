@@ -210,10 +210,10 @@ with Image.open(sys.argv[1]) as screen:
         await waitAsset(idleSource);
         await shot("developer");
         assert.equal(received.some(url => lightSource.test(url)), false, "LITE không nạp material");
-        for (let i = 0; i < 9; i++) {
-            await key("ArrowDown", "ArrowDown", 40, 80);
-            await delay(35);
-        }
+        await key("ArrowUp", "ArrowUp", 38, 80);
+        await key("ArrowUp", "ArrowUp", 38, 80);
+        await key("Enter", "Enter", 13, 45);
+        await key("ArrowUp", "ArrowUp", 38, 80);
         await shot("developer-shader-selection");
         await key("Enter", "Enter", 13, 45);
         await waitAsset(lightSource);
@@ -229,7 +229,7 @@ with Image.open(sys.argv[1]) as screen:
         await key("ArrowDown", "ArrowDown", 40, 60);
         await key("Enter", "Enter", 13, 60);
         await shot("settings");
-        console.log("PASS lazy sprite LITE, material LIT, Developer F8, Dash, Pause và Settings");
+        console.log("PASS lazy sprite LITE, material LIT với VFX tắt, Developer F8, Dash, Pause và Settings");
     } else if (page.endsWith("dev.html")) {
         await key("F3", "F3", 114);
         await delay(850);

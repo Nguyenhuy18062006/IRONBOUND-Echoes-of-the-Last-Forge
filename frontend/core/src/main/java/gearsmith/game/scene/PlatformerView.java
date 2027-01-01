@@ -844,7 +844,7 @@ public final class PlatformerView implements Disposable {
         batch.draw(background, x, y, width, height);
         lightX = x + width * (camp ? 0.117f : 0.82f);
         lightY = y + height * (camp ? 0.30f : 0.35f);
-        if (showEffects && lighting.enabled() && backgroundLight != null) {
+        if (lighting.enabled() && backgroundLight != null) {
             int src = batch.getBlendSrcFunc(), dst = batch.getBlendDstFunc();
             int srcAlpha = batch.getBlendSrcFuncAlpha(), dstAlpha = batch.getBlendDstFuncAlpha();
             batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE);
@@ -1050,10 +1050,6 @@ public final class PlatformerView implements Disposable {
     }
 
     private void drawActor(SpriteBatch batch, JsonValue binding, int frame, float x, float y, float height, int facing) {
-        if (!showEffects) {
-            art.drawBinding(batch, binding, frame, x, world.height - y, height, facing);
-            return;
-        }
         Texture material = lighting.usesMaterial() ? art.material(binding) : null;
         lighting.begin(batch, material, material != null && art.flipped(binding, facing), lightX, lightY, reduceFlash);
         try {
@@ -1109,7 +1105,7 @@ public final class PlatformerView implements Disposable {
         String action = idleBreathing.mode().action;
         JsonValue active = art.heroBinding(id, familyId, action);
         if (active != null) {
-            if (art.prepareIdle(active, showEffects && lighting.usesMaterial())) {
+            if (art.prepareIdle(active, lighting.usesMaterial())) {
                 drawBinding(batch, active, idleBreathing.phase(), 1f, x, y, facing);
                 return;
             }
@@ -1130,7 +1126,7 @@ public final class PlatformerView implements Disposable {
         JsonValue idle = baseArt.action(group, "idle");
         R5Assets.Frame first = baseArt.frame(idle, 0);
         drawnHeroFrame = slot;
-        if (showEffects) lighting.begin(batch, null, false, lightX, lightY, reduceFlash);
+        lighting.begin(batch, null, false, lightX, lightY, reduceFlash);
         try {
             baseArt.frame(idle, slot).drawAt(batch, x, world.height - y, first.scaleForHeight(HERO_HEIGHT),
                 baseArt.flipped(group, facing));

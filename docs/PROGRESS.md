@@ -1,5 +1,11 @@
 # Tiến độ thực tế
 
+## R5.3.2 · M3, va chạm đạn và ánh sáng
+
+- **PASS mô phỏng và build hai nền tảng** với `:core:r521Regression :lwjgl3:installDist :html:standalone`. Ca đỏ `pre-projectile/result.log` tái hiện mục tiêu đứng trước tường bị bỏ qua khi cả hai nằm trên đoạn đạn đi trong cùng tick. Hồi quy mới kiểm chạm gần nhất, tường mỏng, bục một chiều, 36 lần chạm theo 12 tổ hợp và một lượt bắn Rogue Native phát hai ID đạn, tiêu đúng chi phí gốc 8 → 6. [Log build](../build/qa/r532-final/m3-combat-lighting-build.log).
+- **PASS render WebGL** với `python -X utf8 tools/qa/run_web_smoke.py --output build/qa/r532-final/web-vfx-independent-after`. LITE tải sprite và LIT tải material khi VFX đang tắt. Lượt nền thiếu request material cùng ca kiểm thử. [Log WebGL](../build/qa/r532-final/web-vfx-independent-after/result.log).
+- **NOT RUN** phần nghiệm thu theo từng viên đạn và socket nhả. Hình học giữ va chạm trên đoạn đường đi, và mặt trên của bục một chiều chặn đạn đi xuống. Còn đối chiếu thân địch, grip/muzzle, lượt trúng trên không và nhịp combo của địch ở HP chuẩn. Ma trận M4 vẫn mở.
+
 ## R5.3.2 · M2, lưu hai phòng thử
 
 | Hạng mục | Kết quả | Bằng chứng và cách chạy |

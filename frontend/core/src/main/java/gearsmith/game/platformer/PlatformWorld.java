@@ -109,10 +109,34 @@ public final class PlatformWorld {
     }
 
     public boolean clearLine(float fromX, float fromY, float toX, float toY) {
+        return firstSolidFraction(fromX, fromY, toX, toY) == 1;
+    }
+
+    public float projectileFraction(float fromX, float fromY, float toX, float toY) {
+        if (!openPoint(fromX, fromY)) return 0;
         float dx = toX - fromX, dy = toY - fromY;
+        float fraction = firstSolidFraction(fromX, fromY, toX, toY);
+        if (toX < 0) fraction = Math.min(fraction, -fromX / dx);
+        else if (toX > width) fraction = Math.min(fraction, (width - fromX) / dx);
+        if (toY < 0) fraction = Math.min(fraction, -fromY / dy);
+        else if (toY > height) fraction = Math.min(fraction, (height - fromY) / dy);
+        if (dy > 0) {
+            for (Surface surface : surfaces) {
+                if (!surface.oneWay || fromY > surface.top || toY <= surface.top) continue;
+                float hit = (surface.top - fromY) / dy;
+                float x = fromX + hit * dx;
+                if (x > surface.left && x < surface.right) fraction = Math.min(fraction, hit);
+            }
+        }
+        return fraction;
+    }
+
+    private float firstSolidFraction(float fromX, float fromY, float toX, float toY) {
+        float dx = toX - fromX, dy = toY - fromY;
+        float fraction = 1;
         for (Surface surface : surfaces) {
             if (surface.oneWay) continue;
-            float enter = 0, leave = 1;
+            float enter = 0, leave = fraction;
             if (dx == 0) {
                 if (fromX <= surface.left || fromX >= surface.right) continue;
             } else {
@@ -127,9 +151,9 @@ public final class PlatformWorld {
                 enter = Math.max(enter, Math.min(a, b));
                 leave = Math.min(leave, Math.max(a, b));
             }
-            if (enter < leave) return false;
+            if (enter < leave) fraction = enter;
         }
-        return true;
+        return fraction;
     }
 
     Surface support(float x, float y, float radius, Surface ignored) {

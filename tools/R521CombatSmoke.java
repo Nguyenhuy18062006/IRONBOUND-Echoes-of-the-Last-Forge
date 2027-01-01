@@ -31,6 +31,8 @@ public final class R521CombatSmoke {
             for (int slot = 0; slot < 2; slot++) skill(hero, slot);
         }
         terrain();
+        projectileBeforeWall();
+        rogueVolley();
         attackGesture();
         System.out.println("PASS: chuỗi ba đòn của bốn lớp, tám kỹ năng, giới hạn tầng và tuần tra.");
     }
@@ -209,16 +211,59 @@ public final class R521CombatSmoke {
         require(!obstruction.clearLine(120, 40, 146, 40), "tia ngang không xuyên tường mỏng");
         require(!obstruction.clearLine(120, 18, 146, 45), "tia chéo không xuyên tường mỏng");
         require(obstruction.clearLine(120, 20, 146, 20), "tia lướt trên biên tường");
+        require(Math.abs(obstruction.projectileFraction(120, 40, 146, 40) - 12f / 26) < 0.0001,
+            "Đạn tốc độ cao chạm mặt gần nhất của tường");
+        require(f.world.projectileFraction(510, 390, 510, 430) == 0.5f
+            && f.world.projectileFraction(510, 430, 510, 390) == 1, "Bục một chiều chặn từ mặt trên");
     }
 
     private static void require(boolean pass, String message) {
         if (!pass) throw new AssertionError(message);
     }
 
+    private static void projectileBeforeWall() {
+        PlatformWorld world = new PlatformWorld(1440, 720, new PlatformWorld.Surface[] {
+            new PlatformWorld.Surface(0, 610, 1440, 110, false),
+            new PlatformWorld.Surface(151, 560, 1, 80, false),
+        }, new PlatformWorld.Ladder[0]);
+        for (boolean nearTarget : new boolean[] {true, false}) {
+            Fixture f = new Fixture(HEROES.get(2), 169, 610, world);
+            f.combat.useProjectileWeapon(new DungeonEncounter.ProjectileWeapon(1, 1, 6, 12000, 0, 180, 0.5f));
+            DungeonEncounter.Rat near = new DungeonEncounter.Rat("enemy.clockwork_guard", 130, 610, 74, 0, 0,
+                new gearsmith.game.combat.EnemyAttack[0], 0);
+            DungeonEncounter.Rat far = new DungeonEncounter.Rat("enemy.clockwork_guard", 169, 610, 74, 0, 0,
+                new gearsmith.game.combat.EnemyAttack[0], 0);
+            if (!nearTarget) near.hp = 0;
+            f.combat.activateEnemies(new DungeonEncounter.Rat[] {far, near});
+            int ammo = f.combat.ammunition();
+            f.step(true, false);
+            for (int tick = 0; tick < 80 && !f.combat.projectileFired(); tick++) f.step(false, false);
+            require(f.combat.projectileFired() && f.combat.ammunition() == ammo - 1, "Bắn và tiêu một viên đúng tick");
+            require(!nearTarget || near.hp < 74, "Đạn phải trúng địch trước khi tới tường trong cùng tick");
+            require(far.hp == 74 && f.combat.projectiles().isEmpty(), "Đạn dừng ở địch hoặc tường, không xuyên tới địch phía sau");
+        }
+    }
+
+    private static void rogueVolley() {
+        JsonValue rogue = HEROES.get(2);
+        Fixture f = new Fixture(rogue, 290, 610);
+        int ammo = f.combat.ammunition();
+        int cost = rogue.require("primaryAttack").getInt("ammoCost");
+        f.step(true, false);
+        for (int tick = 0; tick < 80 && !f.combat.projectileFired(); tick++) f.step(false, false);
+        require(f.combat.projectiles().size() == 2 && f.combat.ammunition() == ammo - cost,
+            "Một lần bóp cò của Rogue Native phát hai viên và trừ đúng chi phí lượt bắn");
+        DungeonEncounter.Projectile first = f.combat.projectiles().get(0);
+        DungeonEncounter.Projectile second = f.combat.projectiles().get(1);
+        require(first.id != second.id && first.dx == second.dx, "Mỗi viên có ID riêng và đi đúng hướng nhả");
+        System.out.printf("VOLLEY %d/%d ammo=%d->%d%n", first.id, second.id, ammo, f.combat.ammunition());
+    }
+
     private static final class Fixture {
-        final PlatformWorld world = new PlatformWorld(1440, 720,
+        private static final PlatformWorld DEFAULT_WORLD = new PlatformWorld(1440, 720,
             new PlatformWorld.Surface[] {new PlatformWorld.Surface(0, 610, 1440, 110, false),
                 new PlatformWorld.Surface(480, 410, 100, 28, true)}, new PlatformWorld.Ladder[0]);
+        final PlatformWorld world;
         final PlatformMotion motion;
         final DungeonEncounter combat;
         final PlatformCombat input;
@@ -226,6 +271,11 @@ public final class R521CombatSmoke {
         final String school;
 
         Fixture(JsonValue hero, float x, float y) {
+            this(hero, x, y, DEFAULT_WORLD);
+        }
+
+        Fixture(JsonValue hero, float x, float y, PlatformWorld world) {
+            this.world = world;
             JsonValue stats = hero.require("stats");
             school = hero.require("weapon").getString("weaponSchool");
             combat = R5GameplayData.readCombat(BASE, new float[][] {{x, y}}, hero, school);
