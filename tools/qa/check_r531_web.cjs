@@ -8,6 +8,7 @@ const dashReview = process.argv[5] === "dash-b";
 const idleReview = process.argv[5] === "r532";
 const gateReview = process.argv[5] === "gates";
 const saveReview = process.argv[5] === "save";
+const airMagicReview = process.argv[5] === "air-magic";
 const delay = run => new Promise(resolve => setTimeout(resolve, run));
 
 (async () => {
@@ -57,7 +58,7 @@ const delay = run => new Promise(resolve => setTimeout(resolve, run));
     await call("Runtime.enable");
     await call("Network.enable");
     await call("Log.enable");
-    if (dashReview || idleReview || gateReview || saveReview) {
+    if (dashReview || idleReview || gateReview || saveReview || airMagicReview) {
         await call("Emulation.setDeviceMetricsOverride", {width: 960, height: 690, deviceScaleFactor: 1, mobile: false});
     }
     await call("Page.navigate", {url: page});
@@ -122,7 +123,35 @@ with Image.open(sys.argv[1]) as screen:
     };
     const distance = (a, b) => Array.from(a).filter((value, i) => value !== b[i]).length;
     await shot("menu");
-    if (saveReview && page.endsWith("dev.html")) {
+    if (airMagicReview && page.endsWith("dev.html")) {
+        await key("F8", "F8", 119);
+        await delay(800);
+        await key("ArrowDown", "ArrowDown", 40);
+        await key("Enter", "Enter", 13);
+        await key("Enter", "Enter", 13);
+        await key("F8", "F8", 119);
+        await delay(450);
+        await key("d", "KeyD", 68, 185);
+        await shot("magic-ground");
+        const point = await call("Runtime.evaluate", {
+            expression: "(() => { const r = document.querySelector('#game canvas').getBoundingClientRect(); return {x:r.x+100,y:r.y+r.height/2}; })()",
+            returnByValue: true
+        });
+        const mouse = (type, buttons) => call("Input.dispatchMouseEvent", {
+            type, buttons, button: "left", clickCount: 1, ...point.result.value
+        });
+        await event("rawKeyDown", " ", "Space", 32);
+        await delay(40);
+        await mouse("mousePressed", 1);
+        await delay(40);
+        await mouse("mouseReleased", 0);
+        await delay(224);
+        await shot("magic-air");
+        await event("keyUp", " ", "Space", 32);
+        assert.ok(received.some(url => url.includes("/r521/enemy-bodies-")), "Có dữ liệu thân địch trong Web");
+        assert.notDeepEqual(fs.readFileSync(output + "/magic-air.png"), fs.readFileSync(output + "/magic-ground.png"));
+        console.log("PASS WebGL chọn Magic, nhảy và nhả chuột");
+    } else if (saveReview && page.endsWith("dev.html")) {
         const readSave = async () => {
             const value = await call("Runtime.evaluate", {
                 expression: "Object.values(localStorage).find(value => value.includes('ironbound-platformer')) || ''",

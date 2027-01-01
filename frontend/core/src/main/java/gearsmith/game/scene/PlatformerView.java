@@ -48,7 +48,6 @@ public final class PlatformerView implements Disposable {
     private static final String[] WEAPONS = {"Vũ khí lớp", "Cung", "Trượng"};
     private static final String[] ENEMIES = {"rat", "clockwork_guard", "root_scuttler", "cinder_driller",
         "archive_warden", "jailer", "grove_sentinel", "furnace_overseer", "final_forge_guardian"};
-    private static final float[] ENEMY_HEIGHT = {34, 122, 54, 126, 129, 201, 205, 211, 247};
     private static final String[] BOSS_NAMES = {"Quản ngục", "Vệ binh Rừng Tro", "Giám quản Lò Nung", "Hộ vệ Lò Rèn Cuối"};
     private static final Color HUD_GOLD = Color.valueOf("ffe0b2");
     private static final Color HUD_HEALTH = Color.valueOf("bc4742");
@@ -73,6 +72,7 @@ public final class PlatformerView implements Disposable {
     private final PlatformSceneData scenes;
     private final PlatformSceneData.Gate[] gates;
     private final JsonValue baseData;
+    private final JsonValue enemyBodies;
     private final JsonValue actions;
     private final PlatformWorld world;
     private final PlatformWorld.Surface[] surfaces;
@@ -137,6 +137,7 @@ public final class PlatformerView implements Disposable {
         hudMeter = baseArt.cell("ui.meter", "cell_0");
         portraitFrame = baseArt.cell("ui.portrait_frame", "cell_0");
         baseData = resources.baseData;
+        enemyBodies = resources.enemyBodies;
         actions = baseData.require("actions");
         scene = arrival.scene;
         layout = scenes.layout(scene);
@@ -276,6 +277,7 @@ public final class PlatformerView implements Disposable {
             R5GameplayData.readRewards(baseArt.manifest().require("campaign").require("enemyXp")), weaponSchool,
             speedScale, baseEmber, scene, camp);
         if (save != null) session.restore(save, world);
+        bindSession();
         resetPresentation();
     }
 
@@ -291,6 +293,7 @@ public final class PlatformerView implements Disposable {
                 if (!id.equals(source.getString("asset"))) throw new IllegalArgumentException("Spawn mismatch " + scene);
                 DungeonEncounter.Rat enemy = R5GameplayData.readEnemy(definitions.require(id),
                     enemyFeet[index][0], enemyFeet[index][1], activeCombat);
+                enemy.setBodyHeight(enemyBodies.getFloat(id));
                 enemy.spawnId = R5GameplayData.spawnId(scene, source);
                 result[index++] = enemy;
             }
@@ -299,6 +302,7 @@ public final class PlatformerView implements Disposable {
         String asset = "enemy." + ENEMIES[enemyType];
         JsonValue definition = baseArt.manifest().require("campaign").require("enemies").require(asset);
         DungeonEncounter.Rat preview = R5GameplayData.readEnemy(definition, enemyFeet[0][0], enemyFeet[0][1], activeCombat);
+        preview.setBodyHeight(enemyBodies.getFloat(asset));
         preview.spawnId = "preview/" + scene + "/" + asset;
         return new DungeonEncounter.Rat[] {preview};
     }
@@ -309,6 +313,21 @@ public final class PlatformerView implements Disposable {
         encounter = session.encounter();
         progression = session.progression();
         combatInputs = session.combat();
+        encounter.useProjectileOrigin(this::airMagicOrigin);
+    }
+
+    private boolean airMagicOrigin(float x, float y, int facing, float[] worldPoint) {
+        if (!"magic".equals(weaponSchool) || !combatInputs.airborne() || encounter.heavySwing()) return false;
+        JsonValue binding = art.heroBinding(HEROES[hero], FAMILIES[family], "air_attack");
+        float time = encounter.hammerElapsed(), duration = encounter.swingDuration();
+        if (binding != null && art.hasContactMarker(binding)) {
+            time = heroContactTime(binding, time);
+            duration = 1;
+        }
+        if (!art.socketOffset(binding, "release", time, duration, HERO_HEIGHT, facing, worldPoint)) return false;
+        worldPoint[0] = x + worldPoint[0];
+        worldPoint[1] = y - worldPoint[1];
+        return true;
     }
 
     private void resetPresentation() {
@@ -718,7 +737,10 @@ public final class PlatformerView implements Disposable {
             audio.play(encounter.enemyImpact() + ".active");
         }
         if (encounter.projectileFired()) {
-            emitHeroEffect("ProjectileReleased", weaponSchool);
+            DungeonEncounter.Projectile release = encounter.lastRelease();
+            if (release != null && release.socketShot) {
+                effects.emitAt("ProjectileReleased", weaponSchool, release.originX, world.height - release.originY, release.dx < 0 ? -1 : 1);
+            } else emitHeroEffect("ProjectileReleased", weaponSchool);
             String cue = "firearm".equals(weaponSchool) ? "gun" : "alchemy".equals(weaponSchool) ? "flask" : weaponSchool;
             audio.play("combat.cast." + cue);
         }
@@ -738,7 +760,10 @@ public final class PlatformerView implements Disposable {
             enemyX[i] = rat.x;
             if (session.enemyTookDamage(i)) {
                 hitTime[i] = 0;
-                effects.emit("HitConfirmed", weaponSchool, rat.x, world.height - rat.y, encounter.actionFacing());
+                DungeonEncounter.Projectile impact = encounter.socketImpact(rat);
+                if (impact != null) {
+                    effects.emitAt("HitConfirmed", weaponSchool, impact.x, world.height - impact.y, impact.dx < 0 ? -1 : 1);
+                } else effects.emit("HitConfirmed", weaponSchool, rat.x, world.height - rat.y, encounter.actionFacing());
                 if (encounter.heavySwing() && encounter.hammerHit()) {
                     effects.emit("HeavyHitConfirmed", weaponSchool, rat.x, world.height - rat.y, encounter.actionFacing());
                 }
@@ -784,7 +809,9 @@ public final class PlatformerView implements Disposable {
         drawEnemies(batch);
         baseScene.gadgets(batch, combatInputs.skills());
         for (DungeonEncounter.Projectile shot : encounter.projectiles()) {
-            baseScene.projectile(batch, weaponSchool, shot.x, shot.y - 8, shot.dx);
+            if (shot.socketShot) {
+                baseScene.projectileAt(batch, weaponSchool, shot.renderX(fraction), shot.renderY(fraction), shot.dx);
+            } else baseScene.projectile(batch, weaponSchool, shot.x, shot.y - 8, shot.dx);
         }
         float x = motion.renderX(fraction), y = motion.renderY(fraction);
         if (showEffects) {
@@ -905,7 +932,7 @@ public final class PlatformerView implements Disposable {
             DungeonEncounter.Rat rat = rats[i];
             String enemy = rat.assetId.substring("enemy.".length());
             int type = java.util.Arrays.asList(ENEMIES).indexOf(enemy);
-            float height = ENEMY_HEIGHT[type];
+            float height = rat.bodyHeight();
             JsonValue newAttack = rat.attack == null ? null : art.reviewedAttack(rat.attack.id);
             String action = rat.hp == 0 ? "defeat" : rat.hurt > 0 || rat.stagger > 0 ? "hurt"
                 : rat.phaseTransition > 0 ? "phase_transition" : newAttack == null && rat.boss() && rat.windup > 0 ? "telegraph"
@@ -1300,11 +1327,13 @@ public final class PlatformerView implements Disposable {
         private final ForgeLighting lighting = new ForgeLighting();
         private final R5Audio audio;
         private final JsonValue baseData;
+        private final JsonValue enemyBodies;
         private final PlatformSceneData scenes;
 
         public Resources(R5Audio.Mix mix) {
             JsonReader reader = new JsonReader();
             baseData = reader.parse(Gdx.files.internal("exploration/scenes.json"));
+            enemyBodies = reader.parse(Gdx.files.internal("r521/enemy-bodies.json"));
             scenes = new PlatformSceneData(reader.parse(Gdx.files.internal("r521/layouts.json")));
             audio = new R5Audio(baseArt.manifest().require("audio"), mix);
         }

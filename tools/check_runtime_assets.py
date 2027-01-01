@@ -6,14 +6,14 @@ from pathlib import Path
 from zipfile import ZipFile
 
 
-RUNTIME_ROOTS = {'r5', 'r521', 'r522', 'r53', 'audio', 'assets'}
-SHARED = {'exploration/scenes.json', 'exploration/vietnamese.fnt', 'exploration/vietnamese.png',
-          'exploration/licenses/NotoSans-OFL.txt'}
+RUNTIME = json.loads((Path(__file__).resolve().parents[1] / 'gradle/runtime-assets.json').read_bytes())
+RUNTIME_ROOTS = {p.split('/', 1)[0] for p in RUNTIME['trees'] + RUNTIME['files']}
 
 
 def allowed(path):
-    return (path in SHARED or path in {'exploration', 'exploration/licenses'}
-            or path.startswith('exploration/licenses/') or path.split('/', 1)[0] in RUNTIME_ROOTS)
+    return (path in RUNTIME['files'] or path == 'assets'
+            or any(path == tree or path.startswith(tree + '/') for tree in RUNTIME['trees'])
+            or any(p.startswith(path + '/') for p in RUNTIME['trees'] + RUNTIME['files']))
 
 
 def required_assets(root):
@@ -25,14 +25,17 @@ def required_assets(root):
     shaders = {f'r53/shaders/{name}' for name in ('sprite.vert', 'lite.frag', 'lit.frag')}
     manifests = {p.relative_to(root).as_posix() for p in new.rglob('*.json')}
     audio = json.loads((root / 'r5/assets.json').read_bytes())['audio']['tracks']
-    return textures | materials | air | shaders | manifests | SHARED | {track['path'] for track in audio.values()}
+    catalog = set(RUNTIME['files']) | {'exploration/licenses/NotoSans-OFL.txt'}
+    for directory in RUNTIME['trees']:
+        catalog.update(p.relative_to(root).as_posix() for p in (root / directory).rglob('*') if p.is_file())
+    return textures | materials | air | shaders | manifests | catalog | {track['path'] for track in audio.values()}
 
 
 def validate_jar(path, required):
     with ZipFile(path) as archive:
         entries = {item.filename for item in archive.infolist() if not item.is_dir()}
     assets = {name for name in entries if name.partition('/')[0] in
-              {'characters', 'enemies', 'effects', 'exploration', 'maps', 'props', 'items'} | RUNTIME_ROOTS}
+              {'characters', 'enemies', 'effects', 'assets', 'maps', 'props', 'items'} | RUNTIME_ROOTS}
     assert not (required - entries), f'{path}: thiếu {sorted(required - entries)}'
     assert all(allowed(name) for name in assets), f'{path}: sinh thêm {sorted(p for p in assets if not allowed(p))}'
     print(f'{path}: PASS {len(assets)} runtime files, {path.stat().st_size:,} byte')

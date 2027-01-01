@@ -15,4 +15,5 @@ subprojects {
 ext {
     gdxVersion = '1.13.1'
     gwtVersion = '2.12.2'
+    runtimeAssets = new groovy.json.JsonSlurper().parse(file('gradle/runtime-assets.json'))
 }

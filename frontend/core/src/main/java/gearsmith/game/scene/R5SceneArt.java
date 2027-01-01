@@ -259,6 +259,10 @@ final class R5SceneArt {
     }
 
     void projectile(SpriteBatch batch, String school, float x, float y, float direction) {
+        projectileAt(batch, school, x, y - 8, direction);
+    }
+
+    void projectileAt(SpriteBatch batch, String school, float x, float y, float direction) {
         String group = "vfx.source.combat_clean", cell;
         int size;
         switch (school) {
@@ -268,7 +272,7 @@ final class R5SceneArt {
             default: cell = "bullet_tracer"; size = 5; break;
         }
         R5Assets.Frame frame = assets.cell(group, cell);
-        frame.drawAt(batch, x, height - y + 8, frame.scaleForHeight(size), direction < 0);
+        frame.drawAt(batch, x, height - y, frame.scaleForHeight(size), direction < 0);
     }
 
     void gadgets(SpriteBatch batch, ClassActions state) {

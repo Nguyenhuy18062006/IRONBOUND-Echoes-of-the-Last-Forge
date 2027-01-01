@@ -1,0 +1,11 @@
+{
+  "enemy.rat": 34,
+  "enemy.clockwork_guard": 122,
+  "enemy.root_scuttler": 54,
+  "enemy.cinder_driller": 126,
+  "enemy.archive_warden": 129,
+  "enemy.jailer": 201,
+  "enemy.grove_sentinel": 205,
+  "enemy.furnace_overseer": 211,
+  "enemy.final_forge_guardian": 247
+}

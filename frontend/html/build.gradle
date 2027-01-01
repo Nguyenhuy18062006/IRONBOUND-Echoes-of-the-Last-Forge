@@ -16,6 +16,7 @@ dependencies {
 
 def frontend = projectDir.parentFile
 def gameAssets = new File(frontend, 'assets')
+def runtimeAssets = rootProject.ext.runtimeAssets
 def gwtRoot = layout.buildDirectory.dir('gwt-web')
 def npm = System.getProperty('os.name').startsWith('Windows') ? 'npm.cmd' : 'npm'
 
@@ -64,16 +65,20 @@ tasks.register('dist', Sync) {
 tasks.register('standalone', Sync) {
     dependsOn 'compileGwt'
     from(gwtRoot) {
-        include 'game/**', 'assets/assets.txt', 'assets/audio/**', 'assets/r5/**', 'assets/r521/**',
-            'assets/r522/**', 'assets/r53/**', 'assets/exploration/scenes-*.json',
-            'assets/exploration/vietnamese-*.fnt', 'assets/exploration/vietnamese-*.png', 'assets/exploration/licenses/**'
+        include 'game/**', 'assets/assets.txt'
+        include runtimeAssets.trees.collect { 'assets/' + it + '/**' }
+        include runtimeAssets.files.collect { String path ->
+            def extension = path.lastIndexOf('.')
+            'assets/' + path.substring(0, extension) + '-*' + path.substring(extension)
+        }
         filesMatching('assets/assets.txt') {
             filter { String line ->
-                def path = line.split(':', 3)[1]
-                def roots = ['assets', 'audio', 'r5', 'r521', 'r522', 'r53', 'exploration']
-                def shared = ['exploration/scenes.json', 'exploration/vietnamese.fnt', 'exploration/vietnamese.png']
-                (path in roots || path in shared || path == 'exploration/licenses' || path.startsWith('exploration/licenses/')
-                    || path.tokenize('/').first() in (roots - ['exploration', 'assets'])) ? line : null
+                def fields = line.split(':', 3)
+                def path = fields[1]
+                def inTree = runtimeAssets.trees.any { path == it || path.startsWith(it + '/') }
+                def parent = fields[0] == 'd' && (path == 'assets'
+                    || (runtimeAssets.trees + runtimeAssets.files).any { it.startsWith(path + '/') })
+                (inTree || parent || path in runtimeAssets.files) ? line : null
             }
             // Preloader của libGDX đọc cờ preload sau khi tách theo LF.
             filter(FixCrLfFilter, eol: FixCrLfFilter.CrLf.newInstance('lf'))

@@ -32,6 +32,10 @@ public final class DungeonEncounter {
     private final List<Projectile> projectiles = new ArrayList<>();
     private int nextProjectileId;
     private ProjectileListener projectileListener;
+    private ProjectileOrigin projectileOrigin;
+    private final float[] launchPoint = new float[2];
+    private Projectile lastRelease, socketImpact;
+    private Rat socketTarget;
     private int bonusGuard;
     private float bonusGuardTime;
     private int shield;
@@ -259,7 +263,7 @@ public final class DungeonEncounter {
     public void skillShot(ClassSkill skill, float x, float y, float dx, float dy) {
         if (projectileWeapon == null) return;
         float range = skill.range > 0 ? skill.range : hammer.range;
-        launch(new Projectile(++nextProjectileId, skill.id, x, y, dx, dy, projectileWeapon.speed, range, attack,
+        launch(new Projectile(++nextProjectileId, skill.id, x, y, dx, dy, false, projectileWeapon.speed, range, attack,
             skill.multiplier, new float[rats.length], skill.penetration, 0, 1));
     }
 
@@ -350,6 +354,8 @@ public final class DungeonEncounter {
     public void step(float dt, float x, float y, DodgeAction dodge, Walkable walkable) {
         hammerHit = ratContact = parryHit = dodgeAvoidedHit = false;
         projectileFired = reloadCommitted = blockCommitted = false;
+        lastRelease = socketImpact = null;
+        socketTarget = null;
         attackCommitted = false;
         enemyImpact = enemyWarning = null;
         if (health == 0) return;
@@ -372,7 +378,7 @@ public final class DungeonEncounter {
         hammerRemaining = Math.max(0, hammerRemaining - dt);
         if (before < swingContact && hammerElapsed() >= swingContact) {
             attackCommitted = true;
-            if (projectileWeapon != null && !counterSwing && !emergency) fire(x, y);
+            if (projectileWeapon != null && !counterSwing && !emergency) fire(x, y, walkable);
             else strike(x, y, walkable);
         }
         stepProjectiles(dt, walkable);
@@ -514,11 +520,19 @@ public final class DungeonEncounter {
         }
     }
 
-    private void fire(float x, float y) {
+    private void fire(float x, float y, Walkable walkable) {
         ProjectileWeapon weapon = projectileWeapon;
         if (!practicing()) {
             ammunition -= weapon.ammoCost;
             if (hammer == nativePrimary) nativeAmmo = ammunition;
+        }
+        int facing = hammerX < 0 ? -1 : 1;
+        boolean socketShot = projectileOrigin != null && projectileOrigin.resolve(x, y, facing, launchPoint);
+        if (socketShot) {
+            if ((launchPoint[0] - x) * facing < 0 || walkable.projectileFraction(x, y, launchPoint[0], launchPoint[1]) < 1
+                || !walkable.contains(launchPoint[0], launchPoint[1])) return;
+            x = launchPoint[0];
+            y = launchPoint[1];
         }
         projectileFired = true;
         float[] criticalByTarget = new float[rats.length];
@@ -528,13 +542,15 @@ public final class DungeonEncounter {
         float splash = sharedCharge ? secondarySplash : weapon.splash;
         int targets = sharedCharge ? secondaryTargets : hammer.maxTargets;
         for (int shot = 0; shot < weapon.count; shot++) {
-            launch(new Projectile(++nextProjectileId, heavySwing ? "charged" : "primary", x, y, hammerX, hammerY, weapon.speed, range,
+            launch(new Projectile(++nextProjectileId, heavySwing ? "charged" : "primary", x, y, hammerX, hammerY, socketShot,
+                weapon.speed, range,
                 attack, multiplier, criticalByTarget, 0, splash, targets));
         }
     }
 
     private void launch(Projectile projectile) {
         projectiles.add(projectile);
+        lastRelease = projectile;
         if (projectileListener != null) projectileListener.released(projectile);
     }
 
@@ -550,13 +566,15 @@ public final class DungeonEncounter {
             for (int target = 0; target < rats.length; target++) {
                 Rat rat = rats[target];
                 if (rat.hp <= 0) continue;
-                float hit = p.contact(rat.x, rat.y, RAT_SPACING / 2);
+                float hit = p.contact(rat, RAT_SPACING / 2);
                 if (hit < contact && (wall < 1 ? hit < travel : hit <= travel)) {
                     first = target;
                     contact = hit;
                 }
             }
             if (first < 0) contact = travel;
+            p.previousX = p.x;
+            p.previousY = p.y;
             p.x += p.dx * contact;
             p.y += p.dy * contact;
             p.remaining -= contact;
@@ -590,6 +608,10 @@ public final class DungeonEncounter {
         Rat enemy = rats[target];
         int before = enemy.hp;
         hit(enemy, projectile.power, projectile.multiplier * projectile.criticals[target], projectile.penetration);
+        if (projectile.socketShot) {
+            socketImpact = projectile;
+            socketTarget = enemy;
+        }
         if (projectileListener != null) projectileListener.hit(projectile, enemy, before, enemy.hp);
     }
 
@@ -655,6 +677,9 @@ public final class DungeonEncounter {
     public int magazineCapacity() { return projectileWeapon == null ? 0 : projectileWeapon.capacity; }
     public List<Projectile> projectiles() { return projectiles; }
     public void observeProjectiles(ProjectileListener listener) { projectileListener = listener; }
+    public void useProjectileOrigin(ProjectileOrigin origin) { projectileOrigin = origin; }
+    public Projectile lastRelease() { return lastRelease; }
+    public Projectile socketImpact(Rat target) { return target == socketTarget ? socketImpact : null; }
     public boolean charging() { return charging; }
     public void cancelCharge() {
         charging = false;
@@ -712,6 +737,10 @@ public final class DungeonEncounter {
         void hit(Projectile projectile, Rat target, int healthBefore, int healthAfter);
     }
 
+    public interface ProjectileOrigin {
+        boolean resolve(float actorX, float actorY, int facing, float[] worldPoint);
+    }
+
     public interface Walkable {
         boolean contains(float x, float y);
 
@@ -740,6 +769,9 @@ public final class DungeonEncounter {
         public final String assetId;
         public String spawnId;
         public final int maxHealth;
+        private float bodyHeight;
+        public void setBodyHeight(float height) { bodyHeight = height; }
+        public float bodyHeight() { return bodyHeight; }
         public final float attackLead;
         final int defense;
         private float armorLoss, armorLossTime;
@@ -845,7 +877,10 @@ public final class DungeonEncounter {
     public static final class Projectile {
         public final int id;
         public final String source;
+        public final boolean socketShot;
+        public final float originX, originY;
         public float x, y;
+        private float previousX, previousY;
         public final float dx, dy;
         private final float speed;
         private final float multiplier;
@@ -856,13 +891,14 @@ public final class DungeonEncounter {
         private final float[] criticals;
         private float remaining;
 
-        Projectile(int id, String source, float x, float y, float dx, float dy, float speed, float range, int power,
+        Projectile(int id, String source, float x, float y, float dx, float dy, boolean socketShot, float speed, float range, int power,
                    float multiplier, float[] criticals,
                    float penetration, float splash, int targets) {
             this.id = id;
             this.source = source;
-            this.x = x;
-            this.y = y;
+            this.x = previousX = originX = x;
+            this.y = previousY = originY = y;
+            this.socketShot = socketShot;
             this.dx = dx;
             this.dy = dy;
             this.speed = speed;
@@ -875,8 +911,16 @@ public final class DungeonEncounter {
             this.criticals = criticals;
         }
 
-        float contact(float targetX, float targetY, float radius) {
-            float offsetX = targetX - x, offsetY = targetY - y;
+        public float renderX(float blend) { return previousX + (x - previousX) * blend; }
+        public float renderY(float blend) { return previousY + (y - previousY) * blend; }
+
+        float contact(Rat target, float radius) {
+            float offsetX = target.x - x, offsetY = target.y - y;
+            if (socketShot && target.bodyHeight > 0) {
+                float along = offsetX * dx;
+                if (y < target.y - target.bodyHeight || y > target.y || along + radius < 0) return Float.POSITIVE_INFINITY;
+                return Math.max(0, along - radius);
+            }
             float along = offsetX * dx + offsetY * dy;
             float side = offsetX * dy - offsetY * dx;
             float chordSquared = radius * radius - side * side;

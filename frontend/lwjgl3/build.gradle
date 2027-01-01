@@ -20,29 +20,26 @@ tasks.named('run', JavaExec) {
 
 
 def gameAssets = rootProject.file('frontend/assets')
+def runtimeAssets = rootProject.ext.runtimeAssets
+def runtimeIncludes = runtimeAssets.trees.collect { it + '/**' } + runtimeAssets.files
 tasks.named('processResources') {
     from(gameAssets) {
-        include 'r5/**', 'r521/**', 'r522/**', 'r53/**', 'audio/**',
-            'exploration/scenes.json', 'exploration/vietnamese.fnt', 'exploration/vietnamese.png', 'exploration/licenses/**'
+        include runtimeIncludes
     }
 }
 
-def registerGameJar = { name, fileName, platformer ->
+def registerGameJar = { name, fileName ->
     tasks.register(name, Jar) {
         archiveFileName = fileName
         from(sourceSets.main.output.classesDirs)
         dependsOn tasks.named('classes')
         from(gameAssets) {
-            include 'r5/**', 'exploration/scenes.json', 'exploration/vietnamese.fnt', 'exploration/vietnamese.png',
-                'exploration/licenses/**'
-            if (platformer) include 'r521/**', 'r522/**', 'r53/**'
-            def manifest = new groovy.json.JsonSlurper().parse(new File(gameAssets, 'r5/assets.json'))
-            manifest.audio.tracks.values().each { include it.path }
+            include runtimeIncludes
         }
     }
 }
-def playerJar = registerGameJar('playerJar', 'ironbound-player.jar', false)
-def previewJar = registerGameJar('previewJar', 'ironbound-r521-preview.jar', true)
+def playerJar = registerGameJar('playerJar', 'ironbound-player.jar')
+def previewJar = registerGameJar('previewJar', 'ironbound-r521-preview.jar')
 
 tasks.register('stageWindowsPlayer', Sync) {
     from(playerJar)

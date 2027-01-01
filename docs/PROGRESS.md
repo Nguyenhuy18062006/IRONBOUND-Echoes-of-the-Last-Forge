@@ -1,5 +1,16 @@
 # Tiến độ thực tế
 
+## R5.3.2 · Checkpoint socket Magic trên không
+
+- **PASS** đo và ghép 16 socket `release` ở frame 16–19 cho cả bốn lớp. Tọa độ lấy ở mép sáng của đầu trượng trên atlas, tính từ góc frame. Cùng pivot, scale và hướng lật của sprite áp dụng cho đạn và VFX cộng sáng. [Ảnh đo](../build/qa/r532-final/sockets/air-staff-tips.png).
+- **PASS** tám lượt Desktop, gồm nhảy lên hướng phải và rơi xuống hướng trái cho mỗi lớp. Cả tám nhả ở frame 18. [Replay 1× và 0,25×](../build/qa/r532-final/air-magic-replays) · [Xác minh đủ 114 frame mỗi video](../build/qa/r532-final/air-magic-replays/verification.tsv). [Ảnh WebGL](../build/qa/r532-final/web-air-magic/magic-air.png).
+- **PASS** `:core:r521Regression :lwjgl3:installDist :lwjgl3:playerJar :lwjgl3:previewJar :html:standalone`. Ca mô phỏng xác nhận chạm một lần khi địch áp sát đầu trượng, địch cao và mục tiêu di chuyển. Quỹ đạo ngang đi qua phía trên địch thấp, hụt mục tiêu ở phía sau đầu trượng và dừng ở tường. [Log](../build/qa/r532-final/air-socket-build.log).
+- **PASS** 319 tệp runtime trên `playerJar`, `previewJar` và Web. Cả ba dùng danh mục [runtime-assets.json](../gradle/runtime-assets.json). Clone sạch và đóng gói lại EXE sau thay đổi socket còn **NOT RUN**.
+- **PASS** một lượt mô phỏng Guardian với HP gốc 1.050, Smith cầm Cung theo preset cấp 18. Hai chuyển phase ở 667 và 335 HP. Guardian về 0 HP bằng sát thương đòn đánh. Ca này đo phase, quan sát hai ID đòn và dùng preset thử riêng, chưa phải lượt chiến dịch. [Lệnh tái hiện trong mã QA](../build/qa/r532-final/guardian/GuardianReplay.java) · [Log](../build/qa/r532-final/guardian/result.log).
+- **PASS đo hiệu năng, mục tiêu khung hình ổn định chưa đạt.** Đã chạy OFF/LITE/LIT ở 960×540, 1280×720 và 1920×1080 trên RTX 4060 Laptop, giới hạn 60 FPS. Đây là số đo trước bản vá socket. [81 dòng đo theo tải](../build/qa/r532-final/render-bench-summary.log).
+
+Cổng M4 còn mở. Ca Smith và Gadgeteer Native vẫn bị ngắt combo trên địch di động. Còn đối chiếu socket các họ đạn khác, đánh phụ/phase boss còn lại và nghiệm thu tutorial, RPG trong platformer. Chưa chuyển thêm 17 cảnh. Thay đổi công cụ `ReviewCharge.java` và `run_r531.py` đang chờ chạy ma trận tích lực.
+
 ## R5.3.2 · M3/M4, kiểm thử phòng thử và cổng chuyển cảnh
 
 - **PASS build và hồi quy.** `:core:r521Regression :lwjgl3:installDist :html:standalone` qua sau khi nối xử lý mất focus và trace đạn. Desktop `controls532` xác nhận giữ chuột rồi mất focus không phát đòn khi nhả, và lần bấm mới vẫn hoạt động. WebGL qua kiểm thử tải material với VFX tắt. [Build](../build/qa/r532-final/m3-focus-trace-build.log) · [Điều khiển Desktop](../build/qa/r531/m3-focus-desktop-verified/input.log) · [WebGL](../build/qa/r532-final/web-focus-trace/result.log).

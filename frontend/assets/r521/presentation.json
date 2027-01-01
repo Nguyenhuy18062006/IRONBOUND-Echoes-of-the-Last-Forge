@@ -82,7 +82,7 @@
     "ProjectileReleased": {
       "firearm": [{"asset": "r522.rogue", "clip": "flash", "durationMs": 135, "height": 54, "offset": [22, 29], "layer": "front", "socket": "muzzle"}],
       "alchemy": [{"asset": "r522.gadgeteer", "clip": "orb", "durationMs": 148, "height": 46, "offset": [22, 29], "layer": "front", "socket": "release"}],
-      "magic": [{"asset": "r522.magic", "clip": "rune", "durationMs": 145, "height": 50, "offset": [22, 29], "layer": "front", "socket": "release"}],
+      "magic": [{"asset": "r522.magic", "clip": "rune", "durationMs": 145, "height": 50, "offset": [22, 29], "layer": "front", "socket": "release", "blend": "add"}],
       "bow": [{"asset": "r522.bow", "clip": "charge", "durationMs": 125, "height": 34, "offset": [22, 29], "layer": "front", "socket": "release"}]
     },
     "AttackActive": {
@@ -100,6 +100,10 @@
     }
   },
   "frameSockets": {
+    "r521.hero.smith.magic": {"16": {"release": [122, 12]}, "17": {"release": [206, 28]}, "18": {"release": [243, 36]}, "19": {"release": [180, 74]}},
+    "r521.hero.runebound.magic": {"16": {"release": [188, 12]}, "17": {"release": [245, 39]}, "18": {"release": [273, 33]}, "19": {"release": [197, 28]}},
+    "r521.hero.rogue.magic": {"16": {"release": [125, 13]}, "17": {"release": [191, 47]}, "18": {"release": [238, 51]}, "19": {"release": [189, 67]}},
+    "r521.hero.gadgeteer.magic": {"16": {"release": [151, 14]}, "17": {"release": [203, 35]}, "18": {"release": [266, 29]}, "19": {"release": [185, 93]}},
     "r52.combat_smith": {
       "0": {"trailEnd": [39, 41]},
       "1": {"trailEnd": [191, 78]},

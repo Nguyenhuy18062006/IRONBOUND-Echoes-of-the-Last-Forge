@@ -274,15 +274,10 @@ public final class R521Assets implements Disposable {
     public boolean socketOffset(JsonValue binding, String socket, float time, float duration,
                                 float height, int facing, float[] result) {
         if (binding == null || socket == null) return false;
-        JsonValue asset = asset(binding.getString("asset"));
-        JsonValue sockets = asset.get("frameSockets");
-        JsonValue reviewed = presentation.get("frameSockets");
-        if (sockets == null && reviewed != null) sockets = reviewed.get(binding.getString("asset"));
-        if (sockets == null) return false;
+        String id = binding.getString("asset");
+        JsonValue asset = asset(id);
         int index = bindingFrame(binding, time, duration);
-        JsonValue points = sockets.get(Integer.toString(index));
-        JsonValue point = points == null ? null : points.get(socket);
-        return transformPoint(asset, index, point, height, facing, result);
+        return transformPoint(asset, index, socketPoint(id, asset, index, socket), height, facing, result);
     }
 
     public boolean debugSocket(JsonValue binding, int index, String socket, float height, int facing, float[] result) {
@@ -291,10 +286,22 @@ public final class R521Assets implements Disposable {
         JsonValue definition = asset(id);
         JsonValue points = candidates == null ? null : candidates.get(id);
         JsonValue framePoints = points == null ? null : points.get(index);
-        if (framePoints == null && definition.has("frameSockets")) {
-            framePoints = definition.require("frameSockets").get(Integer.toString(index));
-        }
-        return framePoints != null && transformPoint(definition, index, framePoints.get(socket), height, facing, result);
+        JsonValue point = framePoints == null ? null : framePoints.get(socket);
+        if (point == null) point = socketPoint(id, definition, index, socket);
+        return transformPoint(definition, index, point, height, facing, result);
+    }
+
+    private JsonValue socketPoint(String id, JsonValue asset, int index, String socket) {
+        String frame = Integer.toString(index);
+        JsonValue point = readSocket(asset.get("frameSockets"), frame, socket);
+        if (point != null) return point;
+        JsonValue reviewed = presentation.get("frameSockets");
+        return reviewed == null ? null : readSocket(reviewed.get(id), frame, socket);
+    }
+
+    private static JsonValue readSocket(JsonValue frames, String frame, String socket) {
+        JsonValue points = frames == null ? null : frames.get(frame);
+        return points == null ? null : points.get(socket);
     }
 
     private boolean transformPoint(JsonValue asset, int index, JsonValue point, float height, int facing, float[] result) {

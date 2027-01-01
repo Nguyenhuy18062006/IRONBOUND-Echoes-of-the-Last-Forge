@@ -23,19 +23,31 @@ public final class CombatEffects {
 
     public void emit(String event, String variant, float x, float y, int facing, JsonValue pose,
                      float time, float duration, float height) {
+        emit(event, variant, x, y, facing, pose, time, duration, height, false);
+    }
+
+    public void emitAt(String event, String variant, float x, float y, int facing) {
+        emit(event, variant, x, y, facing, null, 0, 0, 0, true);
+    }
+
+    private void emit(String event, String variant, float x, float y, int facing, JsonValue pose,
+                      float time, float duration, float height, boolean resolved) {
         JsonValue variants = art.events().get(event);
         if (variants == null) return;
         JsonValue effects = variants.get(variant);
         if (effects == null) effects = variants.get("*");
         if (effects == null) return;
         for (JsonValue binding : effects) {
-            JsonValue fallback = binding.require("offset");
-            if (!art.socketOffset(pose, binding.getString("socket", null), time, duration, height, facing, offset)) {
+            if (resolved) {
+                offset[0] = offset[1] = 0;
+            } else if (!art.socketOffset(pose, binding.getString("socket", null), time, duration, height, facing, offset)) {
+                JsonValue fallback = binding.require("offset");
                 offset[0] = facing * fallback.getFloat(0);
                 offset[1] = fallback.getFloat(1);
             }
             play(binding, x + offset[0], y + offset[1], facing, binding.getFloat("durationMs") / 1000f,
-                binding.getFloat("height"), "front".equals(binding.getString("layer")), false);
+                binding.getFloat("height"), "front".equals(binding.getString("layer")),
+                resolved && "add".equals(binding.getString("blend", "")));
         }
     }
 

@@ -1,0 +1,15 @@
+{
+  "trees": [
+    "audio",
+    "r5",
+    "r521",
+    "r522",
+    "r53",
+    "exploration/licenses"
+  ],
+  "files": [
+    "exploration/scenes.json",
+    "exploration/vietnamese.fnt",
+    "exploration/vietnamese.png"
+  ]
+}

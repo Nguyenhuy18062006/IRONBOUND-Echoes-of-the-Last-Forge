@@ -37,6 +37,7 @@ public final class R521CombatSmoke {
         terrain();
         projectileBeforeWall();
         rogueVolley();
+        airSocketTargets();
         attackGesture();
         System.out.println("PASS: chuỗi ba đòn của bốn lớp, tám kỹ năng, giới hạn tầng và tuần tra.");
     }
@@ -330,6 +331,64 @@ public final class R521CombatSmoke {
         DungeonEncounter.Projectile second = f.combat.projectiles().get(1);
         require(first.id != second.id && first.dx == second.dx, "Mỗi viên có ID riêng và đi đúng hướng nhả");
         System.out.printf("VOLLEY %d/%d ammo=%d->%d%n", first.id, second.id, ammo, f.combat.ammunition());
+    }
+
+    private static void airSocketTargets() {
+        airSocketCase("touching the tip", 0, 20, 34, 0, false, true, true);
+        airSocketCase("in front of a tall enemy", 40, 80, 122, 0, false, true, true);
+        airSocketCase("above a short enemy", 28, 55, 34, 0, false, true, false);
+        airSocketCase("below a higher platform", 28, -12, 34, 0, false, true, false);
+        airSocketCase("enemy between actor and tip", -25, 20, 34, 0, false, true, false);
+        airSocketCase("moving enemy after player turns", 65, 15, 34, 0, true, true, true);
+        airSocketCase("wall before the tip", 40, 15, 34, 136, false, false, false);
+        airSocketCase("wall after the tip", 70, 15, 34, 190, false, true, false);
+    }
+
+    private static void airSocketCase(String name, float gap, float belowTip, float body, float wallX,
+                                      boolean moving, boolean expectedRelease, boolean expectedHit) {
+        PlatformWorld world = wallX == 0 ? Fixture.DEFAULT_WORLD : new PlatformWorld(1440, 720,
+            new PlatformWorld.Surface[] {new PlatformWorld.Surface(0, 610, 1440, 110, false),
+                new PlatformWorld.Surface(wallX, 400, 2, 210, false)}, new PlatformWorld.Ladder[0]);
+        JsonValue hero = HEROES.get(0);
+        Fixture f = new Fixture(hero, 800, 610, world);
+        R5GameplayData.configureSharedWeapon(f.combat, MANIFEST.require("campaign").require("sharedProfiles").require("shared.magic"),
+            hero.require("stats"));
+        DungeonEncounter.Rat target = standingGuard(800);
+        target.setBodyHeight(body);
+        f.combat.activateEnemies(new DungeonEncounter.Rat[] {target});
+        float[] origin = new float[2];
+        boolean[] release = {false};
+        int[] hits = {0};
+        f.combat.useProjectileOrigin((x, y, facing, point) -> {
+            origin[0] = point[0] = x + facing * 56;
+            origin[1] = point[1] = y - 69;
+            target.x = point[0] + facing * gap;
+            target.y = point[1] + belowTip;
+            return true;
+        });
+        f.combat.observeProjectiles(new DungeonEncounter.ProjectileListener() {
+            @Override public void released(DungeonEncounter.Projectile shot) {
+                require(shot.socketShot && shot.originX == origin[0] && shot.originY == origin[1] && shot.dx == 1,
+                    "True socket origin and locked facing " + name);
+                if (moving) require(f.motion.facing() == -1, "Input turned left during the right-facing cast");
+                release[0] = true;
+            }
+
+            @Override public void hit(DungeonEncounter.Projectile shot, DungeonEncounter.Rat enemy, int before, int after) {
+                require(enemy == target && after < before, "One impact on the correct enemy " + name);
+                hits[0]++;
+            }
+        });
+        f.motion.step(0, 0, true, true, false, false, 1);
+        boolean committed = false;
+        for (int tick = 0; tick < 130; tick++) {
+            if (moving && release[0]) target.x -= 1.5f;
+            f.motion.step(moving && tick >= 5 ? -1 : 0, 0, false, true, false, false, 1);
+            f.input.step(f.motion, f.dodge, tick == 0, false, false, false, false);
+            committed |= f.combat.attackCommitted();
+        }
+        require(committed && release[0] == expectedRelease && hits[0] == (expectedHit ? 1 : 0), "Socket shot: " + name);
+        System.out.printf("AIR_SOCKET %s release=%s hits=%d hp=%d%n", name, release[0], hits[0], target.hp);
     }
 
     private static final class Fixture {

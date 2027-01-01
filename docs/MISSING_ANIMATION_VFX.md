@@ -16,6 +16,8 @@ Ledger nguồn có 105 mục cần xem trong engine. Số 1.160 là số frame t
 
 ## Điểm nhả đạn trong R5.3.2
 
+Checkpoint sau đã đo và ghép socket cho bốn clip Magic trên không. Các hàng Magic dưới đây ghi hiện trạng trước khi sửa. Xem [ảnh đo](../build/qa/r532-final/sockets/air-staff-tips.png) và [replay sau khi sửa](../build/qa/r532-final/air-magic-replays). Hàng Rogue Native vẫn cần tích hợp điểm phát vật lý.
+
 | Lớp và vũ khí | Binding runtime | Khung và hiện trạng | Ảnh replay |
 | --- | --- | --- | --- |
 | Smith · Magic | `r521.hero.smith.magic/air_attack` | Frame 16–19 thiếu `release`/`muzzle`. Đạn ra ở frame 18, thấp hơn đầu trượng. | [Frame nhả](../build/qa/r531/m4-air-magic-0/magic-air-release.png) |

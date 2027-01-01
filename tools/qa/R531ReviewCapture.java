@@ -34,6 +34,7 @@ public final class R531ReviewCapture extends ApplicationAdapter {
     private final boolean continuousCombat;
     private final boolean traceOnly;
     private final boolean airMagic;
+    private boolean airReleased;
     private final int targetCycles;
     private final String targetAsset;
     private int recorded;
@@ -89,7 +90,7 @@ public final class R531ReviewCapture extends ApplicationAdapter {
         idleReview = "--r531-idle-review".equals(mode);
         renderTimes = mode.startsWith("--r53-perf-") ? new long[1500] : null;
         expansionReplay = mode.startsWith("--rc1") || mode.startsWith("--r53");
-        record = !traceOnly && !dashMetrics && (handoff || "--enemy-video".equals(mode) || dashReview || motionReview || idleReview || "--rc1-record".equals(mode) || "--r53-record".equals(mode) || "--record".equals(mode)
+        record = !traceOnly && !dashMetrics && (airMagic || handoff || "--enemy-video".equals(mode) || dashReview || motionReview || idleReview || "--rc1-record".equals(mode) || "--r53-record".equals(mode) || "--record".equals(mode)
             || "--direct-record".equals(mode));
         lightPresses = mode.endsWith("-lit") || "--r53-lit".equals(mode) || "--r53-perf-lit".equals(mode) ? 1
             : mode.endsWith("-off") || "--r53-off".equals(mode) || "--r53-perf-off".equals(mode) ? 2 : 0;
@@ -595,27 +596,55 @@ public final class R531ReviewCapture extends ApplicationAdapter {
     }
 
     private void renderAirMagic() {
-        require(frame < 90, "Không phát đạn Magic trên không");
+        final int setup = 12, takeLength = 114;
         pressed = held = secondHeld = -1;
-        comboMouseDown = frame == 20;
+        int local = frame - setup;
+        int take = local < 0 ? 0 : local / takeLength;
+        int step = local < 0 ? -1 : local % takeLength;
+        int facing = take == 0 ? 1 : -1;
+        comboMouseDown = step == (take == 0 ? 12 : 56);
         if (frame < hero) pressed = Input.Keys.F5;
         if (frame == 4) pressed = Input.Keys.F3;
         if (frame == 6 || frame == 8) pressed = Input.Keys.F6;
-        if (frame >= 12) held = Input.Keys.SPACE;
-        if (frame == 12) pressed = Input.Keys.SPACE;
+        if (step == 0) {
+            pressed = Input.Keys.F7;
+            airReleased = false;
+        }
+        if (step > 0 && step < 4) held = facing > 0 ? Input.Keys.D : Input.Keys.A;
+        if (step >= 4) held = Input.Keys.SPACE;
+        if (step == 4) pressed = Input.Keys.SPACE;
         if (comboMouseDown) pressed = Input.Keys.F;
         game.render();
         Object view = get(game, "platformerRoom");
         DungeonEncounter combat = (DungeonEncounter) get(view, "encounter");
+        PlatformMotion motion = (PlatformMotion) get(view, "motion");
+        if (step == 0) {
+            ReviewBench.setFloat(motion, "x", 390);
+            ReviewBench.setFloat(motion, "previousX", 390);
+        }
         if (combat.projectileFired()) {
-            PlatformMotion motion = (PlatformMotion) get(view, "motion");
             JsonValue binding = (JsonValue) get(view, "drawnHeroBinding");
+            DungeonEncounter.Projectile shot = combat.lastRelease();
+            R521Assets art = (R521Assets) get(view, "art");
+            float[] offset = new float[2];
+            String segment = take == 0 ? "rise" : "fall";
             require((int) get(view, "hero") == hero && (int) get(view, "family") == 2, "Đúng lớp và họ Magic");
             require(!motion.grounded() && binding.getString("clip").equals("air_attack"), "Đạn ra ở khung đánh trên không");
-            capture("magic-air-release");
-            System.out.printf(java.util.Locale.ROOT, "PASS AIR_MAGIC hero=%d asset=%s/%s frame=%d y=%.3f%n", hero,
-                binding.getString("asset"), binding.getString("clip"), get(view, "drawnHeroFrame"), motion.y());
-            Gdx.app.exit();
+            require(shot != null && shot.socketShot && shot.dx == facing, "Hướng đạn khóa cùng hướng trượng");
+            require(take == 0 ? motion.velocityY() < 0 : motion.velocityY() > 0, "Đúng pha lên hoặc rơi tại release");
+            require(art.socketOffset(binding, "release", combat.hammerElapsed(), combat.swingDuration(), 116, facing, offset)
+                && Math.abs(shot.originX - (motion.x() + offset[0])) < 0.01f
+                && Math.abs(shot.originY - (motion.y() - offset[1])) < 0.01f, "Đạn và khung vẽ dùng chung socket");
+            capture("magic-air-" + segment);
+            airReleased = true;
+            System.out.printf(java.util.Locale.ROOT, "PASS AIR_MAGIC hero=%d segment=%s facing=%d asset=%s/%s frame=%d origin=%.3f,%.3f%n",
+                hero, segment, facing, binding.getString("asset"), binding.getString("clip"), get(view, "drawnHeroFrame"),
+                shot.originX, shot.originY);
+        }
+        if (record && local >= 0 && frame % 2 == 0) writeVideoFrame();
+        if (step == takeLength - 1) {
+            require(airReleased, "Không phát đạn Magic trong lượt trên không " + take);
+            if (take == 1) Gdx.app.exit();
         }
         frame++;
     }
