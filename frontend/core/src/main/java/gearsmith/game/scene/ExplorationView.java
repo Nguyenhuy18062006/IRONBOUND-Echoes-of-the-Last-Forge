@@ -1425,13 +1425,6 @@ public final class ExplorationView implements CampaignPanels.Inventory, Campaign
 
     public boolean isCheckpoint(String scene) { return exploration.checkpointId().equals(scene); }
 
-    public boolean missionComplete(JsonValue mission) {
-        for (JsonValue goal : mission.require("requiredObjectives")) {
-            if (!objectiveComplete(mission, goal)) return false;
-        }
-        return true;
-    }
-
     public boolean objectiveComplete(JsonValue mission, JsonValue goal) {
         String scene = mission.getString("sceneId");
         switch (goal.getString("kind")) {

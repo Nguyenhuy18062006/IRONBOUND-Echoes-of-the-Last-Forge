@@ -1,5 +1,6 @@
 package gearsmith.game.application;
 
+import com.badlogic.gdx.utils.JsonValue;
 import gearsmith.game.combat.DodgeAction;
 import gearsmith.game.combat.DungeonEncounter;
 import gearsmith.game.platformer.PlatformCombat;
@@ -13,7 +14,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 /** Điều phối một phiên platformer theo bước 120 Hz. */
-public final class PlatformSession {
+public final class PlatformSession implements CampaignPanels.Journal {
     private final PlatformMotion motion;
     private final DodgeAction dodge;
     private final DungeonEncounter encounter;
@@ -23,6 +24,7 @@ public final class PlatformSession {
     private final Map<String, DungeonEncounter.Rat[]> roomEnemies;
     private final Map<String, PlatformSave.EnemyState> savedEnemies;
     private final String weaponSchool;
+    private final String roomId;
     private final float moveScale, baseEmber;
     private final boolean safeArea;
     private final int[] enemyHealthBefore;
@@ -48,6 +50,7 @@ public final class PlatformSession {
         this.enemyXp = enemyXp;
         this.roomEnemies = roomEnemies;
         this.savedEnemies = savedEnemies;
+        this.roomId = roomId;
         roomEnemies.put(roomId, encounter.rats());
         this.weaponSchool = weaponSchool;
         this.moveScale = moveScale;
@@ -135,7 +138,49 @@ public final class PlatformSession {
     public void collectJournal() { journalCollected = true; }
 
     public boolean meetsGateRequirement(String requirement) {
-        return requirement == null || "quest_ember_started".equals(requirement) && questStarted;
+        return requirement == null || hasFlag(requirement);
+    }
+
+    @Override public String currentScene() { return roomId; }
+
+    @Override public boolean visited(String scene) {
+        if ("camp".equals(scene) || roomEnemies.containsKey(scene)) return true;
+        String prefix = scene + "/";
+        for (String id : savedEnemies.keySet()) if (id.startsWith(prefix)) return true;
+        return false;
+    }
+
+    @Override public boolean isCheckpoint(String scene) { return "camp".equals(scene); }
+
+    @Override public boolean hasFlag(String flag) {
+        if ("quest_ember_started".equals(flag)) return questStarted;
+        return "entry_clear".equals(flag) && questStarted && entryDefeated();
+    }
+
+    private boolean entryDefeated() {
+        DungeonEncounter.Rat[] entry = roomEnemies.get("dungeon_entry");
+        boolean hasEnemies = false;
+        if (entry != null) {
+            for (DungeonEncounter.Rat enemy : entry) {
+                if (!enemy.spawnId.startsWith("dungeon_entry/") || enemy.hp > 0) return false;
+                hasEnemies = true;
+            }
+        } else {
+            for (Map.Entry<String, PlatformSave.EnemyState> enemy : savedEnemies.entrySet()) {
+                if (!enemy.getKey().startsWith("dungeon_entry/")) continue;
+                if (enemy.getValue().health > 0) return false;
+                hasEnemies = true;
+            }
+        }
+        return hasEnemies;
+    }
+
+    @Override public boolean objectiveComplete(JsonValue mission, JsonValue goal) {
+        if ("canonical_flag".equals(goal.getString("kind"))) return hasFlag(goal.getString("flag"));
+        if (!"prop_interaction".equals(goal.getString("kind"))) return false;
+        String scene = mission.getString("sceneId"), interaction = goal.getString("interaction");
+        if ("camp".equals(scene)) return "talk_blacksmith".equals(interaction) && questStarted;
+        return "dungeon_entry".equals(scene) && "collect_journal".equals(interaction) && journalCollected;
     }
 
     public void move(int horizontal, int climb, boolean jump, boolean jumpHeld, boolean drop, boolean dash,

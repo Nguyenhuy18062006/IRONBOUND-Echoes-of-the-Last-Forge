@@ -46,7 +46,13 @@ public final class CampaignPanels {
         boolean visited(String scene);
         boolean isCheckpoint(String scene);
         boolean hasFlag(String flag);
-        boolean missionComplete(JsonValue mission);
         boolean objectiveComplete(JsonValue mission, JsonValue goal);
+
+        default boolean missionComplete(JsonValue mission) {
+            for (JsonValue goal : mission.require("requiredObjectives")) {
+                if (!objectiveComplete(mission, goal)) return false;
+            }
+            return true;
+        }
     }
 }

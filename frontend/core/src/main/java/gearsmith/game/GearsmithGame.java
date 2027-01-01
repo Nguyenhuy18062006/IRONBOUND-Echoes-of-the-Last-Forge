@@ -15,6 +15,7 @@ import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.JsonValue;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.viewport.FitViewport;
+import gearsmith.game.application.CampaignPanels;
 import gearsmith.game.assets.R5Assets;
 import gearsmith.game.audio.R5Audio;
 import gearsmith.game.save.CampaignSave;
@@ -74,6 +75,7 @@ public final class GearsmithGame extends ApplicationAdapter {
     private SettingsPage settingsPage = SettingsPage.HOME;
     private PlatformerBindings controls;
     private Screen pauseReturn = Screen.CAMPAIGN;
+    private Screen journalReturn = Screen.CAMPAIGN;
     private R5Audio audio;
     private CinematicView cinematic;
     private R5ClassSelection classes;
@@ -211,9 +213,12 @@ public final class GearsmithGame extends ApplicationAdapter {
         }
         boolean journalKey = controls.pressed(Action.JOURNAL);
         boolean mapKey = controls.pressed(Action.MAP);
-        if (screen == Screen.CAMPAIGN && !developerMode && !exploration.dead() && (journalKey || mapKey)) {
+        boolean journalAvailable = screen == Screen.CAMPAIGN && !developerMode && !exploration.dead()
+            || screen == Screen.PLATFORMER_ROOM && platformerRoom.canOpenJournal();
+        if (journalAvailable && (journalKey || mapKey)) {
             if (journal == null) journal = new R5JournalView(assets, menuArt, pixel);
-            journal.open(exploration.currentScene(), mapKey);
+            journalReturn = screen;
+            journal.open(journalState().currentScene(), mapKey);
             show(Screen.JOURNAL);
             drawJournal();
             return;
@@ -551,8 +556,8 @@ public final class GearsmithGame extends ApplicationAdapter {
     private void updateJournal(boolean journalKey, boolean mapKey) {
         viewport.unproject(pointer.set(Gdx.input.getX(), Gdx.input.getY()));
         boolean click = Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
-        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE) || (click && journal.overBack(pointer))) {
-            show(Screen.CAMPAIGN);
+        if (controls.pressed(Action.PAUSE) || (click && journal.overBack(pointer))) {
+            show(journalReturn);
             return;
         }
         if (journalKey || mapKey) journal.showMap(mapKey);
@@ -561,12 +566,16 @@ public final class GearsmithGame extends ApplicationAdapter {
         if (Gdx.input.isKeyJustPressed(Input.Keys.RIGHT) || Gdx.input.isKeyJustPressed(Input.Keys.DOWN)) journal.move(1);
     }
 
+    private CampaignPanels.Journal journalState() {
+        return journalReturn == Screen.PLATFORMER_ROOM ? platformerRoom.journal() : exploration;
+    }
+
     private void drawJournal() {
         viewport.apply();
         ScreenUtils.clear(0.055f, 0.038f, 0.028f, 1);
         batch.setProjectionMatrix(viewport.getCamera().combined);
         batch.begin();
-        journal.draw(batch, font, exploration, pointer);
+        journal.draw(batch, font, journalState(), pointer, controls.label(Action.JOURNAL), controls.label(Action.MAP));
         batch.end();
     }
 

@@ -258,27 +258,45 @@ public final class ReviewControls532 extends ApplicationAdapter {
             case 8:
                 PlatformerView journalRoom = (PlatformerView) ReviewBench.get(game, "platformerRoom");
                 require(journalRoom.snapshot().journalCollected, "F thu nhật ký trong vùng tương tác ở tầng trệt");
-                DungeonEncounter journalEncounter = ((PlatformSession) ReviewBench.get(journalRoom, "session")).encounter();
-                journalEncounter.restorePools(0, journalEncounter.ammunition());
-                key = Input.Keys.ESCAPE;
+                require(journalRoom.journal().visited("camp") && journalRoom.journal().visited("dungeon_entry")
+                    && !journalRoom.journal().visited("holding_hall") && !journalRoom.journal().hasFlag("entry_clear"),
+                    "Nhật ký đọc trạng thái cảnh đã tới và mục tiêu còn mở");
+                key = Input.Keys.J;
                 break;
             case 9:
-            case 10: key = Input.Keys.DOWN; break;
-            case 11: key = Input.Keys.ENTER; break;
-            case 12:
+                require("JOURNAL".equals(ReviewBench.get(game, "screen").toString()), "J mở Nhật ký platformer");
+                capture("journal");
+                key = Input.Keys.M;
+                break;
+            case 10:
+                require((boolean) ReviewBench.get(ReviewBench.get(game, "journal"), "map"), "M chuyển sang bản đồ");
+                capture("map");
+                key = Input.Keys.ESCAPE;
+                break;
+            case 11:
+                require("PLATFORMER_ROOM".equals(ReviewBench.get(game, "screen").toString()), "Thoát bản đồ về đúng phòng platformer");
+                Object roomAfterMap = ReviewBench.get(game, "platformerRoom");
+                DungeonEncounter journalEncounter = ((PlatformSession) ReviewBench.get(roomAfterMap, "session")).encounter();
+                journalEncounter.restorePools(0, journalEncounter.ammunition());
+                break;
+            case 12: key = Input.Keys.ESCAPE; break;
+            case 13:
+            case 14: key = Input.Keys.DOWN; break;
+            case 15: key = Input.Keys.ENTER; break;
+            case 16:
                 PlatformSave defeatedSave = PlatformSave.parse(saves.read());
                 require(defeatedSave.health == 0 && defeatedSave.journalCollected, "Lưu tử trận và nhật ký đã thu");
                 restart();
                 key = Input.Keys.DOWN;
                 break;
-            case 13: key = Input.Keys.ENTER; break;
-            case 14:
+            case 17: key = Input.Keys.ENTER; break;
+            case 18:
                 PlatformerView defeated = (PlatformerView) ReviewBench.get(game, "platformerRoom");
                 require(defeated != null && defeated.snapshot().health == 0, "Continue giữ trạng thái tử trận");
                 if (!defeated.canRespawn()) saveStep--;
                 else key = Input.Keys.F;
                 break;
-            case 15:
+            case 19:
                 PlatformerView camp = (PlatformerView) ReviewBench.get(game, "platformerRoom");
                 PlatformSave recovered = camp.snapshot();
                 require("camp".equals(recovered.scene) && recovered.health == 95 && recovered.ammunition == ammoBefore,

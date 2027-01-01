@@ -190,6 +190,18 @@ with Image.open(sys.argv[1]) as screen:
             await delay(540);
             dungeon = await label("save-gate");
         }
+        await key("j", "KeyJ", 74);
+        await delay(500);
+        await shot("platformer-journal");
+        await key("m", "KeyM", 77);
+        await delay(500);
+        await shot("platformer-map");
+        assert.notDeepEqual(fs.readFileSync(output + "/platformer-journal.png"),
+            fs.readFileSync(output + "/platformer-map.png"));
+        await key("Escape", "Escape", 27);
+        await delay(300);
+        assert.ok(distance(await label("platformer-map-return"), dungeon) < distance(dungeon, camp),
+            "Đóng bản đồ phải về Hầm");
         const before = await saveToMenu();
         assert.equal(before.scene, "dungeon_entry");
         assert.equal(before.spawn, "camp.exit.0");

@@ -20,6 +20,8 @@ import gearsmith.game.presentation.IdleBreathing;
 import gearsmith.game.presentation.SurfaceEffects;
 import java.lang.reflect.Field;
 import java.lang.reflect.Proxy;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
 /** Playback input thật qua adapter LWJGL3, với save và thiết lập riêng. */
@@ -32,6 +34,7 @@ public final class R531ReviewCapture extends ApplicationAdapter {
     private final boolean handoff, debug, groundRoute, dashMetrics;
     private final boolean dashProofVideo;
     private final boolean continuousCombat;
+    private final boolean recoveryOpening;
     private final boolean traceOnly;
     private final boolean airMagic;
     private boolean airReleased;
@@ -60,6 +63,9 @@ public final class R531ReviewCapture extends ApplicationAdapter {
     private float dashOrigin, dashPreviousX, dashStamina;
     private int dashPrelude;
     private int continuousCombo, continuousPoseMask, continuousContactMask, continuousTick;
+    private int continuousDamageMask;
+    private final Map<Integer, Integer> shotCombos = new HashMap<>();
+    private boolean jumpedOpening, recoveryStarted;
     private boolean firstReleaseCaptured;
     private int idleCase, idleFrame, idleSlots, combatIdleFrames;
     private float idleX, idleY;
@@ -78,9 +84,10 @@ public final class R531ReviewCapture extends ApplicationAdapter {
         groundRoute = mode.endsWith("-movement");
         dashProofVideo = "--dash-metrics-video".equals(mode);
         continuousCombat = mode.startsWith("--r53-review-combat-continuous");
+        recoveryOpening = "--r53-review-combat-continuous-warden-recovery".equals(mode);
         targetCycles = switch (mode) {
             case "--r53-review-combat-continuous-guard" -> 1;
-            case "--r53-review-combat-continuous-warden" -> 4;
+            case "--r53-review-combat-continuous-warden", "--r53-review-combat-continuous-warden-recovery" -> 4;
             default -> 0;
         };
         targetAsset = targetCycles == 4 ? "enemy.archive_warden" : "enemy.clockwork_guard";
@@ -227,8 +234,10 @@ public final class R531ReviewCapture extends ApplicationAdapter {
         if (phase == 8) held = Input.Keys.D;
         if (phase == 9 && phaseFrame % 24 == 0) pressed = Input.Keys.F;
         if (phase == 21 && continuousPoseMask != 7 && !comboMouseDown) {
-            DungeonEncounter encounter = (DungeonEncounter) get(get(game, "platformerRoom"), "encounter");
-            if (encounter.primaryCooldownRemaining() <= 0.10f) {
+            Object view = get(game, "platformerRoom");
+            DungeonEncounter encounter = (DungeonEncounter) get(view, "encounter");
+            if (recoveryOpening && !recoveryStarted) prepareRecoveryOpening(view, encounter.rats()[0]);
+            if ((!recoveryOpening || recoveryStarted) && encounter.primaryCooldownRemaining() <= 0.10f) {
                 pressed = Input.Keys.F;
                 comboMouseDown = true;
             }
@@ -394,8 +403,9 @@ public final class R531ReviewCapture extends ApplicationAdapter {
                 break;
             case 21: {
                 if (phaseFrame >= 210 || encounter.health() == 0) {
-                    System.out.printf("CONTINUOUS_RESULT poses=%d committed=%d hp=%d%n",
-                        continuousPoseMask, continuousContactMask, encounter.rats()[0].hp);
+                    System.out.printf("CONTINUOUS_RESULT poses=%d committed=%d hp=%d damage=%d%n",
+                        continuousPoseMask, continuousContactMask, encounter.rats()[0].hp, continuousDamageMask);
+                    if (recoveryOpening) require(continuousDamageMask == 7, "Cả ba nhịp đều gây sát thương sau khi né");
                     Gdx.app.exit();
                 }
                 break;
@@ -531,6 +541,20 @@ public final class R531ReviewCapture extends ApplicationAdapter {
         return renderTimes[(int) Math.ceil(ratio * renderSamples) - 1] / 1_000_000d;
     }
 
+    private void prepareRecoveryOpening(Object view, DungeonEncounter.Rat target) {
+        PlatformMotion motion = (PlatformMotion) get(view, "motion");
+        if (!jumpedOpening && target.windup > 0 && target.windup < 0.15f) {
+            pressed = Input.Keys.SPACE;
+            jumpedOpening = true;
+            System.out.printf(java.util.Locale.ROOT, "COMBO_JUMP %d %s %.3f%n",
+                continuousTick, target.attack.id, target.windup);
+        }
+        if (jumpedOpening && target.recovery > 0 && motion.grounded()) {
+            recoveryStarted = true;
+            System.out.printf(java.util.Locale.ROOT, "COMBO_OPENING %d %.3f%n", continuousTick, target.recovery);
+        }
+    }
+
     private void renderContinuousCombatTick() {
         Object view = get(game, "platformerRoom");
         require(!(boolean) get(view, "camp"), "Replay combat chỉ ở Hầm");
@@ -541,12 +565,14 @@ public final class R531ReviewCapture extends ApplicationAdapter {
         if (continuousTick == 0) {
             encounter.observeProjectiles(new DungeonEncounter.ProjectileListener() {
                 @Override public void released(DungeonEncounter.Projectile shot) {
+                    shotCombos.put(shot.id, combat.combo());
                     System.out.printf(java.util.Locale.ROOT, "PROJECTILE_RELEASE %d %d %s %d %.3f %.3f %.3f %.3f%n",
                         continuousTick + 1, shot.id, shot.source, combat.combo(), shot.x, shot.y, shot.dx, shot.dy);
                 }
 
                 @Override public void hit(DungeonEncounter.Projectile shot, DungeonEncounter.Rat target,
                                           int healthBefore, int healthAfter) {
+                    if (healthAfter < healthBefore) markComboDamage(shotCombos.getOrDefault(shot.id, 0));
                     System.out.printf(java.util.Locale.ROOT, "PROJECTILE_HIT %d %d %s %d %d %.3f %.3f%n",
                         continuousTick + 1, shot.id, target.spawnId, healthBefore, healthAfter, shot.x, shot.y);
                 }
@@ -590,9 +616,14 @@ public final class R531ReviewCapture extends ApplicationAdapter {
             if (hp[i] == enemies[i].hp) continue;
             // A shot can arrive after another swing starts. Only direct, non-projectile contact can be matched here.
             int directCombo = commit && !fired && get(encounter, "projectileWeapon") == null ? continuousCombo : 0;
+            if (hp[i] > enemies[i].hp) markComboDamage(directCombo);
             System.out.printf("CONTINUOUS_DAMAGE %d %d %s %d %d %d%n", continuousTick, recorded,
                 enemies[i].spawnId, hp[i], enemies[i].hp, directCombo);
         }
+    }
+
+    private void markComboDamage(int combo) {
+        if (combo >= 1 && combo <= 3) continuousDamageMask |= 1 << (combo - 1);
     }
 
     private void renderAirMagic() {

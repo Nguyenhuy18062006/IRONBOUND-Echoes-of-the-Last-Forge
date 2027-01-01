@@ -82,10 +82,11 @@ public final class R5JournalView {
         return (map ? nodes : rows).get(index);
     }
 
-    public void draw(SpriteBatch batch, BitmapFont font, CampaignPanels.Journal scene, Vector2 pointer) {
+    public void draw(SpriteBatch batch, BitmapFont font, CampaignPanels.Journal scene, Vector2 pointer,
+                     String journalKey, String mapKey) {
         art.frame(batch);
-        art.button(batch, font, journalTab, "Nhật ký  J", true, !map, journalTab.contains(pointer), false);
-        art.button(batch, font, mapTab, "Bản đồ  M", true, map, mapTab.contains(pointer), false);
+        art.button(batch, font, journalTab, "Nhật ký  " + journalKey, true, !map, journalTab.contains(pointer), false);
+        art.button(batch, font, mapTab, "Bản đồ  " + mapKey, true, map, mapTab.contains(pointer), false);
         art.button(batch, font, back, "Quay lại", true, false, back.contains(pointer), false);
         art.panel(batch, 33, 32, map ? 720 : 550, 438);
         art.panel(batch, map ? 761 : 595, 32, map ? 166 : 332, 438);

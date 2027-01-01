@@ -12,6 +12,7 @@ import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
 import com.badlogic.gdx.utils.viewport.FitViewport;
+import gearsmith.game.application.CampaignPanels;
 import gearsmith.game.application.PlatformSession;
 import gearsmith.game.assets.R521Assets;
 import gearsmith.game.assets.R5Assets;
@@ -377,6 +378,9 @@ public final class PlatformerView implements Disposable {
     }
 
     public boolean canSave() { return !qaShortcuts && enemyType == 0 && testLevel == 1; }
+
+    public boolean canOpenJournal() { return encounter.health() > 0 && !controlsOpen() && !developerMenu; }
+    public CampaignPanels.Journal journal() { return session; }
 
     public boolean canRespawn() { return encounter.health() == 0 && defeatTime >= 0.64f; }
 
