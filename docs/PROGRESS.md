@@ -1,5 +1,22 @@
 # Tiến độ thực tế
 
+## R5.3.2 · Điểm bàn giao sang phiên tiếp theo
+
+Tiếp tục theo `IRONBOUND_R532_CODEX_MASTER_CLEANUP.md` ở gốc workspace. Mốc kỹ thuật `bb52b3fe9214902ad37d604a7f92668ce539bcb6` đã push và xác minh trên `r521/architecture-refactor`. Các sửa đổi riêng trong `docs/CLEANUP_R53.md`, `docs/PROGRESS_R521.md`, `tools/R4Smoke.java`, `tools/import_r4.py`, `tools/qa/ReviewCharge.java` và `tools/qa/run_r531.py` vẫn nằm ngoài commit. Hai file chỉ thị vẫn ở workspace.
+
+| Mốc | Trạng thái khi dừng |
+| --- | --- |
+| M0 | **PASS** xác minh nhánh, điểm kế thừa, diff và kiểm kê gồm tệp ignored. Sáu lock Gradle giữ nguyên. |
+| M1 | **Đã dọn phần xác minh được.** Dung lượng xóa 2.068.082.029 byte. Sáu gói lịch sử chuyển sang kho ngoài dự án, tổng 1.219.430.451 byte. Còn replay nguồn và art thô cần đối chiếu trước khi dọn tiếp. |
+| M2 | **PASS trong hai cảnh.** Dùng chung phiên qua cổng, Continue và trạng thái phòng. App-image dùng JAR của `installDist`. New Game và Continue mặc định của chiến dịch vẫn qua `ExplorationView`. |
+| M3 | **Đã nghiệm thu trong phạm vi đã ghi.** Dash B, điều khiển chính, typography, idle và lighting độc lập VFX. Còn socket mặt đất và tích lực, khớp frame với đòn, đối chiếu âm thanh và hiệu năng dưới tải. |
+| M4 | **Đang mở.** Giữ kết quả 12/12 tuyến hai phòng ở chỉ số gốc, 12/12 combo trên mục tiêu di động, 24/24 phòng thủ và replay socket trên không. Còn túi đồ, trang bị, Forge, thương nhân, kho, phần thưởng và các ca hình ảnh/đòn nêu ở M3. |
+| M5 | **Chờ M4.** Chưa mở thêm 17 cảnh hoặc nhập `IRONBOUND_CHAPTERS_LOADING.zip`. |
+| M6 | **Chờ chuyển chiến dịch.** Runtime theo nhóm chức năng, gỡ luồng 2.5D và React/Vite, chuyển nguồn có giá trị sang kho sau khi xử lý các phần còn phụ thuộc. |
+| M7 | **Chưa phát hành.** Bản Windows hiện hành đã qua smoke khởi chạy. Còn build clone sạch, thử input trên EXE, toàn chiến dịch 19 cảnh và ba kết thúc. |
+
+Bước tiếp theo tại M4 là nối Inventory, Forge, thương nhân và kho của hai cảnh qua model `CampaignPanels`, dùng lại `GearLedger` và `ForgeService`. Nối thưởng nhật ký theo `campaign.interactions.collect_journal`. Kiểm trang bị, số dư, giới hạn túi, giao dịch lỗi và Continue từ các save platformer v1–v3 trước khi xác nhận mốc RPG. Phần này đã rà caller và dữ liệu, chưa sửa gameplay. Dừng tại đây theo yêu cầu của chủ dự án.
+
 ## R5.3.2 · MASTER CLEANUP, kiểm kê và thống nhất đóng gói Desktop
 
 Kế thừa `7d22c2f`, đã đối chiếu `HEAD` với SHA trên GitHub và kiểm diff chưa stage. Sáu chỉnh sửa có sẵn của chủ dự án và hai file chỉ thị giữ ngoài commit. Cổng M4 tiếp tục từ kết quả 12/12 lượt chơi chỉ số gốc và 24/24 lượt phòng thủ. Ưu tiên Inventory, trang bị, Forge, giao dịch và thưởng, sau đó các socket mặt đất, tích lực và VFX còn thiếu.
