@@ -8,6 +8,7 @@ import gearsmith.game.combat.ClassActions;
 import gearsmith.game.combat.ClassSkill;
 import gearsmith.game.combat.DodgeAction;
 import gearsmith.game.combat.DungeonEncounter;
+import gearsmith.game.combat.EnemyAttack;
 import gearsmith.game.config.R5GameplayData;
 import gearsmith.game.platformer.PlatformCombat;
 import gearsmith.game.platformer.AttackPress;
@@ -38,8 +39,40 @@ public final class R521CombatSmoke {
         projectileBeforeWall();
         rogueVolley();
         airSocketTargets();
+        repeatedEnemyAttack();
         attackGesture();
         System.out.println("PASS: chuỗi ba đòn của bốn lớp, tám kỹ năng, giới hạn tầng và tuần tra.");
+    }
+
+    private static void repeatedEnemyAttack() {
+        Fixture fixture = new Fixture(HEROES.get(0), 500, 610);
+        EnemyAttack attack = new EnemyAttack("test.repeated", EnemyAttack.Shape.CIRCLE, 56, 0.1f, 1.05f,
+            48, 0, 0, 0, true, false, 0, 0, 0.55f, false);
+        DungeonEncounter.Rat enemy = new DungeonEncounter.Rat("enemy.final_forge_guardian", 500, 610, 1050, 0, 0,
+            new EnemyAttack[] {attack}, 0);
+        fixture.combat.activateEnemies(new DungeonEncounter.Rat[] {enemy});
+        DungeonEncounter.Walkable space = (x, y) -> true;
+        fixture.combat.step(STEP, 560, 610, fixture.dodge, space);
+        require(attack.id.equals(fixture.combat.enemyWarning()) && enemy.zoneX == 560, "Báo chiêu thứ nhất khóa vị trí");
+        int first = 0;
+        for (int tick = 1; tick <= 120; tick++) {
+            fixture.combat.step(STEP, 620, 610, fixture.dodge, space);
+            if (!enemy.attackActive) continue;
+            if (first == 0) {
+                first = tick;
+                require(enemy.impactX() == 560 && enemy.impactY() == 610 && enemy.strikeNumber() == 1
+                    && fixture.combat.health() == fixture.combat.maxHealth(),
+                    "Đòn thứ nhất hụt tại vùng đã báo, VFX dùng cùng tọa độ");
+                require(attack.id.equals(fixture.combat.enemyWarning()) && enemy.zoneX == 620,
+                    "Báo chiêu thứ hai khóa ở vị trí mới ngay khi đòn đầu chạm");
+            } else {
+                require(tick - first == 66 && enemy.impactX() == 620 && enemy.strikeNumber() == 2
+                    && fixture.combat.health() < fixture.combat.maxHealth(),
+                    "Đòn thứ hai chạm vùng mới sau đúng 550 ms ở 120 Hz");
+                return;
+            }
+        }
+        throw new AssertionError("Thiếu nhịp thứ hai của đòn lặp");
     }
 
     private static void attackGesture() {

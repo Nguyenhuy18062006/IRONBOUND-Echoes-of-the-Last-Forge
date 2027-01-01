@@ -743,7 +743,7 @@ public final class PlatformerView implements Disposable {
         if (encounter.enemyWarning() != null) {
             for (DungeonEncounter.Rat rat : rats) {
                 if (rat.attack != null && rat.windup == rat.warningDuration && rat.attack.id.equals(encounter.enemyWarning())) {
-                    effects.emit("EnemyTelegraph", rat.attack.id, rat.x, world.height - rat.y, rat.facing);
+                    effects.emit("EnemyTelegraph", rat.attack.id, rat.zoneX, world.height - rat.zoneY, rat.facing);
                 }
             }
             audio.play(encounter.enemyWarning() + ".telegraph");
@@ -752,7 +752,7 @@ public final class PlatformerView implements Disposable {
             for (DungeonEncounter.Rat rat : rats) {
                 if (!rat.attackActive) continue;
                 JsonValue fx = art.attackBinding(rat.attack.id).require("effect");
-                effects.emitClip(fx, rat.zoneX, world.height - rat.zoneY + 12, rat.facing, 80);
+                effects.emitClip(fx, rat.impactX(), world.height - rat.impactY() + 12, rat.facing, 80);
             }
             audio.play(encounter.enemyImpact() + ".active");
         }
@@ -956,7 +956,8 @@ public final class PlatformerView implements Disposable {
             float height = rat.bodyHeight();
             JsonValue newAttack = rat.attack == null ? null : art.reviewedAttack(rat.attack.id);
             String action = rat.hp == 0 ? "defeat" : rat.hurt > 0 || rat.stagger > 0 ? "hurt"
-                : rat.phaseTransition > 0 ? "phase_transition" : newAttack == null && rat.boss() && rat.windup > 0 ? "telegraph"
+                : rat.phaseTransition > 0 ? "phase_transition" : newAttack == null && rat.boss() && rat.windup > 0
+                    && !rat.attackActive ? "telegraph"
                     : rat.windup > 0 || rat.recovery > 0 ? "attack" : enemyMotionTime[i] == 0 ? "idle" : "move";
             float time = "defeat".equals(action) ? rat.defeat : "hurt".equals(action) ? hitTime[i]
                 : "phase_transition".equals(action) ? 0.45f - rat.phaseTransition
@@ -969,9 +970,10 @@ public final class PlatformerView implements Disposable {
             JsonValue binding;
             if ("attack".equals(action) && rat.attack != null) {
                 binding = newAttack == null ? art.attackBinding(rat.attack.id) : newAttack;
-                float progress = rat.windup > 0 ? 1 - rat.windup / rat.warningDuration
+                boolean startup = rat.windup > 0 && !rat.attackActive;
+                float progress = rat.attackActive ? 0 : startup ? 1 - rat.windup / rat.warningDuration
                     : 1 - rat.recovery / rat.attack.recovery;
-                time = art.attackTime(binding, rat.windup <= 0, progress);
+                time = art.attackTime(binding, !startup, progress);
                 duration = 1;
             } else {
                 if ("idle".equals(action)) time = visualTime;

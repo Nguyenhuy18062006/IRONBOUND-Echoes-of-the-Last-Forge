@@ -411,8 +411,13 @@ public final class DungeonEncounter {
             }
             if (rat.windup > 0) {
                 rat.windup -= dt;
-                if (rat.windup <= 0) {
+                // Sai số cộng dồn của float không được kéo dài báo chiêu sang tick tiếp theo.
+                if (rat.windup <= 0.000001f) {
+                    rat.windup = 0;
                     rat.attackActive = true;
+                    rat.impactX = rat.zoneX;
+                    rat.impactY = rat.zoneY;
+                    rat.strikeNumber = rat.repeating ? 2 : 1;
                     ratContact = true;
                     enemyImpact = rat.attack.id;
                     rat.recovery = rat.attack.recovery;
@@ -785,12 +790,18 @@ public final class DungeonEncounter {
         private EnemyAttack[][] phaseAttacks;
         private int phase;
         private boolean repeating;
+        private float impactX, impactY;
+        private int strikeNumber;
         public boolean attackActive;
         public EnemyAttack attack;
         public float x, y, aimX, aimY, zoneX, zoneY, windup, recovery, stagger, hurt, defeat;
         public float warningDuration, phaseTransition;
         public int facing, hp;
         private int patrolFacing;
+
+        public float impactX() { return impactX; }
+        public float impactY() { return impactY; }
+        public int strikeNumber() { return strikeNumber; }
 
         public Rat(String assetId, float x, float y, int hp, int defense, float speed, EnemyAttack[] attacks, float attackLead) {
             this.assetId = assetId;

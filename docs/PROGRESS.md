@@ -1,5 +1,14 @@
 # Tiến độ thực tế
 
+## R5.3.2 · M4, đòn phụ và hai nhịp Guardian
+
+- **PASS mô phỏng 9/9 loại địch, 3 lượt.** [ReviewEnemyAttacks](../tools/qa/README.md#đòn-chính-đòn-phụ-và-phase-boss) đứng trong tầm để quan sát đủ đòn theo từng phase rồi mới tấn công. Smith cầm Cung dùng cấp thử 7/10/14/18. Tất cả địch bắt đầu ở HP manifest và bị hạ bằng sát thương. Guardian từ 1.050 HP đi qua ba phase, phát đủ `final.slam`, `final.sweep`, `final.beam`, `final.wave` và hai nhịp `final.double`. [Trace tổng hợp lượt 1](../build/qa/r532-final/enemy-attacks/verified-1.log).
+- **PASS hồi quy vùng chạm và thời gian.** `R521CombatSmoke` kiểm đòn lặp tại hai vị trí, nhịp đầu hụt và nhịp hai trúng. Hai nhịp cách đúng 66 tick ở 120 Hz. Lần đầu test phát hiện sai số float đẩy nhịp hai sang tick 67. [Log lần đầu](../build/qa/r532-final/m4-repeat-impact-combat.log) · [Build sau sửa](../build/qa/r532-final/m4-repeat-impact-build.log).
+- **PASS render Desktop với fixture VFX.** Nhịp đầu hiện nova tại x=480 cùng lúc vùng báo nhịp hai mở tại x=665. Nhịp hai hiện nova tại x=665. Bài thử giữ nguyên 1.050 HP boss và đặt sẵn đòn để đối chiếu hai frame. [Bằng chứng Desktop](../build/qa/r532-final/enemy-attacks/desktop-impact.log) · [Nhịp một](../build/qa/r532-final/enemy-attacks/strike-1.png) · [Nhịp hai](../build/qa/r532-final/enemy-attacks/strike-2.png).
+- **PASS build và smoke WebGL.** `.\gradlew.bat --offline :core:r521Regression :lwjgl3:installDist :html:standalone` và `python -X utf8 tools/qa/run_web_smoke.py --gates --output build/qa/r532-final/web-repeat-impact-smoke`. Web kiểm render và qua cổng hai chiều. [Log WebGL](../build/qa/r532-final/web-repeat-impact-smoke/result.log).
+
+Cổng M4 còn mở. Nghiệm thu hình ảnh đòn phụ trên Web, animation/VFX của các họ vũ khí, combo Native trên địch di động và tutorial/RPG đầy đủ trong hai phòng vẫn còn thiếu. Replay boss dùng phòng cô lập và cấp tham chiếu, nên chưa tính là lượt chơi chiến dịch.
+
 ## R5.3.2 · M4, tích lực và mở Hầm theo nhiệm vụ
 
 - **PASS nhả 12/12 và xác nhận hit 12/12 với mục tiêu trong tầm.** `python -X utf8 tools/qa/run_r531.py charge r532-charge-<lớp>-<họ> --hero <0..3> --weapon <0..2> --trace-only` ghi lúc bắt đầu tích lực, nhả và trúng vào `build/qa/r531/r532-charge-*/input.log`. Fixture gốc trúng 11/12. Runebound Native hụt ở khoảng cách 41,85 px lúc chạm, trong khi manifest quy định tầm 40 px. Đo riêng ở 30 px xác nhận đòn trúng, HP chuột 36 → 11. [Mã QA tạm và hai log](../build/qa/r532-final/charge-range). Hai công cụ tích lực giữ nguyên nội dung chỉnh sửa có sẵn.

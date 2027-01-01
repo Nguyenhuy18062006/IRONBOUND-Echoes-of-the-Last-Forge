@@ -28,6 +28,20 @@ Ca combo liên tục dùng thao tác bấm và nhả chuột trái. `--r53-revie
 
 Thêm `--trace-only` để lưu log khi chạy ma trận. Dòng `PROJECTILE_RELEASE` và `PROJECTILE_HIT` dùng cùng ID viên đạn. `capture --mode=--air-magic --hero 0 --weapon 2` lưu ảnh lúc bắn Magic trên không. `capture --mode=--enemies --trace-only` kiểm đòn mở ở HP chuẩn. Lượt `bench` nhận `--width 960|1280|1920` và ghi cadence, thời gian CPU, heap cùng số lần đổi cảnh trong log.
 
+## Đòn chính, đòn phụ và phase boss
+
+Sau `:lwjgl3:installDist`, chạy ở gốc dự án.
+
+```powershell
+$review = 'build/qa/enemy-attacks'
+$libs = 'frontend/lwjgl3/build/install/lwjgl3/lib/*'
+New-Item -ItemType Directory -Force $review | Out-Null
+javac -encoding UTF-8 -cp $libs -d $review tools/qa/ReviewEnemyAttacks.java
+java -cp "$review;$libs" ReviewEnemyAttacks
+```
+
+Có thể truyền đúng một ID như `enemy.final_forge_guardian` sau tên lớp Java. Replay chạy mô phỏng 120 Hz trong phòng cô lập với Smith cầm Cung cấp 7, 10, 14 hoặc 18 tùy đối thủ. Địch bắt đầu ở HP manifest. Log ghi từng ID đòn quan sát được theo phase, số nhịp, tọa độ vùng chạm và HP. Ca đạt khi đủ đòn, đủ phase theo manifest, địch về 0 HP và người chơi sống.
+
 ## WebGL
 
 Máy chủ HTTP cục bộ phục vụ `frontend/html/build/standalone` cùng `dev.html` cho Developer Mode. Mở Chrome với hồ sơ kiểm thử riêng, `--window-size=960,540` và `--remote-debugging-port=19491`. Chạy bằng Node có WebSocket tích hợp và Python có Pillow.
