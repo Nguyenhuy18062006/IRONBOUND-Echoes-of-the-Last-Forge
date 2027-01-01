@@ -5,7 +5,7 @@
 | Phần | Trách nhiệm và sử dụng thực tế |
 | --- | --- |
 | `frontend/core` · Gradle `:core` | Menu, gameplay, điều phối màn, dữ liệu RPG và renderer libGDX dùng chung. Java 8 theo cấu hình compiler để GWT và JVM cùng dùng được. |
-| `frontend/lwjgl3` · Gradle `:lwjgl3` | Launcher LWJGL3, cửa sổ, icon Windows, đóng gói và save trên hệ thống tệp. `:installDist` là bộ phân phối để kiểm thử. `:stagePlatformerPreview` lọc tài nguyên của app-image Windows. |
+| `frontend/lwjgl3` · Gradle `:lwjgl3` | Launcher LWJGL3, cửa sổ, icon Windows, đóng gói và save trên hệ thống tệp. `:installDist` tạo cùng một JAR đã lọc tài nguyên cho kiểm thử và app-image Windows. |
 | `frontend/html` · Gradle `:html` | GWT biên dịch mã chung từ `:core`. `:html:standalone` chạy WebGL từ HTML tĩnh. `:html:dist` ghép WebGL với shell React/Vite thử nghiệm. |
 | `frontend/main.jsx` và `frontend/package.json` | Shell thực nghiệm. Nhận sự kiện kết thúc các lượt F2 và gọi `/api/runs`. React, React DOM và Vite phục vụ luồng `:html:dist`. |
 | `backend` · Gradle `:backend` | Spring Boot Java 17, REST lưu và đọc kết quả lượt chơi thử. JDBC ghi `game_run` vào H2 mặc định hoặc MySQL với profile tương ứng. `-PapiOnly` có thể build API riêng. |

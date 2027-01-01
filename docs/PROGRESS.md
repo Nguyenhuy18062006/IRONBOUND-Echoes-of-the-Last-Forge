@@ -1,5 +1,22 @@
 # Tiến độ thực tế
 
+## R5.3.2 · MASTER CLEANUP, kiểm kê và thống nhất đóng gói Desktop
+
+Kế thừa `7d22c2f`, đã đối chiếu `HEAD` với SHA trên GitHub và kiểm diff chưa stage. Sáu chỉnh sửa có sẵn của chủ dự án và hai file chỉ thị giữ ngoài commit. Cổng M4 tiếp tục từ kết quả 12/12 lượt chơi chỉ số gốc và 24/24 lượt phòng thủ. Ưu tiên Inventory, trang bị, Forge, giao dịch và thưởng, sau đó các socket mặt đất, tích lực và VFX còn thiếu.
+
+| Phạm vi | Kết quả |
+| --- | --- |
+| Kiểm kê toàn workspace | **PASS** đo tệp tracked, untracked, ignored và `.git` riêng. Báo cáo có 30 tệp và 30 thư mục lớn nhất, ZIP, EXE, mã QA chỉ có trong `build` và 1.370 nhóm khớp SHA-256 trước dọn. Sáu lock của Gradle đo được kích thước và bỏ qua khi đọc hash. Không gặp junction hoặc symlink. |
+| Dọn phần tái tạo được | **PASS** xóa 2.068.082.029 byte gồm ba app-image đã có bản thay thế, staging Desktop và hai JAR cũ. Giữ một app-image Windows tại đường dẫn shortcut hiện tại. Giữ log và ảnh của các lượt nghiệm thu. |
+| Chuyển kho | **PASS** sáu gói, 1.219.430.451 byte. Đọc ZIP và gzip/tar, đối chiếu dung lượng và SHA-256 với bản ở `D:/project/IRONBOUND_ARCHIVE` trước khi bỏ bản trùng trong workspace. Kho cùng ổ đĩa. |
+| Dung lượng đo lại | Workspace 10.507.337.479 → 7.641.881.846 byte, trong đó Git ignored 9.574.356.664 → 6.708.899.385 byte. `.git` giữ 460.142.335 byte tại hai lần đo. |
+| Build và payload | **PASS** `:core:r521Regression :lwjgl3:installDist :html:standalone`. Hai task staging cũ gọi chung `installDist`. Verifier so 323 tệp runtime trong JAR Desktop, app-image và Web standalone. |
+| Chạy Windows | **PASS** `tools/package_r5_windows.ps1` dựng staging, chạy EXE với JVM kèm theo và thay bản hiện hành sau khi xác nhận vòng render LWJGL3. Lần đầu bộ kiểm phát hiện chính tiến trình QA cùng tên, đã giới hạn kiểm theo đường dẫn bản hiện hành và chạy lại thành công. Ca này kiểm khởi chạy, không kiểm input trong EXE. |
+
+**KEEP** save, database, cấu hình cá nhân và cache Gradle offline. **GENERATED** đầu ra Gradle còn dùng trong M4. **MIGRATE** runtime theo phiên bản, luồng R5 và shell React còn caller, chờ M5/M6. **ARCHIVE** QA lịch sử còn replay nguồn. **REMOVE** JAR, staging và app-image trùng đã kiểm. **NEEDS_REVIEW** cây art nguồn và mã QA độc nhất cần đối chiếu caller, giấy phép hoặc bản lưu trước khi dọn. `build/handoff/r531-review-work/raw` vẫn là đầu vào của công cụ QA lịch sử. Chưa nhập ZIP chuyển chương và chưa mở thêm cảnh.
+
+[Kiểm kê và sổ dọn cục bộ](../build/qa/r532-final/master-cleanup) · [Log EXE thay thế](../build/qa/windows-package/exe-smoke.log).
+
 ## R5.3.2 · Yêu cầu bổ sung cho M5
 
 **Chờ cổng M4.** Gói `IRONBOUND_CHAPTERS_LOADING.zip` do chủ dự án cung cấp sẽ được dùng khi chuyển chiến dịch 19 cảnh. Phần giới thiệu chương dùng tranh bàn giao. Loading phản ánh tài nguyên tải thực tế và kết thúc ngay khi vào cảnh được. Chuyển phòng thường dùng fade nhẹ. Giới thiệu vật phẩm đối chiếu nguồn truyện và dữ liệu canonical, dùng Cormorant Garamond và Noto Sans chung. Intro, logo và concept giữ theo bản đã duyệt. Chỉ nhập payload runtime cần thiết. Dọn bản ZIP và preview nằm trong dự án sau khi xác minh tích hợp, kiểm bản gốc và theo [quy trình tài nguyên](ASSETS_GUIDE.md#nhập-gói-bàn-giao).

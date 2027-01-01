@@ -80,7 +80,7 @@ node tools/qa/check_r531_web.cjs build/qa/r531/web http://127.0.0.1:19490/dev.ht
 ## Gói nghiệm thu
 
 ```powershell
-python -X utf8 tools/qa/package_review.py verify-archive
+python -X utf8 tools/qa/package_review.py verify-archive 'D:/project/IRONBOUND_ARCHIVE/qa-history/IRONBOUND_R531_QA_REVIEW.zip'
 ```
 
 Lệnh trên đọc ZIP R5.3.1 đã bàn giao, kiểm tra CRC, giải nén thử và giải mã toàn bộ video. Dùng `IRONBOUND_QA_FFMPEG` hoặc FFmpeg trong `PATH` nếu máy chưa có FFmpeg trong cây công cụ QA cục bộ. Các chế độ `assemble`, `verify` và `refresh` tạo lại hồ sơ lịch sử, dùng dữ liệu đầu vào ở `build/r531-qa/`, `build/r53-visual/` và replay trong `build/handoff/r531-review-work/raw/`. ZIP tạo lại nằm trong `build/qa/r531/` theo mặc định. Có thể dùng `IRONBOUND_QA_WORK` và `IRONBOUND_QA_OUTPUT` để chọn nơi làm việc và lưu ZIP tạo lại.

@@ -28,27 +28,9 @@ tasks.named('processResources') {
     }
 }
 
-def registerGameJar = { name, fileName ->
-    tasks.register(name, Jar) {
-        archiveFileName = fileName
-        from(sourceSets.main.output.classesDirs)
-        dependsOn tasks.named('classes')
-        from(gameAssets) {
-            include runtimeIncludes
-        }
+// Giữ tên task trong hướng dẫn QA, dùng chung đầu ra của application plugin.
+['stageWindowsPlayer', 'stagePlatformerPreview'].each { name ->
+    tasks.register(name) {
+        dependsOn tasks.named('installDist')
     }
-}
-def playerJar = registerGameJar('playerJar', 'ironbound-player.jar')
-def previewJar = registerGameJar('previewJar', 'ironbound-r521-preview.jar')
-
-tasks.register('stageWindowsPlayer', Sync) {
-    from(playerJar)
-    from(configurations.runtimeClasspath)
-    into layout.buildDirectory.dir('windows-player/input')
-}
-
-tasks.register('stagePlatformerPreview', Sync) {
-    from(previewJar)
-    from(configurations.runtimeClasspath)
-    into layout.buildDirectory.dir('windows-platformer/input')
 }

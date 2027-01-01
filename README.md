@@ -15,7 +15,7 @@ Cần JDK đầy đủ có `jpackage`. Bản thử hiện được kiểm tra v�
 ```powershell
 git clone --branch r521/architecture-refactor https://github.com/Nguyenhuy18062006/IRONBOUND-Echoes-of-the-Last-Forge.git
 cd IRONBOUND-Echoes-of-the-Last-Forge
-.\gradlew.bat :lwjgl3:installDist :lwjgl3:stagePlatformerPreview :html:standalone
+.\gradlew.bat :lwjgl3:installDist :html:standalone
 ```
 
 Tài nguyên runtime, manifest đã xử lý và icon Windows nằm trong repo. Có thể build và mở cảnh thử từ clone sạch mà không cần giải nén thêm ZIP. Bộ bàn giao gốc R5.1.0 và R5.2.1 chỉ cần khi nhập lại art hoặc đối chiếu nguồn. Xem [quy trình asset và kiến trúc](docs/ARCHITECTURE.md). Từng trang atlas có dung lượng dưới giới hạn tệp GitHub và được theo dõi trực tiếp trong Git.
@@ -32,7 +32,7 @@ Atlas và clip mở rộng cho phòng thử dùng cấu hình `frontend/assets/r
 
 Lần đầu vào Trại Tro Tàn. Dùng **Về menu** trong màn tạm dừng để lưu. Sau đó có thể chọn **Tiếp tục** hoặc bắt đầu lượt mới và chọn lớp từ menu.
 
-Tạo app-image Windows sau khi Gradle đã tải các phụ thuộc.
+Tạo app-image Windows sau khi Gradle đã tải các phụ thuộc. Script dùng Python để kiểm tra bản mới có chạy LWJGL3 trước khi thay bản hiện hành.
 
 ```powershell
 .\tools\package_r5_windows.ps1
