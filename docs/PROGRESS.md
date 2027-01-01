@@ -1,5 +1,29 @@
 # Tiến độ thực tế
 
+## R5.3.2 · M3/M4, kiểm thử phòng thử và cổng chuyển cảnh
+
+- **PASS build và hồi quy.** `:core:r521Regression :lwjgl3:installDist :html:standalone` qua sau khi nối xử lý mất focus và trace đạn. Desktop `controls532` xác nhận giữ chuột rồi mất focus không phát đòn khi nhả, và lần bấm mới vẫn hoạt động. WebGL qua kiểm thử tải material với VFX tắt. [Build](../build/qa/r532-final/m3-focus-trace-build.log) · [Điều khiển Desktop](../build/qa/r531/m3-focus-desktop-verified/input.log) · [WebGL](../build/qa/r532-final/web-focus-trace/result.log).
+- **PASS mô phỏng 8 kỹ năng.** Kiểm cấp mở, parry trước Riposte, chi phí, hồi chiêu, Thế Hộ Vệ và vùng làm mát. Năm kỹ năng gây trực tiếp được thử với hai mục tiêu 74 HP, hụt ngoài tầm và bị tường chắn. Forge Slam và mìn trúng cả hai. Breaker, Pierce và Slide chỉ trúng mục tiêu đầu. [Hồi quy](../build/qa/r532-final/m4-air-magic.log).
+- **PASS phát Magic trên không ở bốn lớp.** Mô phỏng qua cả hai hướng. Replay Desktop nhận đúng `air_attack`, frame 18. **FAIL ở vị trí nhả**. Điểm đạn đang lấy từ chân và các clip trên không thiếu socket phát đạn. [Kiểm kê socket và ảnh](MISSING_ANIMATION_VFX.md#điểm-nhả-đạn-trong-r532).
+- **PASS đòn mở của 9/9 địch ở HP chuẩn.** `capture --mode=--enemies --trace-only` quan sát đủ báo chiêu và đòn đầu, gồm Guardian 1.050 HP. Đòn phụ, đủ phase và giao chiến boss đến khi thắng ở chỉ số chuẩn còn **NOT RUN**. [Replay đòn mở](../build/qa/r531/m4-enemy-openings-verified/input.log).
+- **PASS tương thích chiến dịch R5.1 với fixture.** `R5UiSmoke 960 build/qa/r532-final/legacy-campaign-verified 0 --campaign` qua năm chương, nhiệm vụ phụ, kho, lò rèn, điện ảnh, ba kết thúc, điều kiện thiếu lore, credits và save lỗi. Ca này dùng HP và XP có kiểm soát. [Log](../build/qa/r532-final/legacy-campaign-verified/result.log).
+- **PASS app-image thử nghiệm.** Script `tools/package_r5_windows.ps1` tạo [EXE thử nghiệm](../build/qa/r532-final/windows-checkpoint/IRONBOUND-R53/IRONBOUND-R53.exe) từ workspace. `tools/qa/check_windows_exe.py` xác nhận vòng render chạy bằng JVM đi kèm. Verifier thấy 318 tệp runtime ở JAR và Web. [Log EXE](../build/qa/r532-final/windows-run/exe-smoke.log).
+
+### Nhịp combo ghi nhận trên mục tiêu di động
+
+Hồi quy với bia đứng qua 36 lần trúng ở cả 12 tổ hợp. Bảng dưới là replay chuột thật trong Hầm, địch bắt đầu ở HP chuẩn. Cung mở lượt ở khoảng 135 px, trong tầm 150 px của cấu hình. Trượng mở lượt ở 160 px khi địch tiến tới. Các ô PASS chỉ xác nhận ba nhịp đã trúng trong lượt thử tương ứng.
+
+| Lớp | Native | Bow | Magic |
+| --- | --- | --- | --- |
+| Smith | FAIL 1–2. Guard 74 HP bị hạ sau các chuỗi ngắt, Warden 180 HP vẫn ngắt chuỗi. | PASS 1–3 | PASS 1–3 |
+| Runebound Warrior | PASS 1–3 | PASS 1–3 | PASS 1–3 |
+| Rogue Gunner | PASS 1–3, 6 ID đạn; chi phí 2 đạn mỗi lượt bóp cò. | PASS 1–3 | PASS 1–3 |
+| Gadgeteer | FAIL 1–2 trên Guard và Warden. | PASS 1–3 | PASS 1–3 |
+
+Log gốc nằm trong `build/qa/r531/m4-clockwork-*`, `m4-bow-range-*` và hai ca `m4-*-warden-interrupt`. Smith mất HP ở tick 41, 228 và 409. Gadgeteer mất HP ở tick 65 và 261. Trace `PROJECTILE_RELEASE` và `PROJECTILE_HIT` ghép theo ID viên, có nguồn, tọa độ, hướng, mục tiêu và HP trước/sau.
+
+**Cổng M4 chưa đạt.** 10/12 tổ hợp có replay xác nhận đủ ba nhịp trúng trên mục tiêu di động. Còn các tổ hợp Native bị ngắt, vị trí nhả đạn, đối chiếu đòn phụ/phase boss, tutorial phân tầng và lượt chơi chỉ số chuẩn. Giữ phạm vi hai cảnh platformer. Gói thử này dùng để kiểm gameplay và render tại checkpoint.
+
 ## R5.3.2 · M3, va chạm đạn và ánh sáng
 
 - **PASS mô phỏng và build hai nền tảng** với `:core:r521Regression :lwjgl3:installDist :html:standalone`. Ca đỏ `pre-projectile/result.log` tái hiện mục tiêu đứng trước tường bị bỏ qua khi cả hai nằm trên đoạn đạn đi trong cùng tick. Hồi quy mới kiểm chạm gần nhất, tường mỏng, bục một chiều, 36 lần chạm theo 12 tổ hợp và một lượt bắn Rogue Native phát hai ID đạn, tiêu đúng chi phí gốc 8 → 6. [Log build](../build/qa/r532-final/m3-combat-lighting-build.log).

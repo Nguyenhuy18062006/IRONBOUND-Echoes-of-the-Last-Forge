@@ -87,10 +87,16 @@ public final class ReviewControls532 extends ApplicationAdapter {
         if (frame >= 20 && frame < 23 || frame >= 70 && frame < 119 || frame == 202) button = Input.Buttons.LEFT;
         if (frame == 181) click = Input.Buttons.RIGHT;
         if (frame >= 181 && frame < 194) button = Input.Buttons.RIGHT;
-        if (frame == 200 || frame == 215) key = Input.Keys.ESCAPE;
+        if (frame == 200 || frame == 215 || frame == 224 || frame == 226) key = Input.Keys.ESCAPE;
         if (frame == 212) key = Input.Keys.D;
         if (frame == 214 || frame == 219) key = Input.Keys.G;
         if (frame == 221) key = Input.Keys.F10;
+        if (frame >= 230 && frame < 232) {
+            button = Input.Buttons.LEFT;
+            if (frame == 230) click = Input.Buttons.LEFT;
+            else game.pause();
+        }
+        if (frame == 235) click = button = Input.Buttons.LEFT;
         game.render();
         Object view = ReviewBench.get(game, "platformerRoom");
         DungeonEncounter combat = (DungeonEncounter) ReviewBench.get(view, "encounter");
@@ -113,7 +119,14 @@ public final class ReviewControls532 extends ApplicationAdapter {
         if (frame == 222) {
             require(new PlatformerBindings().label(Action.LEFT).equals("G"), "Áp dụng và đọc lại phím đã lưu");
             capture("settings-return");
-            System.out.println("PASS mouse tap/hold/guard, collision key, cancel, persistent apply, pause and Developer Mode");
+        }
+        if (frame == 233) {
+            require("PLATFORMER_ROOM".equals(ReviewBench.get(game, "screen").toString()) && !combat.swinging()
+                && !combat.charging(), "Nhả chuột sau mất focus không tự phát đòn");
+        }
+        if (frame == 236) {
+            require(combat.swinging(), "Lần bấm mới sau khi có focus hoạt động");
+            System.out.println("PASS mouse tap/hold/guard, collision key, cancel, persistent apply, pause, focus loss and Developer Mode");
             Gdx.app.exit();
         }
         frame++;

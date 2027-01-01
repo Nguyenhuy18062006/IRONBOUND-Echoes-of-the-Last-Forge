@@ -25,10 +25,14 @@ public final class R521CombatSmoke {
             Fixture fixture = new Fixture(hero, 800, 610);
             combo(fixture);
             for (String family : new String[] {"native", "bow", "magic"}) comboHits(hero, family);
+            airborneMagic(hero);
             roomTransfer(hero);
             dashAttackBuffer(hero, 2, false);
             dashAttackBuffer(hero, 20, true);
-            for (int slot = 0; slot < 2; slot++) skill(hero, slot);
+            for (int slot = 0; slot < 2; slot++) {
+                skill(hero, slot);
+                skillTargets(hero, slot);
+            }
         }
         terrain();
         projectileBeforeWall();
@@ -161,6 +165,27 @@ public final class R521CombatSmoke {
         if (expectedSwing) require(f.input.combo() == 1, "Đòn sau dash bắt đầu chuỗi mới");
     }
 
+    private static void airborneMagic(JsonValue hero) {
+        for (int direction : new int[] {-1, 1}) {
+            Fixture f = new Fixture(hero, 800, 610);
+            JsonValue profile = MANIFEST.require("campaign").require("sharedProfiles").require("shared.magic");
+            R5GameplayData.configureSharedWeapon(f.combat, profile, hero.require("stats"));
+            f.motion.step(direction, 0, true, true, false, false, 1);
+            require(!f.motion.grounded(), "Nhảy trước đòn phép");
+            int release = -1;
+            for (int tick = 0; tick < 90 && release < 0; tick++) {
+                f.motion.step(0, 0, false, true, false, false, 1);
+                f.input.step(f.motion, f.dodge, tick == 0, false, false, false, false);
+                if (f.combat.projectileFired()) release = tick;
+            }
+            require(release >= 0 && f.input.airborne() && !f.motion.grounded(), "Phát đạn Magic trên không");
+            DungeonEncounter.Projectile projectile = f.combat.projectiles().get(0);
+            require(projectile.dx == direction && projectile.y < 610, "Đạn phép theo hướng nhả và ở trên sàn");
+            System.out.printf(java.util.Locale.ROOT, "AIR_MAGIC %s facing=%d release=%d y=%.3f%n",
+                hero.getString("id"), direction, release, projectile.y);
+        }
+    }
+
     private static void skill(JsonValue hero, int slot) {
         ClassSkill skill = new ClassSkill(hero.require("abilities").get(slot));
         boolean riposte = skill.action == ClassSkill.Action.RIPOSTE;
@@ -192,6 +217,56 @@ public final class R521CombatSmoke {
     }
 
     private static ClassSkill skillFrom(ClassActions abilities, int slot) { return abilities.definitions()[slot]; }
+
+    private static void skillTargets(JsonValue hero, int slot) {
+        ClassSkill skill = new ClassSkill(hero.require("abilities").get(slot));
+        switch (skill.action) {
+            case AREA:
+            case BREAKER:
+            case PIERCE:
+            case SLIDE:
+            case MINE:
+                skillTargetCase(hero, slot, skill, false, false);
+                skillTargetCase(hero, slot, skill, true, false);
+                skillTargetCase(hero, slot, skill, false, true);
+                break;
+            default:
+                // Riposte has a separate parry prerequisite case; Guardian and Mist are support actions.
+                break;
+        }
+    }
+
+    private static void skillTargetCase(JsonValue hero, int slot, ClassSkill skill, boolean outOfRange, boolean wall) {
+        PlatformWorld world = wall ? new PlatformWorld(1440, 720, new PlatformWorld.Surface[] {
+            new PlatformWorld.Surface(0, 610, 1440, 110, false),
+            new PlatformWorld.Surface(120, 560, 1, 80, false),
+        }, new PlatformWorld.Ladder[0]) : Fixture.DEFAULT_WORLD;
+        Fixture f = new Fixture(hero, 800, 610, world);
+        float nearX = outOfRange ? 690 : wall ? 132 : skill.action == ClassSkill.Action.SLIDE ? 174 : 125;
+        DungeonEncounter.Rat first = standingGuard(nearX);
+        DungeonEncounter.Rat second = standingGuard(nearX + 9);
+        f.combat.activateEnemies(new DungeonEncounter.Rat[] {first, second});
+        f.input.skills().request(slot, skill.unlockLevel, f.school);
+        int release = -1;
+        for (int tick = 0; tick < 150; tick++) {
+            f.step(false, false);
+            if (f.input.skills().committed() != null) release = tick;
+        }
+        require(release >= 0, "Thi triển kỹ năng hợp lệ " + skill.id);
+        if (wall || outOfRange) require(first.hp == 74 && second.hp == 74, "Hụt kỹ năng " + skill.id);
+        else {
+            require(first.hp < 74, "Kỹ năng phải trúng mục tiêu gần " + skill.id);
+            boolean multi = skill.action == ClassSkill.Action.AREA || skill.action == ClassSkill.Action.MINE;
+            require((second.hp < 74) == multi, "Giới hạn mục tiêu " + skill.id);
+        }
+        System.out.printf("SKILL_SCOPE %s %s release=%d hp=74->%d,74->%d%n",
+            skill.id, wall ? "wall" : outOfRange ? "miss" : "range", release, first.hp, second.hp);
+    }
+
+    private static DungeonEncounter.Rat standingGuard(float x) {
+        return new DungeonEncounter.Rat("enemy.clockwork_guard", x, 610, 74, 0, 0,
+            new gearsmith.game.combat.EnemyAttack[0], 0);
+    }
 
     private static void terrain() {
         Fixture f = new Fixture(HEROES.get(0), 535, 410);
@@ -229,10 +304,8 @@ public final class R521CombatSmoke {
         for (boolean nearTarget : new boolean[] {true, false}) {
             Fixture f = new Fixture(HEROES.get(2), 169, 610, world);
             f.combat.useProjectileWeapon(new DungeonEncounter.ProjectileWeapon(1, 1, 6, 12000, 0, 180, 0.5f));
-            DungeonEncounter.Rat near = new DungeonEncounter.Rat("enemy.clockwork_guard", 130, 610, 74, 0, 0,
-                new gearsmith.game.combat.EnemyAttack[0], 0);
-            DungeonEncounter.Rat far = new DungeonEncounter.Rat("enemy.clockwork_guard", 169, 610, 74, 0, 0,
-                new gearsmith.game.combat.EnemyAttack[0], 0);
+            DungeonEncounter.Rat near = standingGuard(130);
+            DungeonEncounter.Rat far = standingGuard(169);
             if (!nearTarget) near.hp = 0;
             f.combat.activateEnemies(new DungeonEncounter.Rat[] {far, near});
             int ammo = f.combat.ammunition();

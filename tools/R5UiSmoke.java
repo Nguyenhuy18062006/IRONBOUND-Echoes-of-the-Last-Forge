@@ -6,9 +6,12 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.PixmapIO;
+import com.badlogic.gdx.math.Rectangle;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
 import com.badlogic.gdx.utils.JsonWriter;
+import com.badlogic.gdx.utils.viewport.Viewport;
 import gearsmith.desktop.DesktopSaveStore;
 import gearsmith.game.GearsmithGame;
 import gearsmith.game.audio.R5Audio.Bus;
@@ -39,6 +42,7 @@ public final class R5UiSmoke extends ApplicationAdapter {
     private int key = -1;
     private int held = -1;
     private boolean tap, chargingMouse;
+    private Vector2 pointerClick;
     private float pauseX, pauseY;
     private long start;
     private long waitForShot;
@@ -82,8 +86,10 @@ public final class R5UiSmoke extends ApplicationAdapter {
             (proxy, method, args) -> {
                 if (method.getName().equals("isKeyJustPressed")) return (int) args[0] == key;
                 if (method.getName().equals("isKeyPressed")) return (int) args[0] == held || ((int) args[0] == Input.Keys.D && phase == 17);
-                if (method.getName().equals("isButtonJustPressed")) return (int) args[0] == Input.Buttons.LEFT && tap;
+                if (method.getName().equals("isButtonJustPressed")) return (int) args[0] == Input.Buttons.LEFT && (tap || pointerClick != null);
                 if (method.getName().equals("isButtonPressed")) return (int) args[0] == Input.Buttons.LEFT && chargingMouse;
+                if (pointerClick != null && method.getName().equals("getX")) return (int) pointerClick.x;
+                if (pointerClick != null && method.getName().equals("getY")) return Gdx.graphics.getHeight() - (int) pointerClick.y;
                 return method.invoke(input, args);
             });
         start = System.nanoTime();
@@ -100,6 +106,7 @@ public final class R5UiSmoke extends ApplicationAdapter {
         game.render();
         key = -1;
         tap = false;
+        pointerClick = null;
         if (phase >= 67 && campaign && "MEMORY".equals(field(game, "screen").toString())) {
             key = Input.Keys.SPACE;
             return;
@@ -447,7 +454,12 @@ public final class R5UiSmoke extends ApplicationAdapter {
                 break;
             case 140: screen("MENU"); key = Input.Keys.ENTER; break;
             case 141: screen("CAMPAIGN"); interactWith("open_storage"); break;
-            case 142: screen("INVENTORY"); key = Input.Keys.TAB; break;
+            case 142:
+                screen("INVENTORY");
+                Rectangle storageTab = (Rectangle) field(field(game, "inventory"), "tab");
+                Viewport viewport = (Viewport) field(game, "viewport");
+                pointerClick = viewport.project(storageTab.getCenter(new Vector2()));
+                break;
             case 143:
                 require(view().storage().get(storedItem) == 1, "storage persists across Continue");
                 capture("storage");

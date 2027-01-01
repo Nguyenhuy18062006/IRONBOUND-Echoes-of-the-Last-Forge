@@ -30,6 +30,7 @@ public final class DesktopLauncher {
         for (int i = 0; i < icons.length; i++) icons[i] = "r5/" + icons[i];
         config.setWindowIcon(Files.FileType.Classpath, icons);
         config.setWindowedMode(960, 540);
+        config.setPauseWhenLostFocus(true);
         config.useVsync(true);
         config.setForegroundFPS(60);
         if (preview) {

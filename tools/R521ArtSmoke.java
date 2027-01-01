@@ -6,11 +6,17 @@ import gearsmith.game.presentation.IdleBreathing;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Set;
+import java.util.TreeSet;
 
 public final class R521ArtSmoke {
     public static void main(String[] args) throws Exception {
         FileHandle root = new FileHandle("frontend/assets/r521");
         JsonReader reader = new JsonReader();
+        if (args.length > 0 && "--audit-projectile-sockets".equals(args[0])) {
+            auditProjectileSockets(root, new FileHandle("frontend/assets/r522"), new FileHandle("frontend/assets/r53"));
+            return;
+        }
         JsonValue manifest = reader.parse(root.child("art.json"));
         JsonValue assets = manifest.require("assets");
         FileHandle expansion = new FileHandle("frontend/assets/r522");
@@ -85,6 +91,42 @@ public final class R521ArtSmoke {
             fixture.delete();
         }
         System.out.println("PASS atlas frames=" + frames + ", hero bindings, effects, weighted timing and mirrored sockets");
+    }
+
+    private static void auditProjectileSockets(FileHandle root, FileHandle expansion, FileHandle lighting) {
+        R521Assets art = new R521Assets(root, expansion, lighting);
+        float[] offset = new float[2];
+        for (String hero : new String[] {"smith", "runebound", "rogue", "gadgeteer"}) {
+            for (String family : new String[] {"native", "bow", "magic"}) {
+                boolean nativeWeapon = "native".equals(family);
+                if (nativeWeapon && ("smith".equals(hero) || "runebound".equals(hero))) continue;
+                for (String action : new String[] {nativeWeapon ? "combo_1" : "primary_attack", "combo_2", "combo_3",
+                    "air_attack", nativeWeapon ? "heavy_release" : "secondary", "class.gunner.pierce", "class.gunner.slide"}) {
+                    if (action.startsWith("class.") && !(nativeWeapon && "rogue".equals(hero))) continue;
+                    JsonValue binding = art.heroBinding(hero, family, action);
+                    if (binding == null) {
+                        System.out.printf("%s/%s %s fallback%n", hero, family, action);
+                        continue;
+                    }
+                    Set<Integer> frames = new TreeSet<>(), withSocket = new TreeSet<>();
+                    for (int sample = 0; sample < 240; sample++) {
+                        float time = sample / 240f;
+                        int frame = art.bindingFrame(binding, time, 1);
+                        frames.add(frame);
+                        if (art.socketOffset(binding, "muzzle", time, 1, 116, 1, offset)
+                            || art.socketOffset(binding, "release", time, 1, 116, 1, offset)) withSocket.add(frame);
+                    }
+                    String contact = "-";
+                    if (art.hasContactMarker(binding)) {
+                        int frame = art.bindingFrame(binding, art.attackTime(binding, true, 0), 1);
+                        contact = frame + (withSocket.contains(frame) ? "+socket" : "-socket");
+                    }
+                    System.out.printf("%s/%s %s %s/%s frames=%s sockets=%s active=%s%n", hero, family, action,
+                        binding.getString("asset"), binding.getString("clip"), frames, withSocket, contact);
+                }
+            }
+        }
+        art.dispose();
     }
 
     private static void checkBinding(JsonValue assets, JsonValue binding) {

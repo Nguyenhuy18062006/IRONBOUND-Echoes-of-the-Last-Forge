@@ -21,11 +21,14 @@ def main():
     parser.add_argument('--mode', default='--r53-review')
     parser.add_argument('--width', type=int, choices=(960, 1280, 1920), default=960)
     parser.add_argument('--shader', choices=('OFF', 'LITE', 'LIT'), default='LITE')
+    parser.add_argument('--trace-only', action='store_true', help='Chỉ lưu log playback capture')
     args = parser.parse_args()
     if not args.case or not all(ch.isascii() and (ch.isalnum() or ch in '-_') for ch in args.case):
         parser.error('Tên lượt chạy chỉ dùng chữ, số, dấu gạch nối và dấu gạch dưới.')
     if not (LIBS / 'core.jar').is_file():
         parser.error('Chạy :lwjgl3:installDist để tạo classpath Desktop.')
+    if args.trace_only and args.test != 'capture':
+        parser.error('Dùng --trace-only với capture.')
 
     work = ROOT / 'build/qa/r531'
     output = work / args.case
@@ -43,11 +46,11 @@ def main():
     location = output.relative_to(ROOT).as_posix()
     hero, weapon = str(args.hero), str(args.weapon)
     entry_points = {
-        'capture': ['R531ReviewCapture', hero, weapon, location, str(args.width), args.mode],
+        'capture': ['R531ReviewCapture', hero, weapon, location, str(args.width), args.mode, str(args.trace_only).lower()],
         'charge': ['ReviewCharge', hero, weapon, location],
         'scene': ['ReviewScenes', hero, location],
         'boss': ['ReviewScenes', hero, location, 'boss'],
-        'bench': ['ReviewBench', args.shader],
+        'bench': ['ReviewBench', args.shader, str(args.width)],
         'idle532': ['ReviewIdle532', hero, weapon, location],
         'controls532': ['ReviewControls532', location, str(args.width)],
         'gates532': ['ReviewControls532', location, str(args.width), 'gates'],

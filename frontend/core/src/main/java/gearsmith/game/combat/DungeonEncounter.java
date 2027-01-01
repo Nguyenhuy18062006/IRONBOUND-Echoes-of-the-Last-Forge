@@ -31,6 +31,7 @@ public final class DungeonEncounter {
     private java.util.function.DoublePredicate spendEmber = amount -> false;
     private final List<Projectile> projectiles = new ArrayList<>();
     private int nextProjectileId;
+    private ProjectileListener projectileListener;
     private int bonusGuard;
     private float bonusGuardTime;
     private int shield;
@@ -258,7 +259,7 @@ public final class DungeonEncounter {
     public void skillShot(ClassSkill skill, float x, float y, float dx, float dy) {
         if (projectileWeapon == null) return;
         float range = skill.range > 0 ? skill.range : hammer.range;
-        projectiles.add(new Projectile(++nextProjectileId, x, y, dx, dy, projectileWeapon.speed, range, attack,
+        launch(new Projectile(++nextProjectileId, skill.id, x, y, dx, dy, projectileWeapon.speed, range, attack,
             skill.multiplier, new float[rats.length], skill.penetration, 0, 1));
     }
 
@@ -527,9 +528,14 @@ public final class DungeonEncounter {
         float splash = sharedCharge ? secondarySplash : weapon.splash;
         int targets = sharedCharge ? secondaryTargets : hammer.maxTargets;
         for (int shot = 0; shot < weapon.count; shot++) {
-            projectiles.add(new Projectile(++nextProjectileId, x, y, hammerX, hammerY, weapon.speed, range,
+            launch(new Projectile(++nextProjectileId, heavySwing ? "charged" : "primary", x, y, hammerX, hammerY, weapon.speed, range,
                 attack, multiplier, criticalByTarget, 0, splash, targets));
         }
+    }
+
+    private void launch(Projectile projectile) {
+        projectiles.add(projectile);
+        if (projectileListener != null) projectileListener.released(projectile);
     }
 
     private void stepProjectiles(float dt, Walkable walkable) {
@@ -581,7 +587,10 @@ public final class DungeonEncounter {
         if (projectile.criticals[target] == 0) {
             projectile.criticals[target] = Math.random() < hammer.critChance ? hammer.critMultiplier : 1;
         }
-        hit(rats[target], projectile.power, projectile.multiplier * projectile.criticals[target], projectile.penetration);
+        Rat enemy = rats[target];
+        int before = enemy.hp;
+        hit(enemy, projectile.power, projectile.multiplier * projectile.criticals[target], projectile.penetration);
+        if (projectileListener != null) projectileListener.hit(projectile, enemy, before, enemy.hp);
     }
 
     private void hit(Rat rat, int power, float multiplier) {
@@ -645,6 +654,7 @@ public final class DungeonEncounter {
     public int ammunition() { return ammunition; }
     public int magazineCapacity() { return projectileWeapon == null ? 0 : projectileWeapon.capacity; }
     public List<Projectile> projectiles() { return projectiles; }
+    public void observeProjectiles(ProjectileListener listener) { projectileListener = listener; }
     public boolean charging() { return charging; }
     public void cancelCharge() {
         charging = false;
@@ -695,6 +705,11 @@ public final class DungeonEncounter {
         int count = 0;
         for (Rat rat : rats) if (rat.hp == 0) count++;
         return count;
+    }
+
+    public interface ProjectileListener {
+        void released(Projectile projectile);
+        void hit(Projectile projectile, Rat target, int healthBefore, int healthAfter);
     }
 
     public interface Walkable {
@@ -829,6 +844,7 @@ public final class DungeonEncounter {
 
     public static final class Projectile {
         public final int id;
+        public final String source;
         public float x, y;
         public final float dx, dy;
         private final float speed;
@@ -840,9 +856,11 @@ public final class DungeonEncounter {
         private final float[] criticals;
         private float remaining;
 
-        Projectile(int id, float x, float y, float dx, float dy, float speed, float range, int power, float multiplier, float[] criticals,
+        Projectile(int id, String source, float x, float y, float dx, float dy, float speed, float range, int power,
+                   float multiplier, float[] criticals,
                    float penetration, float splash, int targets) {
             this.id = id;
+            this.source = source;
             this.x = x;
             this.y = y;
             this.dx = dx;

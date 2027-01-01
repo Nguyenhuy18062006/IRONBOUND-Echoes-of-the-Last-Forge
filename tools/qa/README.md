@@ -26,6 +26,8 @@ Chạy benchmark riêng ngoài lúc ghi video. `charge`, `scene` và `boss` có 
 
 Ca combo liên tục dùng thao tác bấm và nhả chuột trái. `--r53-review-combat-continuous-guard` và `--r53-review-combat-continuous-warden` chọn quái thử qua công cụ Developer và giữ HP gốc của quái. Log tách nhịp animation, thời điểm đòn phát và HP giảm. Khi đọc kết quả, `poses=7` là cả ba bit của ba nhịp đã bật. Cần đối chiếu thêm sát thương qua trace theo tick.
 
+Thêm `--trace-only` để lưu log khi chạy ma trận. Dòng `PROJECTILE_RELEASE` và `PROJECTILE_HIT` dùng cùng ID viên đạn. `capture --mode=--air-magic --hero 0 --weapon 2` lưu ảnh lúc bắn Magic trên không. `capture --mode=--enemies --trace-only` kiểm đòn mở ở HP chuẩn. Lượt `bench` nhận `--width 960|1280|1920` và ghi cadence, thời gian CPU, heap cùng số lần đổi cảnh trong log.
+
 ## WebGL
 
 Máy chủ HTTP cục bộ phục vụ `frontend/html/build/standalone` cùng `dev.html` cho Developer Mode. Mở Chrome với hồ sơ kiểm thử riêng, `--window-size=960,540` và `--remote-debugging-port=19491`. Chạy bằng Node có WebSocket tích hợp và Python có Pillow.

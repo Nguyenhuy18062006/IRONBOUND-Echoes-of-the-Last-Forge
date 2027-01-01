@@ -32,6 +32,8 @@ public final class R531ReviewCapture extends ApplicationAdapter {
     private final boolean handoff, debug, groundRoute, dashMetrics;
     private final boolean dashProofVideo;
     private final boolean continuousCombat;
+    private final boolean traceOnly;
+    private final boolean airMagic;
     private final int targetCycles;
     private final String targetAsset;
     private int recorded;
@@ -57,16 +59,19 @@ public final class R531ReviewCapture extends ApplicationAdapter {
     private float dashOrigin, dashPreviousX, dashStamina;
     private int dashPrelude;
     private int continuousCombo, continuousPoseMask, continuousContactMask, continuousTick;
+    private boolean firstReleaseCaptured;
     private int idleCase, idleFrame, idleSlots, combatIdleFrames;
     private float idleX, idleY;
     private int motionSkills;
     private boolean exhaustedSeen, recoveredSeen, parryFixture;
     private boolean chargeSeen, heavySeen;
 
-    public R531ReviewCapture(int hero, int weapon, String output, String mode) {
+    public R531ReviewCapture(int hero, int weapon, String output, String mode, boolean traceOnly) {
         this.hero = hero;
         this.weapon = weapon;
         this.output = output;
+        this.traceOnly = traceOnly;
+        airMagic = "--air-magic".equals(mode);
         handoff = mode.startsWith("--r53-review");
         debug = mode.endsWith("-debug");
         groundRoute = mode.endsWith("-movement");
@@ -84,13 +89,14 @@ public final class R531ReviewCapture extends ApplicationAdapter {
         idleReview = "--r531-idle-review".equals(mode);
         renderTimes = mode.startsWith("--r53-perf-") ? new long[1500] : null;
         expansionReplay = mode.startsWith("--rc1") || mode.startsWith("--r53");
-        record = !dashMetrics && (handoff || "--enemy-video".equals(mode) || dashReview || motionReview || idleReview || "--rc1-record".equals(mode) || "--r53-record".equals(mode) || "--record".equals(mode)
+        record = !traceOnly && !dashMetrics && (handoff || "--enemy-video".equals(mode) || dashReview || motionReview || idleReview || "--rc1-record".equals(mode) || "--r53-record".equals(mode) || "--record".equals(mode)
             || "--direct-record".equals(mode));
         lightPresses = mode.endsWith("-lit") || "--r53-lit".equals(mode) || "--r53-perf-lit".equals(mode) ? 1
             : mode.endsWith("-off") || "--r53-off".equals(mode) || "--r53-perf-off".equals(mode) ? 2 : 0;
         enemyPreview = "--enemies".equals(mode) || "--enemy-video".equals(mode);
         campTour = "--camp-tour".equals(mode);
-        directPreview = dashMetrics || expansionReplay || "--direct".equals(mode) || "--direct-record".equals(mode) || campTour;
+        directPreview = airMagic || enemyPreview || dashMetrics || expansionReplay || "--direct".equals(mode)
+            || "--direct-record".equals(mode) || campTour;
         menuPreview = "--menu".equals(mode);
         game = directPreview ? GearsmithGame.platformerPreview() : new GearsmithGame(true, null);
     }
@@ -104,7 +110,8 @@ public final class R531ReviewCapture extends ApplicationAdapter {
         config.setForegroundFPS(mode.startsWith("--dash-metrics") || mode.startsWith("--r53-review-combat-continuous") ? 0 : 60);
         config.useVsync(false);
         config.setPreferencesConfig(System.getProperty("ironbound.qa.work", "build/handoff/r531-review-work") + "/prefs/" + UUID.randomUUID() + "/", Files.FileType.Local);
-        new Lwjgl3Application(new R531ReviewCapture(Integer.parseInt(args[0]), Integer.parseInt(args[1]), args[2], mode), config);
+        boolean traceOnly = args.length > 5 && Boolean.parseBoolean(args[5]);
+        new Lwjgl3Application(new R531ReviewCapture(Integer.parseInt(args[0]), Integer.parseInt(args[1]), args[2], mode, traceOnly), config);
     }
 
     @Override
@@ -115,7 +122,7 @@ public final class R531ReviewCapture extends ApplicationAdapter {
             require("PLATFORMER_ROOM".equals(get(game, "screen").toString()), "Preview mở thẳng phòng thử");
             require(get(game, "saves") == null, "Preview tách khỏi save chiến dịch");
             require((boolean) get(get(game, "platformerRoom"), "camp"), "EXE mở ngay Trại Tro Tàn nhìn ngang");
-            phase = campTour ? 14 : 13;
+            phase = enemyPreview ? 0 : campTour ? 14 : 13;
         }
         if (menuPreview) phase = 12;
         Input original = Gdx.input;
@@ -131,11 +138,11 @@ public final class R531ReviewCapture extends ApplicationAdapter {
                 }
                 return method.invoke(original, args);
             });
-        if (record || expansionReplay || dashMetrics) {
+        if (airMagic || record || expansionReplay || dashMetrics) {
             Graphics graphics = Gdx.graphics;
             Gdx.graphics = (Graphics) Proxy.newProxyInstance(Graphics.class.getClassLoader(), new Class<?>[] {Graphics.class},
                 (proxy, method, args) -> {
-                    if ("getDeltaTime".equals(method.getName())) return dashMetrics || phase == 21 ? 1f / 120f : 1f / 60f;
+                    if ("getDeltaTime".equals(method.getName())) return airMagic || dashMetrics || phase == 21 ? 1f / 120f : 1f / 60f;
                     return method.invoke(graphics, args);
                 });
         }
@@ -156,6 +163,10 @@ public final class R531ReviewCapture extends ApplicationAdapter {
 
     @Override
     public void render() {
+        if (airMagic) {
+            renderAirMagic();
+            return;
+        }
         if (dashReview) {
             renderDashReview();
             return;
@@ -372,7 +383,7 @@ public final class R531ReviewCapture extends ApplicationAdapter {
             case 8:
                 float gap = encounter.rats()[0].x - motion.x();
                 float openingRange = weapon != 0 || hero > 1 ? 82 : 30;
-                if (continuousCombat && targetCycles == 1 && weapon == 2) openingRange = 160;
+                if (continuousCombat && targetCycles == 1 && weapon != 0) openingRange = weapon == 1 ? 135 : 160;
                 if (gap <= openingRange) {
                     if (continuousCombat) {
                         phase = 21;
@@ -526,13 +537,27 @@ public final class R531ReviewCapture extends ApplicationAdapter {
         PlatformCombat combat = (PlatformCombat) get(view, "combatInputs");
         PlatformMotion motion = (PlatformMotion) get(view, "motion");
         DodgeAction dodge = (DodgeAction) get(view, "dodge");
+        if (continuousTick == 0) {
+            encounter.observeProjectiles(new DungeonEncounter.ProjectileListener() {
+                @Override public void released(DungeonEncounter.Projectile shot) {
+                    System.out.printf(java.util.Locale.ROOT, "PROJECTILE_RELEASE %d %d %s %d %.3f %.3f %.3f %.3f%n",
+                        continuousTick + 1, shot.id, shot.source, combat.combo(), shot.x, shot.y, shot.dx, shot.dy);
+                }
+
+                @Override public void hit(DungeonEncounter.Projectile shot, DungeonEncounter.Rat target,
+                                          int healthBefore, int healthAfter) {
+                    System.out.printf(java.util.Locale.ROOT, "PROJECTILE_HIT %d %d %s %d %d %.3f %.3f%n",
+                        continuousTick + 1, shot.id, target.spawnId, healthBefore, healthAfter, shot.x, shot.y);
+                }
+            });
+        }
         DungeonEncounter.Rat[] enemies = encounter.rats();
         int[] hp = new int[enemies.length];
         for (int i = 0; i < enemies.length; i++) hp[i] = enemies[i].hp;
         boolean swinging = encounter.swinging();
         int hitstop = (int) get(view, "hitstopTicks");
         float stamina = dodge.stamina();
-        int ammunition = encounter.ammunition();
+        int ammunition = encounter.ammunition(), playerHealth = encounter.health();
         boolean input = pressed == Input.Keys.F;
         game.render();
         require(view == get(game, "platformerRoom"), "Không đổi phòng trong replay combat");
@@ -540,6 +565,14 @@ public final class R531ReviewCapture extends ApplicationAdapter {
         boolean started = hitstop == 0 && !swinging && encounter.swinging();
         boolean commit = hitstop == 0 && encounter.attackCommitted();
         boolean fired = hitstop == 0 && encounter.projectileFired();
+        if (playerHealth > encounter.health()) {
+            System.out.printf("CONTINUOUS_PLAYER_HIT %d %s %d %d%n", continuousTick,
+                encounter.enemyImpact(), playerHealth, encounter.health());
+        }
+        if (fired && !traceOnly && !firstReleaseCaptured) {
+            firstReleaseCaptured = true;
+            capture("projectile-release");
+        }
         if (started) {
             continuousCombo = combat.combo();
             if (continuousCombo > 0) continuousPoseMask |= 1 << (continuousCombo - 1);
@@ -559,6 +592,32 @@ public final class R531ReviewCapture extends ApplicationAdapter {
             System.out.printf("CONTINUOUS_DAMAGE %d %d %s %d %d %d%n", continuousTick, recorded,
                 enemies[i].spawnId, hp[i], enemies[i].hp, directCombo);
         }
+    }
+
+    private void renderAirMagic() {
+        require(frame < 90, "Không phát đạn Magic trên không");
+        pressed = held = secondHeld = -1;
+        comboMouseDown = frame == 20;
+        if (frame < hero) pressed = Input.Keys.F5;
+        if (frame == 4) pressed = Input.Keys.F3;
+        if (frame == 6 || frame == 8) pressed = Input.Keys.F6;
+        if (frame >= 12) held = Input.Keys.SPACE;
+        if (frame == 12) pressed = Input.Keys.SPACE;
+        if (comboMouseDown) pressed = Input.Keys.F;
+        game.render();
+        Object view = get(game, "platformerRoom");
+        DungeonEncounter combat = (DungeonEncounter) get(view, "encounter");
+        if (combat.projectileFired()) {
+            PlatformMotion motion = (PlatformMotion) get(view, "motion");
+            JsonValue binding = (JsonValue) get(view, "drawnHeroBinding");
+            require((int) get(view, "hero") == hero && (int) get(view, "family") == 2, "Đúng lớp và họ Magic");
+            require(!motion.grounded() && binding.getString("clip").equals("air_attack"), "Đạn ra ở khung đánh trên không");
+            capture("magic-air-release");
+            System.out.printf(java.util.Locale.ROOT, "PASS AIR_MAGIC hero=%d asset=%s/%s frame=%d y=%.3f%n", hero,
+                binding.getString("asset"), binding.getString("clip"), get(view, "drawnHeroFrame"), motion.y());
+            Gdx.app.exit();
+        }
+        frame++;
     }
 
     private void renderDashReview() {
@@ -882,6 +941,7 @@ public final class R531ReviewCapture extends ApplicationAdapter {
     }
 
     private void capture(String name) {
+        if (traceOnly) return;
         Pixmap image = Pixmap.createFromFrameBuffer(0, 0, Gdx.graphics.getBackBufferWidth(), Gdx.graphics.getBackBufferHeight());
         PixmapIO.writePNG(Gdx.files.local(output + "/" + name + ".png"), image, -1, true);
         image.dispose();

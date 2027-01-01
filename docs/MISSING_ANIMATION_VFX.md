@@ -13,3 +13,15 @@ Phạm vi kiểm kê là bộ R5.2.1, tám binding lớp × cung/trượng và c
 | `r52.vfx_impact`, `r52.vfx_elements`, `r52.hitfx`, `r52.magicfx` | Vệt kiếm theo lưỡi, đường đạn/tên, điện thiết bị, sương và vụ nổ giả kim | Có sẵn các clip ứng viên. Cần kiểm tra từng sự kiện trong game về vị trí, lớp vẽ, thời lượng, giảm chớp/rung và khác biệt giữa đòn trượt với đòn trúng. |
 
 Ledger nguồn có 105 mục cần xem trong engine. Số 1.160 là số frame trong manifest đóng gói. Khi duyệt, ghi asset ID, clip, chỉ số frame, thời điểm trong replay, hướng nhìn và tổ hợp lớp/vũ khí cho từng sai lệch. Không xác định số frame cần vẽ mới từ số frame đang thiếu khi thiết kế chưa chốt.
+
+## Điểm nhả đạn trong R5.3.2
+
+| Lớp và vũ khí | Binding runtime | Khung và hiện trạng | Ảnh replay |
+| --- | --- | --- | --- |
+| Smith · Magic | `r521.hero.smith.magic/air_attack` | Frame 16–19 thiếu `release`/`muzzle`. Đạn ra ở frame 18, thấp hơn đầu trượng. | [Frame nhả](../build/qa/r531/m4-air-magic-0/magic-air-release.png) |
+| Runebound Warrior · Magic | `r521.hero.runebound.magic/air_attack` | Frame 16–19 thiếu socket. Đạn ra ở frame 18. | [Frame nhả](../build/qa/r531/m4-air-magic-1/magic-air-release.png) |
+| Rogue Gunner · Magic | `r521.hero.rogue.magic/air_attack` | Frame 16–19 thiếu socket. Đạn ra ở frame 18. | [Frame nhả](../build/qa/r531/m4-air-magic-2/magic-air-release.png) |
+| Gadgeteer · Magic | `r521.hero.gadgeteer.magic/air_attack` | Frame 16–19 thiếu socket. Đạn ra ở frame 18. | [Frame nhả](../build/qa/r531/m4-air-magic-3/magic-air-release.png) |
+| Rogue Gunner · Native | `r53.hero.rogue.motion/combo_1` | Frame active 12 có `muzzle` (+49,5 px, +84,1 px tính từ pivot ở hướng phải). Vệt lóe ở nòng. Log hai viên cho gốc mô phỏng y = 610 tại sàn. | [Frame nhả](../build/qa/r531/m4-socket-rogue/projectile-release.png) |
+
+Chạy `R521ArtSmoke --audit-projectile-sockets` với classpath smoke và thư viện Desktop để kiểm kê các clip bắn thường, tích lực, trên không và hai kỹ năng súng. [Danh sách theo frame](../build/qa/r532-final/sockets/full-coverage.txt).

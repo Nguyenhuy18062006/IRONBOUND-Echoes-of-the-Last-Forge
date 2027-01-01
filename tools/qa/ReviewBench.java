@@ -26,7 +26,8 @@ public final class ReviewBench extends ApplicationAdapter {
     ReviewBench(String m) { mode=m; switches=m.equals("LIT")?1:m.equals("OFF")?2:0; }
     public static void main(String[] args) {
         Lwjgl3ApplicationConfiguration c = new Lwjgl3ApplicationConfiguration();
-        c.setInitialVisible(false); c.setWindowedMode(960,540); c.setForegroundFPS(60); c.useVsync(false);
+        int width = args.length > 1 ? Integer.parseInt(args[1]) : 960;
+        c.setInitialVisible(false); c.setWindowedMode(width, width * 9 / 16); c.setForegroundFPS(60); c.useVsync(false);
         c.setPreferencesConfig(System.getProperty("ironbound.qa.work", "build/handoff/r531-review-work") + "/prefs/bench-"+args[0]+"/", Files.FileType.Local);
         new Lwjgl3Application(new ReviewBench(args[0]),c);
     }
@@ -45,6 +46,7 @@ public final class ReviewBench extends ApplicationAdapter {
         System.out.printf("HW|%s|%s|%s|%s|%d|%d%n",System.getProperty("os.name"),System.getProperty("java.version"),
             Gdx.gl.glGetString(GL20.GL_VERSION),Gdx.gl.glGetString(GL20.GL_RENDERER),Runtime.getRuntime().availableProcessors(),
             ((com.sun.management.OperatingSystemMXBean)ManagementFactory.getOperatingSystemMXBean()).getTotalPhysicalMemorySize());
+        System.out.printf("DISPLAY|%dx%d|cap=60|vsync=false%n", Gdx.graphics.getBackBufferWidth(), Gdx.graphics.getBackBufferHeight());
         profiler=new GLProfiler(Gdx.graphics); profiler.enable();
     }
     static Object get(Object o,String key){try {Field f=o.getClass().getDeclaredField(key);f.setAccessible(true);return f.get(o);}catch(Exception e){throw new IllegalStateException(key,e);}}

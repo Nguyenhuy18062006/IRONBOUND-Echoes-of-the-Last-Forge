@@ -20,8 +20,16 @@ public final class WebLauncher extends GwtApplication {
         Element container = RootPanel.get("game").getElement();
         boolean developer = "true".equals(container.getAttribute("data-developer-mode"));
         boolean reportRuns = developer && "true".equals(container.getAttribute("data-report-runs"));
-        return new GearsmithGame(developer, reportRuns ? this::publishResult : null);
+        GearsmithGame game = new GearsmithGame(developer, reportRuns ? this::publishResult : null);
+        clearInputOnBlur(game);
+        return game;
     }
+
+    private native void clearInputOnBlur(GearsmithGame game) /*-{
+        $wnd.addEventListener("blur", $entry(function () {
+            game.@gearsmith.game.GearsmithGame::pause()();
+        }));
+    }-*/;
 
     private native void publishResult(boolean won, int gold, int wave, int durationMs) /*-{
         $wnd.dispatchEvent(new $wnd.CustomEvent("gearsmith:run-finished", {
