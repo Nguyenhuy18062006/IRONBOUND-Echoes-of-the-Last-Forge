@@ -38,6 +38,7 @@ public final class R5UiSmoke extends ApplicationAdapter {
     private int heroSteps;
     private int key = -1;
     private int held = -1;
+    private boolean tap, chargingMouse;
     private float pauseX, pauseY;
     private long start;
     private long waitForShot;
@@ -81,6 +82,8 @@ public final class R5UiSmoke extends ApplicationAdapter {
             (proxy, method, args) -> {
                 if (method.getName().equals("isKeyJustPressed")) return (int) args[0] == key;
                 if (method.getName().equals("isKeyPressed")) return (int) args[0] == held || ((int) args[0] == Input.Keys.D && phase == 17);
+                if (method.getName().equals("isButtonJustPressed")) return (int) args[0] == Input.Buttons.LEFT && tap;
+                if (method.getName().equals("isButtonPressed")) return (int) args[0] == Input.Buttons.LEFT && chargingMouse;
                 return method.invoke(input, args);
             });
         start = System.nanoTime();
@@ -96,6 +99,7 @@ public final class R5UiSmoke extends ApplicationAdapter {
         require(System.nanoTime() - start < (campaign || liveEntry ? 90_000_000_000L : 22_000_000_000L), "timeout at " + phase);
         game.render();
         key = -1;
+        tap = false;
         if (phase >= 67 && campaign && "MEMORY".equals(field(game, "screen").toString())) {
             key = Input.Keys.SPACE;
             return;
@@ -106,7 +110,9 @@ public final class R5UiSmoke extends ApplicationAdapter {
             case 2: key = Input.Keys.ENTER; break;
             case 3: screen("MENU"); key = Input.Keys.DOWN; break;
             case 4: key = Input.Keys.ENTER; break;
-            case 5: screen("SETTINGS"); key = Input.Keys.LEFT; break;
+            case 5: screen("SETTINGS"); key = Input.Keys.DOWN; phase = 500; break;
+            case 500: key = Input.Keys.ENTER; break;
+            case 501: key = Input.Keys.LEFT; phase = 6; break;
             case 6:
                 require(new GameSettings().percent(Bus.MASTER) == 90, "master volume persists");
                 capture("settings");
@@ -119,7 +125,9 @@ public final class R5UiSmoke extends ApplicationAdapter {
                 require(Math.abs(fresh.gain(Bus.MUSIC) - 0.81f) < 0.0001f, "master and music gains combine");
                 require(fresh.percent(Bus.AMBIENCE) == 100, "ambience is independent of music");
                 key = Input.Keys.ESCAPE;
+                phase = 502;
                 break;
+            case 502: key = Input.Keys.ESCAPE; phase = 9; break;
             case 9: screen("MENU"); key = Input.Keys.ENTER; break;
             case 10:
                 screen("INTRO");
@@ -175,13 +183,13 @@ public final class R5UiSmoke extends ApplicationAdapter {
                 screen("CAMPAIGN");
                 scene().x = 136;
                 scene().y = 260;
-                key = Input.Keys.E;
+                key = Input.Keys.F;
                 break;
             case 24:
                 require(scene().questStarted(), "blacksmith starts the canonical quest");
                 scene().x = 574;
                 scene().y = 242;
-                key = Input.Keys.E;
+                key = Input.Keys.F;
                 break;
             case 25:
                 require(scene().inDungeon(), "active class reaches the dungeon");
@@ -304,7 +312,7 @@ public final class R5UiSmoke extends ApplicationAdapter {
                     "two bounty waves award exactly 212 XP, ten coins and one scrap alongside first-clear rewards");
                 key = Input.Keys.ENTER;
                 break;
-            case 60: key = Input.Keys.I; break;
+            case 60: key = Input.Keys.TAB; break;
             case 61: screen("INVENTORY"); capture("inventory"); key = Input.Keys.ESCAPE; break;
             case 62: interactWith("open_forge"); break;
             case 63:
@@ -467,21 +475,21 @@ public final class R5UiSmoke extends ApplicationAdapter {
                 scene().x = 144;
                 scene().y = 324;
                 break;
-            case 153: held = -1; key = Input.Keys.F; break;
+            case 153: held = -1; tap = true; break;
             case 154:
                 if (!lesson("SECONDARY") || scene().combat.actionLocked()) { phase--; break; }
-                key = held = Input.Keys.R;
+                tap = chargingMouse = true;
                 break;
             case 155:
-                if (!scene().combat.charging()) { key = Input.Keys.R; phase--; break; }
+                if (!scene().combat.charging()) { phase--; break; }
                 if (scene().combat.chargeTime() < 0.80f) { phase--; break; }
-                held = -1;
+                chargingMouse = false;
                 break;
             case 156:
                 if (!lesson("DODGE") || scene().combat.actionLocked()) { phase--; break; }
                 float warning = (float) field(field(view(), "tutorial"), "warning");
                 if (warning <= 0 || warning > 0.26f) { phase--; break; }
-                key = Input.Keys.SPACE;
+                key = Input.Keys.SHIFT_LEFT;
                 break;
             case 157:
                 if (!lesson("DEFENSE")) {
@@ -500,7 +508,7 @@ public final class R5UiSmoke extends ApplicationAdapter {
             case 158:
                 if (!lesson("INVENTORY")) { phase--; break; }
                 held = -1;
-                key = Input.Keys.I;
+                key = Input.Keys.TAB;
                 break;
             case 159: screen("INVENTORY"); break;
             case 160:
@@ -706,7 +714,7 @@ public final class R5UiSmoke extends ApplicationAdapter {
         if (target == null) return;
         float dx = target.x - state.x, dy = target.y - state.y;
         float forward = dx * (float) field(state, "aimX") + dy * (float) field(state, "aimY");
-        if (nearest < 38 * 38 && forward >= 0) key = Input.Keys.F;
+        if (nearest < 38 * 38 && forward >= 0) tap = true;
         else if (Math.abs(dx) > Math.abs(dy)) held = dx > 0 ? Input.Keys.D : Input.Keys.A;
         else held = dy > 0 ? Input.Keys.S : Input.Keys.W;
     }
@@ -869,7 +877,7 @@ public final class R5UiSmoke extends ApplicationAdapter {
     private void interactAt(float x, float y) {
         scene().x = x;
         scene().y = y;
-        key = Input.Keys.E;
+        key = Input.Keys.F;
     }
 
     private void interactWith(String interaction) {
@@ -891,7 +899,7 @@ public final class R5UiSmoke extends ApplicationAdapter {
             state.x = Math.max(16, enemy.x - 24);
             state.y = enemy.y;
             enemy.hp = 1;
-            key = Input.Keys.F;
+            tap = true;
             return true;
         }
         return false;

@@ -9,7 +9,7 @@ import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.JsonValue;
 import gearsmith.game.assets.R5Assets;
 import gearsmith.game.progression.GearLedger;
-import gearsmith.game.scene.ExplorationView;
+import gearsmith.game.application.CampaignPanels;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -46,14 +46,14 @@ public final class R5InventoryView {
         selectedSlot = assets.cell("ui.slots", "selected");
     }
 
-    public void open(ExplorationView state, Mode mode) {
+    public void open(CampaignPanels.Inventory state, Mode mode) {
         this.mode = mode;
         alternate = false;
         group = choice = 0;
         refresh(state);
     }
 
-    public void refresh(ExplorationView state) {
+    public void refresh(CampaignPanels.Inventory state) {
         String previous = selected() == null ? "" : selected().name;
         visible.clear();
         for (JsonValue item : catalog) {
@@ -67,7 +67,7 @@ public final class R5InventoryView {
         for (int i = 0; i < visible.size(); i++) if (visible.get(i).name.equals(previous)) choice = i;
     }
 
-    public void tab(ExplorationView state) {
+    public void tab(CampaignPanels.Inventory state) {
         if (mode == Mode.BAG) group = (group + 1) % GROUPS.length;
         else alternate = !alternate;
         choice = 0;
@@ -100,15 +100,15 @@ public final class R5InventoryView {
 
     public String selectedItem() { return selected() == null ? "" : selected().name; }
 
-    public boolean repairSelected(ExplorationView state) {
+    public boolean repairSelected(CampaignPanels.Inventory state) {
         return mode == Mode.BAG && selected() != null && state.fieldRepair(selected());
     }
 
-    private int displayedCount(ExplorationView state, String item) {
+    private int displayedCount(CampaignPanels.Inventory state, String item) {
         return (mode == Mode.STORAGE && alternate ? state.storage() : state.items()).getOrDefault(item, 0);
     }
 
-    public boolean activate(ExplorationView state) {
+    public boolean activate(CampaignPanels.Inventory state) {
         JsonValue item = selected();
         if (item == null) return false;
         if (mode == Mode.SHOP) return alternate ? state.sell(item) : state.buy(item);
@@ -123,7 +123,7 @@ public final class R5InventoryView {
 
     public Mode mode() { return mode; }
 
-    public void draw(SpriteBatch batch, BitmapFont font, ExplorationView state, Vector2 pointer, String notice) {
+    public void draw(SpriteBatch batch, BitmapFont font, CampaignPanels.Inventory state, Vector2 pointer, String notice) {
         backdrop.fit(batch, 0, 0, 960, 540, false);
         menu.panel(batch, 32, 83, 191, 390);
         menu.panel(batch, 234, 83, 373, 390);
@@ -159,7 +159,7 @@ public final class R5InventoryView {
         return assets.cell(icon.getString("assetId"), icon.getString("cell"));
     }
 
-    private void drawLoadout(SpriteBatch batch, BitmapFont font, ExplorationView state) {
+    private void drawLoadout(SpriteBatch batch, BitmapFont font, CampaignPanels.Inventory state) {
         title(batch, font, "Trang bị", 49, 452);
         assets.frame(assets.action(state.heroId() + "/native", "idle"), 0).fit(batch, 62, 202, 130, 213, true);
         int index = 0;
@@ -173,7 +173,7 @@ public final class R5InventoryView {
         }
     }
 
-    private void details(SpriteBatch batch, BitmapFont font, ExplorationView state, JsonValue item, Vector2 pointer) {
+    private void details(SpriteBatch batch, BitmapFont font, CampaignPanels.Inventory state, JsonValue item, Vector2 pointer) {
         JsonValue tier = rarity.require(item.getString("rarity"));
         icon(item.name).fit(batch, 643, 379, 71, 68, true);
         font.getData().setScale(1.06f);

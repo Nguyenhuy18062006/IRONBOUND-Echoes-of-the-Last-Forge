@@ -9,16 +9,28 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.PixmapIO;
 import gearsmith.game.GearsmithGame;
 import gearsmith.game.combat.DungeonEncounter;
+import gearsmith.game.application.PlatformSession;
 import gearsmith.game.scene.PlatformerBindings;
 import gearsmith.game.scene.PlatformerBindings.Action;
 import java.lang.reflect.Proxy;
 
 public final class ReviewControls532 extends ApplicationAdapter {
-    private final GearsmithGame game = GearsmithGame.platformerPreview(true);
+    private final GearsmithGame game;
     private final String output;
+    private final boolean gates;
     private int frame, key, click, button;
+    private int crossings;
+    private PlatformSession beforeCrossing;
+    private float staminaBefore;
+    private float[] skillsBefore;
+    private int healthBefore, ammoBefore;
+    private DungeonEncounter.Rat[] dungeonEnemies;
 
-    private ReviewControls532(String output) { this.output = output; }
+    private ReviewControls532(String output, boolean gates) {
+        this.output = output;
+        this.gates = gates;
+        game = GearsmithGame.platformerPreview(!gates);
+    }
 
     public static void main(String[] args) {
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
@@ -28,11 +40,14 @@ public final class ReviewControls532 extends ApplicationAdapter {
         config.useVsync(false);
         config.setForegroundFPS(0);
         config.setPreferencesConfig(args[0] + "/prefs/", Files.FileType.Local);
-        new Lwjgl3Application(new ReviewControls532(args[0]), config);
+        new Lwjgl3Application(new ReviewControls532(args[0], args.length > 2 && "gates".equals(args[2])), config);
     }
 
     @Override public void create() {
         game.create();
+        if (gates) {
+            ((gearsmith.game.scene.PlatformerView) ReviewBench.get(game, "platformerRoom")).selectHero("hero.rogue");
+        }
         Input input = Gdx.input;
         Graphics graphics = Gdx.graphics;
         Gdx.input = (Input) Proxy.newProxyInstance(Input.class.getClassLoader(), new Class<?>[] {Input.class}, (p, m, args) -> {
@@ -50,6 +65,10 @@ public final class ReviewControls532 extends ApplicationAdapter {
 
     @Override public void render() {
         key = click = button = -1;
+        if (gates) {
+            replayGates();
+            return;
+        }
         if (frame == 2) key = Input.Keys.F8;
         if (frame == 4 || frame == 6 || frame == 204 || frame == 208 || frame == 209) key = Input.Keys.DOWN;
         if (frame == 8 || frame == 205 || frame == 210 || frame == 211 || frame == 217 || frame == 218) key = Input.Keys.ENTER;
@@ -87,6 +106,63 @@ public final class ReviewControls532 extends ApplicationAdapter {
             Gdx.app.exit();
         }
         frame++;
+    }
+
+    private void replayGates() {
+        require(frame++ < 1800, "Không đến được cổng bằng input");
+        Object view = ReviewBench.get(game, "platformerRoom");
+        PlatformSession session = (PlatformSession) ReviewBench.get(view, "session");
+        if (beforeCrossing != null && beforeCrossing != session) {
+            crossings++;
+            boolean camp = crossings == 2;
+            require((boolean) ReviewBench.get(view, "camp") == camp, "Đúng đích theo manifest");
+            require(Math.abs(session.motion().x() - (camp ? 1674 : 125)) < 1
+                && Math.abs(session.motion().y() - 610) < 1, "Đúng chân tại điểm đến");
+            require(session.encounter() == beforeCrossing.encounter(), "Giữ phiên chiến đấu qua cổng");
+            require(session.encounter().health() == healthBefore && session.encounter().ammunition() == ammoBefore,
+                "Giữ HP và đạn qua cổng");
+            require(Math.abs(session.dodge().stamina() - staminaBefore) < 0.5f, "Giữ thể lực qua cổng");
+            float[] current = session.combat().skills().snapshot();
+            for (int i = 0; i < current.length; i++) {
+                require(Math.abs(current[i] - skillsBefore[i]) < 0.2f, "Giữ Ember và hồi chiêu qua cổng");
+            }
+            beforeCrossing = null;
+            game.render();
+            capture("gate-" + crossings);
+            if (crossings == 3) {
+                require(session.encounter().rats() == dungeonEnemies, "Khôi phục đúng nhóm địch");
+                require(dungeonEnemies[0].hp == 0 && dungeonEnemies[1].hp == 19, "Giữ địch chết và bị thương");
+                require(session.progression().experience() == 18
+                    && java.util.Arrays.equals(session.progression().rewardedSources(), new String[] {dungeonEnemies[0].spawnId}),
+                    "Giữ EXP và sổ thưởng");
+                System.out.println("PASS Camp -> Dungeon -> Camp -> Dungeon qua F, tọa độ và fixture bảo toàn phiên");
+                Gdx.app.exit();
+            }
+            return;
+        }
+        if (beforeCrossing == null) {
+            float x = session.motion().x();
+            if (frame == 1) key = Input.Keys.F;
+            else if (crossings == 1 ? x > 88 : x < 1715) key = crossings == 1 ? Input.Keys.A : Input.Keys.D;
+            else {
+                if (crossings == 1) {
+                    dungeonEnemies = session.encounter().rats();
+                    dungeonEnemies[0].hp = 0;
+                    dungeonEnemies[1].hp = 19;
+                    session.progression().awardOnce(dungeonEnemies[0].spawnId, 18);
+                    session.encounter().restorePools(session.encounter().health() - 10, 1);
+                    session.dodge().restoreStamina(34, 0);
+                    session.combat().skills().restore(new float[] {4, 2, 3});
+                }
+                beforeCrossing = session;
+                healthBefore = session.encounter().health();
+                ammoBefore = session.encounter().ammunition();
+                staminaBefore = session.dodge().stamina();
+                skillsBefore = session.combat().skills().snapshot();
+                key = Input.Keys.F;
+            }
+        }
+        game.render();
     }
 
     private void capture(String name) {

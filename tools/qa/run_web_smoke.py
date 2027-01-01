@@ -8,6 +8,7 @@ parser = argparse.ArgumentParser(description='Chạy bài kiểm tra WebGL trên
 parser.add_argument('--web', type=Path, default=root/'frontend/html/build/standalone')
 parser.add_argument('--output', type=Path, default=root/'build/qa/web-smoke')
 parser.add_argument('--chrome', type=Path, default=Path('C:/Program Files/Google/Chrome/Application/chrome.exe'))
+parser.add_argument('--gates', action='store_true')
 args = parser.parse_args()
 web, output, chrome = args.web.resolve(), args.output.resolve(), args.chrome.resolve()
 output.mkdir(parents=True, exist_ok=True)
@@ -68,7 +69,7 @@ with ExitStack() as stack:
         except OSError:
             time.sleep(.2)
     else: raise RuntimeError('Chrome CDP chưa sẵn sàng')
-    result=subprocess.run([node,'tools/qa/check_r531_web.cjs',str(output),url,str(debug),"r532"],cwd=root,capture_output=True,text=True,encoding='utf8',timeout=90)
+    result=subprocess.run([node,'tools/qa/check_r531_web.cjs',str(output),url,str(debug),"gates" if args.gates else "r532"],cwd=root,capture_output=True,text=True,encoding='utf8',timeout=90)
     (output/'result.log').write_text(result.stdout+result.stderr,encoding='utf8')
     print(result.stdout+result.stderr,flush=True)
     result.check_returncode()

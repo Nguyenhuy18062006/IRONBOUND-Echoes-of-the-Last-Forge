@@ -10,7 +10,7 @@ import com.badlogic.gdx.utils.JsonValue;
 import gearsmith.game.assets.R5Assets;
 import gearsmith.game.progression.ForgeService;
 import gearsmith.game.progression.GearLedger;
-import gearsmith.game.scene.ExplorationView;
+import gearsmith.game.application.CampaignPanels;
 import java.util.List;
 import java.util.Map;
 
@@ -43,18 +43,18 @@ public final class R5ForgeView {
         slot = assets.cell("ui.slots", "selected");
     }
 
-    public void open(ExplorationView state) {
+    public void open(CampaignPanels.Forge state) {
         mode = index = 0;
         refresh(state);
     }
 
-    public void refresh(ExplorationView state) {
+    public void refresh(CampaignPanels.Forge state) {
         offers = state.forgeOffers(ForgeService.Action.values()[mode]);
         index = Math.max(0, Math.min(index, offers.size() - 1));
         confirming = false;
     }
 
-    public void nextTab(ExplorationView state) {
+    public void nextTab(CampaignPanels.Forge state) {
         mode = (mode + 1) % TABS.length;
         index = 0;
         refresh(state);
@@ -96,7 +96,7 @@ public final class R5ForgeView {
         return null;
     }
 
-    public void draw(SpriteBatch batch, BitmapFont font, ExplorationView state, Vector2 pointer, String notice) {
+    public void draw(SpriteBatch batch, BitmapFont font, CampaignPanels.Forge state, Vector2 pointer, String notice) {
         backdrop.fit(batch, 0, 0, 960, 540, false);
         menu.panel(batch, 34, 74, 452, 410);
         menu.panel(batch, 502, 45, 427, 439);
@@ -117,7 +117,7 @@ public final class R5ForgeView {
         menu.frame(batch);
     }
 
-    private void drawOffer(SpriteBatch batch, BitmapFont font, ExplorationView state, ForgeService.Offer offer, Vector2 pointer) {
+    private void drawOffer(SpriteBatch batch, BitmapFont font, CampaignPanels.Forge state, ForgeService.Offer offer, Vector2 pointer) {
         JsonValue icon = icons.require(offer.output.name);
         slot.fit(batch, 524, 386, 70, 67, true);
         assets.cell(icon.getString("assetId"), icon.getString("cell")).fit(batch, 536, 398, 46, 43, true);

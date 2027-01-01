@@ -26,6 +26,13 @@ def import_pack():
     packed = read("R521_PACKED_ASSET_MANIFEST.json")
     bindings = read("R521_ACTION_BINDINGS.json")
     layouts = read("R52_LEVEL_LAYOUTS.json")
+    camp = layouts["scenes"]["camp"]
+    camp["platforms"].append({
+        "id": "forge_ledge", "rect": [865, 512, 225, 28], "surfaceY": 512,
+        "collision": "oneWay", "material": "metal",
+    })
+    for scene in (camp, layouts["scenes"]["dungeon_entry"]):
+        scene["previewPlayable"] = True
     assets = {}
     pages = {}
     for asset_id, asset in packed["assets"].items():

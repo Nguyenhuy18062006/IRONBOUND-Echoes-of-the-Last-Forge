@@ -168,4 +168,6 @@ Trong đầu vào importer, `frames[i].socketsPx` ánh xạ tên socket tới c�
 
 ### Trạng thái khi đi qua cửa
 
-F3 trao phiên đang chạy cho phòng đích. `PlatformSession.enterRoom` giữ encounter của người chơi, né, tiến trình và mảng địch theo phòng. Motion, liên kết input và camera dùng hình học của đích. Vật phóng thuộc phòng vừa rời. Vị trí và HP của địch được phục hồi khi quay lại. ID thưởng lấy từ spawn gốc qua `canonicalIndex`, dùng cùng quy tắc với save R5. Các lựa chọn F5–F7 thuộc bộ điều khiển thử và khởi tạo phiên mới. Việc đưa giao dịch kho, cờ nhiệm vụ và SaveStore vào đường platformer vẫn còn mở.
+Cổng Trại/Hầm lấy vùng tương tác và điểm đến từ layout. Lối tương tác trao phiên đang chạy cho phòng đích. `PlatformSession.enterRoom` giữ encounter của người chơi, né, tiến trình và mảng địch theo phòng. Motion, liên kết input và camera dùng hình học của đích. Vật phóng thuộc phòng vừa rời. Vị trí và HP của địch được phục hồi khi quay lại. ID thưởng lấy từ spawn gốc qua `canonicalIndex`, dùng cùng quy tắc với save R5. F3, F5–F7 thuộc bộ điều khiển QA. Giao dịch kho, cờ nhiệm vụ và SaveStore của platformer theo dõi trong [tiến độ](PROGRESS.md).
+
+`GearsmithGame` giữ atlas, shader, audio và cấu hình đã đọc của phòng thử theo vòng đời ứng dụng. Các view trong phiên chia sẻ tài nguyên này. Túi đồ, lò rèn và nhật ký nhận các hợp đồng của `CampaignPanels`. Luồng chiến dịch hiện cung cấp các hợp đồng đó qua `ExplorationView`.

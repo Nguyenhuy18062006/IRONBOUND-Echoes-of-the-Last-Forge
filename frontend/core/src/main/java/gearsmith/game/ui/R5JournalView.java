@@ -10,7 +10,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.JsonValue;
 import gearsmith.game.assets.R5Assets;
-import gearsmith.game.scene.ExplorationView;
+import gearsmith.game.application.CampaignPanels;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -82,7 +82,7 @@ public final class R5JournalView {
         return (map ? nodes : rows).get(index);
     }
 
-    public void draw(SpriteBatch batch, BitmapFont font, ExplorationView scene, Vector2 pointer) {
+    public void draw(SpriteBatch batch, BitmapFont font, CampaignPanels.Journal scene, Vector2 pointer) {
         art.frame(batch);
         art.button(batch, font, journalTab, "Nhật ký  J", true, !map, journalTab.contains(pointer), false);
         art.button(batch, font, mapTab, "Bản đồ  M", true, map, mapTab.contains(pointer), false);
@@ -107,7 +107,7 @@ public final class R5JournalView {
         else drawJournalDetail(batch, font, scene, missions.get(selection));
     }
 
-    private void drawPaths(SpriteBatch batch, ExplorationView scene) {
+    private void drawPaths(SpriteBatch batch, CampaignPanels.Journal scene) {
         for (JsonValue room : campaign.require("rooms")) {
             String id = room.getString("id");
             if (!scene.visited(id)) continue;
@@ -144,7 +144,7 @@ public final class R5JournalView {
         throw new IllegalArgumentException(scene);
     }
 
-    private void drawMapDetail(SpriteBatch batch, BitmapFont font, ExplorationView scene, JsonValue mission) {
+    private void drawMapDetail(SpriteBatch batch, BitmapFont font, CampaignPanels.Journal scene, JsonValue mission) {
         String id = mission.getString("sceneId");
         if (scene.visited(id)) {
             String background = assets.manifest().require("scenes").require(id).getString("background");
@@ -166,7 +166,7 @@ public final class R5JournalView {
         }
     }
 
-    private void drawJournalDetail(SpriteBatch batch, BitmapFont font, ExplorationView scene, JsonValue mission) {
+    private void drawJournalDetail(SpriteBatch batch, BitmapFont font, CampaignPanels.Journal scene, JsonValue mission) {
         String id = mission.getString("sceneId");
         if (!scene.visited(id)) {
             label(batch, font, "Khám phá khu vực để mở mục nhật ký.", 616, 440, 288, MUTED, 1f);

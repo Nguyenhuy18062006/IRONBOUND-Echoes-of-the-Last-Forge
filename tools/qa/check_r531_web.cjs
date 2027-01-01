@@ -6,6 +6,7 @@ const page = process.argv[3];
 const debugPort = process.argv[4] ?? "19491";
 const dashReview = process.argv[5] === "dash-b";
 const idleReview = process.argv[5] === "r532";
+const gateReview = process.argv[5] === "gates";
 const delay = run => new Promise(resolve => setTimeout(resolve, run));
 
 (async () => {
@@ -55,7 +56,7 @@ const delay = run => new Promise(resolve => setTimeout(resolve, run));
     await call("Runtime.enable");
     await call("Network.enable");
     await call("Log.enable");
-    if (dashReview || idleReview) {
+    if (dashReview || idleReview || gateReview) {
         await call("Emulation.setDeviceMetricsOverride", {width: 960, height: 690, deviceScaleFactor: 1, mobile: false});
     }
     await call("Page.navigate", {url: page});
@@ -98,7 +99,54 @@ with Image.open(sys.argv[1]) as screenshot:
         await event("keyUp", "Alt", "AltLeft", 18);
     };
     await shot("menu");
-    if (idleReview && page.endsWith("dev.html")) {
+    if (gateReview && page.endsWith("dev.html")) {
+        await key("F8", "F8", 119);
+        await delay(800);
+        await key("F8", "F8", 119);
+        await delay(400);
+        const bounds = await call("Runtime.evaluate", {
+            expression: "document.querySelector('#game canvas').getBoundingClientRect().toJSON()",
+            returnByValue: true
+        });
+        const {x, y, width, height} = bounds.result.value;
+        const scale = Math.min(width / 960, height / 540);
+        const left = x + (width - scale * 960) / 2;
+        const top = y + (height - scale * 540) / 2;
+        const label = async name => {
+            await shot(name);
+            return execFileSync(process.env.PYTHON || "python", ["-c", `
+from PIL import Image
+import sys
+with Image.open(sys.argv[1]) as screen:
+    box = tuple(round(float(n)) for n in sys.argv[2:])
+    crop = screen.convert('RGB').crop(box)
+    colors = (crop.getpixel((x, y)) for y in range(crop.height) for x in range(crop.width))
+    print(''.join('1' if r > 185 and g > 150 and 65 < b < r - 20 else '0' for r, g, b in colors))
+`, output + "/" + name + ".png", left + 809 * scale, top + 18 * scale,
+                left + 931 * scale, top + 31 * scale], {encoding: "utf8"}).trim();
+        };
+        const distance = (a, b) => Array.from(a).filter((value, i) => value !== b[i]).length;
+        const dungeon = await label("gate-dungeon-start");
+        assert.ok(dungeon.includes("1"), "Nhãn cảnh phải hiển thị");
+        await key("f", "KeyF", 70);
+        await delay(1200);
+        const camp = await label("gate-camp");
+        assert.ok(camp.includes("1") && distance(camp, dungeon) > 30, "F tại cửa Hầm phải về Trại");
+        assert.ok(received.some(url => url.includes("/r5/backgrounds/camp-")), "Đã tải nền Trại");
+        await key("d", "KeyD", 68, 275);
+        await delay(160);
+        await key("f", "KeyF", 70);
+        await delay(850);
+        const entered = await label("gate-dungeon-return");
+        assert.ok(distance(entered, dungeon) < distance(entered, camp), "F tại cổng Trại phải vào Hầm");
+        await key("a", "KeyA", 65, 200);
+        await delay(160);
+        await key("f", "KeyF", 70);
+        await delay(850);
+        const returned = await label("gate-camp-return");
+        assert.ok(distance(returned, camp) < distance(returned, dungeon), "F tại cửa Hầm về lại Trại");
+        console.log("PASS WebGL qua cổng hai chiều bằng A/D và F");
+    } else if (idleReview && page.endsWith("dev.html")) {
         const idleSource = /\/idle532\/sprites\/smith_native-/;
         const lightSource = /\/idle532\/light\/smith_native-/;
         assert.equal(received.some(url => url.includes("/idle532/")), false, "Idle không được nạp trước ở menu");

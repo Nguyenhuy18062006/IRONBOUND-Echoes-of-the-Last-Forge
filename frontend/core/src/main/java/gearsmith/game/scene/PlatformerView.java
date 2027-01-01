@@ -55,20 +55,22 @@ public final class PlatformerView implements Disposable {
     private static final Color HUD_XP = Color.valueOf("6d539d");
     private static final Color HUD_DARK = Color.valueOf("121016c7");
     private static final Color HUD_WARM = Color.valueOf("dca165");
-    private final R521Assets art = new R521Assets();
-    private final CombatEffects effects = new CombatEffects(art);
+    private final R521Assets art;
+    private final CombatEffects effects;
     private final DashEffects dashEffects = new DashEffects();
     private final IdleBreathing idleBreathing = new IdleBreathing();
     private boolean warnedIdleBinding;
     private final SurfaceEffects surfaceEffects = new SurfaceEffects();
-    private final ForgeLighting lighting = new ForgeLighting();
-    private final R5Assets baseArt = new R5Assets();
+    private final ForgeLighting lighting;
+    private final R5Assets baseArt;
     private final R5Audio audio;
     private final ShapeRenderer debug = new ShapeRenderer();
     private final FitViewport viewport = new FitViewport(WIDTH, HEIGHT);
     private final PlatformCamera camera = new PlatformCamera(WIDTH, HEIGHT);
     private final PlatformerBindings controls;
     private final JsonValue layout;
+    private final PlatformSceneData scenes;
+    private final PlatformSceneData.Gate[] gates;
     private final JsonValue baseData;
     private final JsonValue actions;
     private final PlatformWorld world;
@@ -86,7 +88,7 @@ public final class PlatformerView implements Disposable {
     private final float[][] enemyFeet;
     private final float[] enemyX, enemyMotionTime;
     private final float[] hitTime;
-    private final float spawnX, spawnY;
+    private final PlatformSceneData.Arrival spawn;
     private final String scene, terrain;
     private final Exploration.Prop[] props;
     private PlatformMotion motion;
@@ -102,7 +104,8 @@ public final class PlatformerView implements Disposable {
     private boolean reduceShake, reduceFlash, showHelp, showEffects = true;
     private float shakeLevel = 1, hudScale = 1;
     private boolean controlHints = true;
-    private boolean developerMenu, developerToggleConsumed, roomRequested, telemetry;
+    private boolean developerMenu, developerToggleConsumed, telemetry;
+    private PlatformSceneData.Arrival roomRequested;
     private int developerSelection;
     private final com.badlogic.gdx.math.Matrix4 hudTransform = new com.badlogic.gdx.math.Matrix4();
     private final com.badlogic.gdx.math.Matrix4 normalTransform = new com.badlogic.gdx.math.Matrix4();
@@ -115,23 +118,28 @@ public final class PlatformerView implements Disposable {
     private final float[] debugPoint = new float[2];
     private static final String[] DEBUG_SOCKETS = {"grip", "release", "muzzle", "trailStart", "trailEnd", "ground"};
 
-    public PlatformerView(BitmapFont font, Texture pixel, boolean camp, R5Audio.Mix mix,
+    public PlatformerView(BitmapFont font, Texture pixel, Resources resources, PlatformSceneData.Arrival arrival,
                           PlatformerView previous, PlatformerBindings controls, boolean developer, boolean qaShortcuts) {
         this.controls = controls;
         this.font = font;
         this.pixel = pixel;
         this.developer = developer;
         this.qaShortcuts = qaShortcuts;
-        this.camp = camp;
-        audio = new R5Audio(baseArt.manifest().require("audio"), mix);
+        art = resources.art;
+        baseArt = resources.baseArt;
+        lighting = resources.lighting;
+        audio = resources.audio;
+        scenes = resources.scenes;
+        effects = new CombatEffects(art);
         hudPanel = baseArt.cell("ui.panel", "cell_0");
         hudMeter = baseArt.cell("ui.meter", "cell_0");
         portraitFrame = baseArt.cell("ui.portrait_frame", "cell_0");
-        JsonReader reader = new JsonReader();
-        baseData = reader.parse(Gdx.files.internal("exploration/scenes.json"));
+        baseData = resources.baseData;
         actions = baseData.require("actions");
-        scene = camp ? "camp" : "dungeon_entry";
-        layout = reader.parse(Gdx.files.internal("r521/layouts.json")).require("scenes").require(scene);
+        scene = arrival.scene;
+        layout = scenes.layout(scene);
+        gates = scenes.gates(scene);
+        camp = "camp".equals(scene);
         terrain = layout.getString("terrainSet");
         background = camp ? baseArt.picture("backgrounds", layout.getString("baseBackground"))
             : art.background(layout.getString("background"));
@@ -140,11 +148,9 @@ public final class PlatformerView implements Disposable {
         JsonValue atmosphere = baseArt.manifest().require("scenes").require(scene).require("layerPlan").require("atmosphere");
         ambienceArt = baseArt.cell(atmosphere.getString("assetId"), atmosphere.getString("cell"));
         float[] extent = layout.require("worldSize").asFloatArray();
-        float[] spawn = layout.require("playerSpawn").require("foot").asFloatArray();
-        spawnX = spawn[0];
-        spawnY = spawn[1];
+        spawn = arrival;
         JsonValue platforms = layout.require("platforms");
-        surfaces = new PlatformWorld.Surface[platforms.size + (camp ? 1 : 0)];
+        surfaces = new PlatformWorld.Surface[platforms.size];
         int index = 0;
         for (JsonValue platform : platforms) {
             float[] rect = platform.require("rect").asFloatArray();
@@ -152,7 +158,6 @@ public final class PlatformerView implements Disposable {
             surfaces[index++] = new PlatformWorld.Surface(rect[0], platform.getFloat("surfaceY"), rect[2],
                 rect[3], oneWay, surfaceMaterial(platform.getString("material", oneWay ? "metal" : "stone")));
         }
-        if (camp) surfaces[index] = new PlatformWorld.Surface(865, 512, 225, 28, true, PlatformWorld.Material.METAL);
         JsonValue propLayout = layout.require("props");
         props = readProps(scene, propLayout);
         int obstacleCount = 0;
@@ -196,8 +201,7 @@ public final class PlatformerView implements Disposable {
             shakeLevel = previous.shakeLevel;
             hudScale = previous.hudScale;
             controlHints = previous.controlHints;
-            lighting.setMode(previous.lighting.mode());
-            session = previous.session.enterRoom(world, scene, spawnX, spawnY, camp,
+            session = previous.session.enterRoom(world, scene, spawn.x, spawn.y, camp,
                 () -> spawnEnemies(previous.encounter));
             bindSession();
             resetPresentation();
@@ -250,7 +254,7 @@ public final class PlatformerView implements Disposable {
             actions.getFloat("explorationDodgeCooldownSeconds"), rule.getFloat("startsAtMs") / 1000,
             rule.getFloat("invulnerabilityMs") / 1000);
         PlatformMotion.DashProfile profile = motion == null ? PlatformMotion.DEFAULT_DASH_PROFILE : motion.dashProfile();
-        motion = new PlatformMotion(world, dodge, spawnX, spawnY, profile);
+        motion = new PlatformMotion(world, dodge, spawn.x, spawn.y, profile);
         JsonValue abilities = heroData.require("abilities");
         ClassSkill[] skills = new ClassSkill[abilities.size];
         int skillIndex = 0;
@@ -299,7 +303,7 @@ public final class PlatformerView implements Disposable {
     private void resetPresentation() {
         if (baseScene != null) baseScene.dispose();
         baseScene = new R5SceneArt(baseArt, (int) world.height, heroId(), HERO_HEIGHT);
-        camera.reset(world, spawnX, spawnY);
+        camera.reset(world, spawn.x, spawn.y);
         accumulator = poseTime = defeatTime = 0;
         hitstopTicks = 0;
         shakeTime = 1;
@@ -333,16 +337,22 @@ public final class PlatformerView implements Disposable {
     }
 
     public String heroId() { return "hero." + HEROES[hero]; }
-    public boolean isCamp() { return camp; }
+    public boolean usesSpawn(PlatformSceneData.Arrival arrival) {
+        return scene.equals(arrival.scene) && spawn.spawnId.equals(arrival.spawnId);
+    }
 
     public void resize(int width, int height) { viewport.update(width, height, true); }
     public boolean controlsOpen() { return controls.open(); }
     public boolean developerMenuOpen() { return developerMenu; }
 
-    public boolean takeRoomRequest() {
-        boolean pending = roomRequested;
-        roomRequested = false;
+    public PlatformSceneData.Arrival takeRoomRequest() {
+        PlatformSceneData.Arrival pending = roomRequested;
+        roomRequested = null;
         return pending;
+    }
+
+    public PlatformSceneData.Arrival debugRoomRequest() {
+        return gates.length == 0 ? null : scenes.start(gates[0].arrival.scene);
     }
 
     public void openDeveloperMenu() {
@@ -475,7 +485,7 @@ public final class PlatformerView implements Disposable {
             switch (developerSelection) {
                 case 0: hero = (hero + 1) % HEROES.length; reset(); break;
                 case 1: family = (family + 1) % FAMILIES.length; reset(); break;
-                case 2: roomRequested = true; developerMenu = false; break;
+                case 2: roomRequested = debugRoomRequest(); developerMenu = false; break;
                 case 3: if (!camp) { enemyType = (enemyType + 1) % ENEMIES.length; reset(); } break;
                 case 4: cycleTestLevel(); break;
                 case 5:
@@ -526,10 +536,13 @@ public final class PlatformerView implements Disposable {
 
     private void advance(float dt) {
         visualTime += dt;
-        if (controls.pressed(Action.INTERACT) && atPreviewGate()) {
-            roomRequested = true;
-            clearPendingInput();
-            return;
+        if (controls.pressed(Action.INTERACT)) {
+            PlatformSceneData.Gate gate = nearbyGate();
+            if (gate != null) {
+                roomRequested = gate.arrival;
+                clearPendingInput();
+                return;
+            }
         }
         int horizontal = controls.axis(Action.LEFT, Action.RIGHT);
         int climb = controls.axis(Action.UP, Action.DOWN);
@@ -556,17 +569,12 @@ public final class PlatformerView implements Disposable {
         }
     }
 
-    private boolean atPreviewGate() {
-        if (!motion.grounded() || encounter.health() == 0) return false;
-        String destination = camp ? "dungeon_entry" : "camp";
-        for (JsonValue exit : layout.require("exits")) {
-            if (!destination.equals(exit.getString("target"))) continue;
-            JsonValue rect = exit.require("rect");
-            float center = rect.getFloat(0) + rect.getFloat(2) / 2;
-            float floor = rect.getFloat(1) + rect.getFloat(3);
-            if (Math.abs(motion.x() - center) <= 48 && Math.abs(motion.y() - floor) <= 4) return true;
+    private PlatformSceneData.Gate nearbyGate() {
+        if (!motion.grounded() || encounter.health() == 0) return null;
+        for (PlatformSceneData.Gate gate : gates) {
+            if (gate.inRange(motion.x(), motion.y())) return gate;
         }
-        return false;
+        return null;
     }
 
     private void tick(int horizontal, int climb, boolean jumpHeld, boolean secondaryHeld, boolean guard) {
@@ -1147,7 +1155,8 @@ public final class PlatformerView implements Disposable {
     }
 
     private String controlHint() {
-        if (atPreviewGate()) return controls.label(Action.INTERACT) + (camp ? " Vào Hầm" : " Về Trại");
+        PlatformSceneData.Gate gate = nearbyGate();
+        if (gate != null) return controls.label(Action.INTERACT) + " · " + gate.destinationName;
         if (motion.canClimb()) return controls.label(Action.UP) + "/" + controls.label(Action.DOWN) + " Leo thang";
         if (camp) return controls.label(Action.JUMP) + " Nhảy   " + controls.label(Action.DASH) + " Lướt";
         if (!encounter.reloading() && encounter.ammunition() < encounter.magazineCapacity()) {
@@ -1257,10 +1266,33 @@ public final class PlatformerView implements Disposable {
     @Override
     public void dispose() {
         debug.dispose();
-        audio.dispose();
-        lighting.dispose();
         baseScene.dispose();
-        art.dispose();
-        baseArt.dispose();
+    }
+
+    public static final class Resources implements Disposable {
+        private final R521Assets art = new R521Assets();
+        private final R5Assets baseArt = new R5Assets();
+        private final ForgeLighting lighting = new ForgeLighting();
+        private final R5Audio audio;
+        private final JsonValue baseData;
+        private final PlatformSceneData scenes;
+
+        public Resources(R5Audio.Mix mix) {
+            JsonReader reader = new JsonReader();
+            baseData = reader.parse(Gdx.files.internal("exploration/scenes.json"));
+            scenes = new PlatformSceneData(reader.parse(Gdx.files.internal("r521/layouts.json")));
+            audio = new R5Audio(baseArt.manifest().require("audio"), mix);
+        }
+
+        public PlatformSceneData.Arrival start(String scene) {
+            return scenes.start(scene);
+        }
+
+        @Override public void dispose() {
+            audio.dispose();
+            lighting.dispose();
+            art.dispose();
+            baseArt.dispose();
+        }
     }
 }

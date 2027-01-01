@@ -13,6 +13,7 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
 import com.badlogic.gdx.utils.viewport.FitViewport;
+import gearsmith.game.application.CampaignPanels;
 import gearsmith.game.assets.R5Assets;
 import gearsmith.game.config.R5GameplayData;
 import gearsmith.game.audio.R5Audio;
@@ -38,7 +39,7 @@ import java.util.List;
 import java.util.ArrayList;
 
 /** Thích ứng dữ liệu, bàn phím, hình ảnh và âm thanh LibGDX cho gameplay khám phá. */
-public final class ExplorationView {
+public final class ExplorationView implements CampaignPanels.Inventory, CampaignPanels.Forge, CampaignPanels.Journal {
     private static final float STEP = 1f / 120f;
     private static final Color COPPER = Color.valueOf("f5bf7d");
     private static final Color CREAM = Color.valueOf("fff1d6");

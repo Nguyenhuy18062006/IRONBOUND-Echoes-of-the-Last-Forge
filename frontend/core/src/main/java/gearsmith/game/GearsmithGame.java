@@ -25,6 +25,7 @@ import gearsmith.game.scene.ExplorationView;
 import gearsmith.game.scene.PlatformerBindings;
 import gearsmith.game.scene.PlatformerBindings.Action;
 import gearsmith.game.scene.PlatformerView;
+import gearsmith.game.scene.PlatformSceneData;
 import gearsmith.game.ui.GameSettings;
 import gearsmith.game.ui.CinematicView;
 import gearsmith.game.ui.R5ClassSelection;
@@ -81,6 +82,7 @@ public final class GearsmithGame extends ApplicationAdapter {
     private ExplorationView exploration;
     private DeveloperRoom developerRoom;
     private PlatformerView platformerRoom;
+    private PlatformerView.Resources platformerResources;
     private Screen screen = Screen.MENU;
     private Screen dialogReturn = Screen.MENU;
     private int selection;
@@ -160,7 +162,7 @@ public final class GearsmithGame extends ApplicationAdapter {
         Gdx.input.setCatchKey(Input.Keys.LEFT, true);
         Gdx.input.setCatchKey(Input.Keys.RIGHT, true);
         if (!platformerPreview) settings.restoreDisplay();
-        if (platformerPreview) openPlatformerRoom(true);
+        if (platformerPreview) openPlatformerRoom("camp");
     }
 
     @Override
@@ -263,9 +265,11 @@ public final class GearsmithGame extends ApplicationAdapter {
             } else pauseFrom(Screen.CAMPAIGN);
         } else if (screen == Screen.PLATFORMER_ROOM) {
             if (platformerRoom.controlsOpen() || platformerRoom.developerMenuOpen() || !controls.pressed(Action.PAUSE)) {
-                if (platformerRoom.takeRoomRequest() || qaShortcuts && Gdx.input.isKeyJustPressed(Input.Keys.F3)) {
-                    openPlatformerRoom(!platformerRoom.isCamp(), true);
+                PlatformSceneData.Arrival arrival = platformerRoom.takeRoomRequest();
+                if (arrival == null && qaShortcuts && Gdx.input.isKeyJustPressed(Input.Keys.F3)) {
+                    arrival = platformerRoom.debugRoomRequest();
                 }
+                if (arrival != null) openPlatformerRoom(arrival, true);
                 drawPlatformer(dt);
                 return;
             }
@@ -312,14 +316,15 @@ public final class GearsmithGame extends ApplicationAdapter {
 
     @Override public void pause() { clearGameplayInput(); }
 
-    private void openPlatformerRoom(boolean camp) {
-        openPlatformerRoom(camp, false);
+    private void openPlatformerRoom(String scene) {
+        if (platformerResources == null) platformerResources = new PlatformerView.Resources(settings::gain);
+        openPlatformerRoom(platformerResources.start(scene), false);
     }
 
-    private void openPlatformerRoom(boolean camp, boolean transferSession) {
-        if (platformerRoom == null || platformerRoom.isCamp() != camp) {
+    private void openPlatformerRoom(PlatformSceneData.Arrival arrival, boolean transferSession) {
+        if (transferSession || platformerRoom == null || !platformerRoom.usesSpawn(arrival)) {
             PlatformerView previous = platformerRoom;
-            platformerRoom = new PlatformerView(font, pixel, camp, settings::gain,
+            platformerRoom = new PlatformerView(font, pixel, platformerResources, arrival,
                 transferSession ? previous : null, controls, developerMode, qaShortcuts);
             if (!transferSession) platformerRoom.applySettings(settings);
             if (previous != null) {
@@ -333,7 +338,7 @@ public final class GearsmithGame extends ApplicationAdapter {
 
     private void updateMenu() {
         if (screen == Screen.MENU && developerMode && Gdx.input.isKeyJustPressed(Input.Keys.F8)) {
-            openPlatformerRoom(false);
+            openPlatformerRoom("dungeon_entry");
             platformerRoom.openDeveloperMenu();
             return;
         }
@@ -587,7 +592,7 @@ public final class GearsmithGame extends ApplicationAdapter {
     private void activate(int direction) {
         if (audio != null) audio.play("ui.select");
         if (screen != Screen.MENU || selection != 0) activateR5Option(direction);
-        else if (platformerPreview && !developerMode) openPlatformerRoom(true);
+        else if (platformerPreview && !developerMode) openPlatformerRoom("camp");
         else if (developerMode) {
             classes = new R5ClassSelection(assets, menuArt, WIDTH, HEIGHT);
             show(Screen.CLASS_SELECTION);
@@ -616,7 +621,7 @@ public final class GearsmithGame extends ApplicationAdapter {
             if (Gdx.input.isKeyJustPressed(Input.Keys.RIGHT) || Gdx.input.isKeyJustPressed(Input.Keys.D)) classes.move(1);
             if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER) || (click && classes.overConfirm(pointer))) {
                 if (developerMode) {
-                    openPlatformerRoom(true);
+                    openPlatformerRoom("camp");
                     platformerRoom.selectHero(classes.selected().getString("id"));
                     drawPlatformer(dt);
                     return;
@@ -1009,6 +1014,7 @@ public final class GearsmithGame extends ApplicationAdapter {
         if (exploration != null) exploration.dispose();
         if (developerRoom != null) developerRoom.dispose();
         if (platformerRoom != null) platformerRoom.dispose();
+        if (platformerResources != null) platformerResources.dispose();
         if (audio != null) audio.dispose();
         if (assets != null) assets.dispose();
         pixel.dispose();

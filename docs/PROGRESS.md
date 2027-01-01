@@ -1,5 +1,18 @@
 # Tiến độ thực tế
 
+## R5.3.2 · M2, cổng và giao diện dùng chung
+
+| Hạng mục | Kết quả | Bằng chứng và cách chạy |
+| --- | --- | --- |
+| Layout hai cảnh | PASS | `PlatformSceneData` lấy scene, vùng cổng và điểm đến từ `r521/layouts.json`. Bục kim loại ở Trại nằm trong layout và được giữ khi nhập lại. Phiên thử chỉ mở hai cảnh đã khai báo. |
+| Đi qua cổng trên Desktop | PASS | `python -X utf8 tools/qa/run_r531.py gates532 m2-gates-desktop-rogue`. A/D và F đưa Rogue qua ba lượt Trại → Hầm → Trại → Hầm. Ảnh chụp ở cảnh đích và fixture xác minh tọa độ, HP, đạn, stamina, Ember, hồi kỹ năng, quái bị thương/đã chết, EXP và sổ thưởng. |
+| Đi qua cổng trên Web | PASS | `python -X utf8 tools/qa/run_web_smoke.py --gates --output build/qa/r532-final/web-gates-integrated`. Chrome WebGL mở phòng thử từ Developer Menu, sau đó dùng phím tương tác và di chuyển. So nhãn cảnh trên canvas sau mỗi lần qua cổng. |
+| Build và điều khiển | PASS | `:core:r521Regression :lwjgl3:installDist :html:standalone`. `python -X utf8 tools/qa/run_r531.py controls532 m2-controls-integrated` kiểm tap/hold, đỡ, remap và Pause. |
+| Hồi quy giao diện chiến dịch hiện tại | PASS | Biên dịch `tools/R5UiSmoke.java` với `frontend/lwjgl3/build/install/lwjgl3/lib/*` và chạy `R5UiSmoke 960 build/qa/r532-final/campaign-ui-updated 0 --chapter`. Kiểm Chương I, kho đồ, lò rèn, bounty và cổng Chương II với HP địch có kiểm soát. |
+| Luồng chiến dịch chung | NOT RUN | Inventory, Forge và Journal nhận hợp đồng nghiệp vụ qua `CampaignPanels`. Phòng thử tái sử dụng atlas, shader, cấu hình và audio khi qua cổng. Còn chuyển tutorial, nhiệm vụ/túi đồ, Save/Continue và hồi sinh vào hai cảnh platformer trước khi đổi lối vào người chơi. |
+
+Giữ file prompt và bốn chỉnh sửa có sẵn ngoài các commit. Cổng M4 tiếp tục chờ nghiệm thu. Mọi nhánh chiến dịch sau Hầm vẫn dùng đường chạy được ghi trong [kiến trúc](ARCHITECTURE.md).
+
 ## R5.3.2 · M0 và M1
 
 | Hạng mục | Kết quả | Bằng chứng và cách chạy |
@@ -8,7 +21,7 @@
 | Hồi quy nền và build hai nền tảng | PASS | PowerShell đặt `$env:GRADLE_USER_HOME = "$PWD\.gradle\tool-home"`, chạy `.\gradlew.bat --offline :core:r521Regression :lwjgl3:installDist :html:standalone`. Khi dùng Gradle home mặc định, Wrapper không ghi được tệp khóa ở `C:\.gradle`. |
 | Kiểm kê và dọn cache tái tạo | PASS | Kiểm kê `build/qa/r532-final/inventory-before.json` ghi 10.096 tệp, 7.223.043.279 byte, 199 nhóm ứng viên trùng SHA-256, 0 lỗi đọc, 0 đường dẫn chuyển hướng. Đã dọn 10 tệp Python bytecode, 147.760 byte, sau khi kiểm nguồn tương ứng và trạng thái ignored. Sổ xóa nằm trong `deleted-generated.csv` cạnh bản kiểm kê. |
 | Di chuyển kho ngoài dự án | NOT RUN | Kho đích chưa tồn tại. Giữ nguồn duy nhất, rollback, gói QA và bằng chứng được tham chiếu. Đợt dọn chính tại mốc nền có sổ kiểm kê riêng. |
-| Truy cập remote | BLOCKED | `git ls-remote origin refs/heads/r521/architecture-refactor` không kết nối được GitHub cổng 443 trong sandbox. |
+| Checkpoint Git | PASS | Xác minh remote, push và so SHA `b3894df0a8422cc6b91b8c6cd0a07ba44b7c58f8` bằng `git ls-remote origin refs/heads/r521/architecture-refactor`. |
 
 Phân loại hiện tại. **KEEP** gồm mã, nguồn gốc, save, công cụ QA và bản chạy gần nhất. **GENERATED** gồm đầu ra module và cache Gradle cần cho build offline. **MIGRATE** gồm code và asset legacy còn caller, chờ chiến dịch platformer đạt nghiệm thu. **ARCHIVE** gồm ZIP QA và gói rollback. **REMOVE** gồm cache bytecode đã kiểm nguồn. **NEEDS_REVIEW** gồm ZIP nguồn chưa có bản đối chiếu Drive và bằng chứng lịch sử còn được công cụ gọi. Xem [kiểm toán đợt dọn chính](CLEANUP_R532.md).
 
