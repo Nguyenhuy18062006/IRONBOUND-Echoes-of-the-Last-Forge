@@ -1,5 +1,21 @@
 # Tiến độ thực tế
 
+## R5.3.2 · M0 và M1
+
+| Hạng mục | Kết quả | Bằng chứng và cách chạy |
+| --- | --- | --- |
+| Repo và bảo toàn dữ liệu | PASS | Mốc nền `3db9ef6a386a60b35e8499b63dff421d431dd64a` trên `r521/architecture-refactor`, upstream `origin/r521/architecture-refactor`. Giữ bốn chỉnh sửa có sẵn trong hai tài liệu tiến độ cũ và hai công cụ R4. |
+| Hồi quy nền và build hai nền tảng | PASS | PowerShell đặt `$env:GRADLE_USER_HOME = "$PWD\.gradle\tool-home"`, chạy `.\gradlew.bat --offline :core:r521Regression :lwjgl3:installDist :html:standalone`. Khi dùng Gradle home mặc định, Wrapper không ghi được tệp khóa ở `C:\.gradle`. |
+| Kiểm kê và dọn cache tái tạo | PASS | Kiểm kê `build/qa/r532-final/inventory-before.json` ghi 10.096 tệp, 7.223.043.279 byte, 199 nhóm ứng viên trùng SHA-256, 0 lỗi đọc, 0 đường dẫn chuyển hướng. Đã dọn 10 tệp Python bytecode, 147.760 byte, sau khi kiểm nguồn tương ứng và trạng thái ignored. Sổ xóa nằm trong `deleted-generated.csv` cạnh bản kiểm kê. |
+| Di chuyển kho ngoài dự án | NOT RUN | Kho đích chưa tồn tại. Giữ nguồn duy nhất, rollback, gói QA và bằng chứng được tham chiếu. Đợt dọn chính tại mốc nền có sổ kiểm kê riêng. |
+| Truy cập remote | BLOCKED | `git ls-remote origin refs/heads/r521/architecture-refactor` không kết nối được GitHub cổng 443 trong sandbox. |
+
+Phân loại hiện tại. **KEEP** gồm mã, nguồn gốc, save, công cụ QA và bản chạy gần nhất. **GENERATED** gồm đầu ra module và cache Gradle cần cho build offline. **MIGRATE** gồm code và asset legacy còn caller, chờ chiến dịch platformer đạt nghiệm thu. **ARCHIVE** gồm ZIP QA và gói rollback. **REMOVE** gồm cache bytecode đã kiểm nguồn. **NEEDS_REVIEW** gồm ZIP nguồn chưa có bản đối chiếu Drive và bằng chứng lịch sử còn được công cụ gọi. Xem [kiểm toán đợt dọn chính](CLEANUP_R532.md).
+
+Tiếp theo là M2, kiểm cổng hai chiều bằng input tương tác và giữ phiên chơi khi chuyển Trại/Hầm. Cổng nghiệm thu bốn lớp vẫn mở.
+
+## Lịch sử nền tảng
+
 Ngày 17/12/2026, bộ R4 đã được giải nén, thống kê và đối chiếu với manifest. Client cùng dùng logic khám phá mới trong `frontend/core`.
 
 | Hạng mục | Trạng thái | Bằng chứng |
