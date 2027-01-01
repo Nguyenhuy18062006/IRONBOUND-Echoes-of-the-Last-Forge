@@ -4,6 +4,19 @@
 
 **Chờ cổng M4.** Gói `IRONBOUND_CHAPTERS_LOADING.zip` do chủ dự án cung cấp sẽ được dùng khi chuyển chiến dịch 19 cảnh. Phần giới thiệu chương dùng tranh bàn giao. Loading phản ánh tài nguyên tải thực tế và kết thúc ngay khi vào cảnh được. Chuyển phòng thường dùng fade nhẹ. Giới thiệu vật phẩm đối chiếu nguồn truyện và dữ liệu canonical, dùng Cormorant Garamond và Noto Sans chung. Intro, logo và concept giữ theo bản đã duyệt. Chỉ nhập payload runtime cần thiết. Dọn bản ZIP và preview nằm trong dự án sau khi xác minh tích hợp, kiểm bản gốc và theo [quy trình tài nguyên](ASSETS_GUIDE.md#nhập-gói-bàn-giao).
 
+## R5.3.2 · M4, ma trận chơi hai phòng ở chỉ số khởi đầu
+
+Replay Desktop `ReviewOpeningPlay` đi từ Trại đến Hầm qua cổng tương tác, nhặt nhật ký, dọn ba tầng, rồi đi cổng về nghỉ tại Trại. Mỗi lượt giữ HP địch gốc, hạ đủ ba chuột bằng đòn đánh và nhận đúng 54 XP. Bow/Magic dùng menu Developer để chọn họ vũ khí trước khi bắt đầu; đường đổi trang bị qua túi đồ còn chờ tích hợp. Các ô ghi HP trước và sau nghỉ tại Trại.
+
+| Lớp | Native | Bow | Magic |
+| --- | --- | --- | --- |
+| Smith | PASS 83 → 110 | PASS 92 → 110 | PASS 92 → 110 |
+| Runebound | PASS 95 → 122 | PASS 104 → 122 | PASS 104 → 122 |
+| Rogue | PASS 86 → 95 | PASS 77 → 95 | PASS 77 → 95 |
+| Gadgeteer | PASS 84 → 102 | PASS 84 → 102 | PASS 84 → 102 |
+
+[Lệnh tái hiện](../tools/qa/README.md#trại-hầm-trại-ở-chỉ-số-khởi-đầu) · [Native](../build/qa/r532-final/campfire-route) · [Bow/Magic](../build/qa/r532-final/shared-route).
+
 ## R5.3.2 · M4, nghỉ tại Trại và pose kỹ năng
 
 - **PASS RPG lửa trại.** F trong vùng `rest` tại Trại hồi HP, thể lực và Ember theo luật chiến dịch. Đạn, hồi chiêu và sổ thưởng được giữ. Replay bốn lớp Native đi Trại → Hầm → Trại → lửa trại bằng input, dùng HP và XP thực tế. Smith hồi 83 → 110, Runebound 95 → 122, Rogue 86 → 95 và Gadgeteer 84 → 102, mỗi lớp giữ 54 XP. [Replay Desktop](../build/qa/r532-final/campfire-route).

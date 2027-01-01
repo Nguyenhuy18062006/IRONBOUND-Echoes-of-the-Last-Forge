@@ -56,6 +56,18 @@ java --enable-native-access=ALL-UNNAMED -cp "$review;$libs" ReviewPlatformDefens
 
 Tham số đầu lần lượt là lớp 0–3 và họ vũ khí 0–2. Mặc định nhân vật hướng phải. `--left` kiểm hướng trái và `--images` lưu frame đại diện. Ca thử bố trí người chơi và một chuột cách nhau 20 px ở sàn Hầm. Input chuột giữ đỡ, sau đó bấm đúng cửa sổ parry và phản đòn. Cả hai bên dùng HP và sát thương gốc. Sau phản đòn, địch tiếp tục tấn công tới khi nhân vật gục. F hồi sinh ở Trại và giữ lượng đạn.
 
+## Trại, Hầm, Trại ở chỉ số khởi đầu
+
+```powershell
+$review = 'build/qa/opening'
+$libs = 'frontend/lwjgl3/build/install/lwjgl3/lib/*'
+New-Item -ItemType Directory -Force $review | Out-Null
+javac -encoding UTF-8 -cp $libs -d $review tools/qa/ReviewBench.java tools/qa/R531ReviewCapture.java tools/qa/ReviewOpeningPlay.java
+java --enable-native-access=ALL-UNNAMED -cp "$review;$libs" ReviewOpeningPlay hero.rogue "$review/rogue-bow" 960 1
+```
+
+Tham số lần lượt là ID lớp, thư mục đầu ra, chiều rộng và họ Native/Bow/Magic theo mã 0/1/2. Bài thử dùng menu Developer để chọn Bow/Magic ở Trại sau đó dùng các thao tác chơi bình thường. Lượt đạt khi nhặt nhật ký, leo hai thang, hạ cả ba chuột ở HP gốc, về Trại với đúng 54 XP và nghỉ để hồi HP. Mỗi lượt lưu các frame đại diện trong thư mục đầu ra.
+
 ## WebGL
 
 Máy chủ HTTP cục bộ phục vụ `frontend/html/build/standalone` cùng `dev.html` cho Developer Mode. Mở Chrome với hồ sơ kiểm thử riêng, `--window-size=960,540` và `--remote-debugging-port=19491`. Chạy bằng Node có WebSocket tích hợp và Python có Pillow.

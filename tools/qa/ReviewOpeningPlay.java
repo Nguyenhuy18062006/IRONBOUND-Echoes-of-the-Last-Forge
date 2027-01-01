@@ -19,16 +19,19 @@ import java.util.Set;
 
 /** Replay điều khiển với chỉ số khởi đầu qua Trại, ba tầng Hầm và cổng về Trại. */
 public final class ReviewOpeningPlay extends ApplicationAdapter {
-    private final GearsmithGame game = GearsmithGame.platformerPreview(false);
+    private final GearsmithGame game;
     private final String hero, output;
+    private final int family;
     private final Set<Integer> held = new HashSet<>();
     private int pressed = -1, jump, stage, tick, lastHp, lastXp, ammoBeforeRest, healthBeforeRest;
     private boolean mouse, lastMouse, guard;
     private boolean capturedDamage;
 
-    private ReviewOpeningPlay(String hero, String output) {
+    private ReviewOpeningPlay(String hero, String output, int family) {
         this.hero = hero;
         this.output = output;
+        this.family = family;
+        game = GearsmithGame.platformerPreview(family != 0);
     }
 
     public static void main(String[] args) {
@@ -39,7 +42,9 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
         config.setForegroundFPS(0);
         config.useVsync(false);
         config.setPreferencesConfig(args[1] + "/prefs/", Files.FileType.Local);
-        new Lwjgl3Application(new ReviewOpeningPlay(args[0], args[1]), config);
+        int family = args.length > 3 ? Integer.parseInt(args[3]) : 0;
+        if (family < 0 || family > 2) throw new IllegalArgumentException("Họ vũ khí phải từ 0 đến 2");
+        new Lwjgl3Application(new ReviewOpeningPlay(args[0], args[1], family), config);
     }
 
     private PlatformerView view() { return (PlatformerView) ReviewBench.get(game, "platformerRoom"); }
@@ -83,8 +88,8 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
         float delta = enemy.x - motion.x();
         float distance = Math.abs(delta);
         int face = delta >= 0 ? 1 : -1;
-        boolean gun = hero.equals("hero.rogue");
-        boolean ranged = gun || hero.equals("hero.gadgeteer");
+        boolean gun = family == 0 && hero.equals("hero.rogue");
+        boolean ranged = family != 0 || gun || hero.equals("hero.gadgeteer");
         if (gun && encounter.ammunition() < 2 && !encounter.actionLocked() && !encounter.reloading()) {
             pressed = Input.Keys.R;
             return;
@@ -101,7 +106,7 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
     }
 
     private boolean reloadBetweenFights(DungeonEncounter encounter) {
-        if (!hero.equals("hero.rogue") || encounter.ammunition() == encounter.magazineCapacity()) return false;
+        if (family != 0 || !hero.equals("hero.rogue") || encounter.ammunition() == encounter.magazineCapacity()) return false;
         if (!encounter.reloading() && !encounter.actionLocked()) pressed = Input.Keys.R;
         return true;
     }
@@ -115,6 +120,12 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
         PlatformMotion motion = session.motion();
         DungeonEncounter encounter = session.encounter();
         int oldStage = stage;
+        if (family != 0 && tick < 7) {
+            selectSharedWeapon();
+            return;
+        }
+        if (family != 0 && tick == 7 && (int) ReviewBench.get(view(), "family") != family)
+            throw new AssertionError("Developer Menu chưa chọn đúng họ vũ khí");
         if (encounter.health() <= 0 || tick++ > 4300) throw new AssertionError("stage=" + stage + " x=" + motion.x()
             + " y=" + motion.y() + " hp=" + encounter.health() + " xp=" + session.progression().experience());
         switch (stage) {
@@ -182,7 +193,7 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
                 if (encounter.health() != encounter.maxHealth() || encounter.ammunition() != ammoBeforeRest)
                     throw new AssertionError("Campfire should restore HP and keep ammunition");
                 capture("campfire");
-                System.out.printf("PASS %s complete slice HP=%d->%d XP=%d tutorial=%d%n", hero, healthBeforeRest, encounter.health(),
+                System.out.printf("PASS %s family=%d complete slice HP=%d->%d XP=%d tutorial=%d%n", hero, family, healthBeforeRest, encounter.health(),
                     session.progression().experience(), session.tutorial().snapshot());
                 Gdx.app.exit();
                 return;
@@ -195,13 +206,21 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
             lastXp = session.progression().experience();
             System.out.printf("STATE %d stage=%d x=%.2f y=%.2f hp=%d xp=%d%n", tick, stage, motion.x(), motion.y(), lastHp, lastXp);
         }
-        if (tick == 1) capture("camp-hud");
+        if (tick == (family == 0 ? 1 : 8)) capture("camp-hud");
         if (oldStage == 7 && stage == 8) capture("clear");
         game.render();
         if (!capturedDamage && stage == 2 && ((PlatformSession) ReviewBench.get(view(), "session")).enemyDamage(0) > 0) {
             capturedDamage = true;
             capture("damage");
         }
+    }
+
+    private void selectSharedWeapon() {
+        if (tick == 0 || tick == 6) pressed = Input.Keys.F8;
+        else if (tick == 1) pressed = Input.Keys.DOWN;
+        else if (tick == 2 || tick == 4 && family == 2) pressed = Input.Keys.ENTER;
+        game.render();
+        tick++;
     }
 
     private void capture(String name) {
