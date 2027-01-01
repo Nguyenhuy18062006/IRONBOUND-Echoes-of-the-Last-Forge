@@ -170,10 +170,17 @@ with Image.open(sys.argv[1]) as screen:
         await key("Enter", "Enter", 13);
         await delay(500);
         await key("Enter", "Enter", 13);
-        await delay(1000);
-        const camp = await label("save-camp");
-        assert.ok(camp.includes("1"), "Nhãn Trại phải hiển thị");
-        await key("d", "KeyD", 68, 5520);
+        let camp = "";
+        for (let attempt = 0; attempt < 20 && !camp.includes("1") && !errors.length; attempt++) {
+            await delay(300);
+            camp = await label("save-camp");
+        }
+        assert.ok(camp.includes("1"), "Nhãn Trại phải hiển thị. " + errors.join(" | "));
+        await key("d", "KeyD", 68, 960);
+        await delay(160);
+        await key("f", "KeyF", 70);
+        await shot("save-master-quest");
+        await key("d", "KeyD", 68, 4560);
         await delay(160);
         let dungeon = camp;
         for (let step = 0; step < 9 && distance(camp, dungeon) <= 30; step++) {
@@ -186,6 +193,8 @@ with Image.open(sys.argv[1]) as screen:
         const before = await saveToMenu();
         assert.equal(before.scene, "dungeon_entry");
         assert.equal(before.spawn, "camp.exit.0");
+        assert.equal(before.version, 2);
+        assert.equal(before.quest_ember_started, true);
         await call("Page.reload");
         await delay(5000);
         await key("ArrowDown", "ArrowDown", 40);
@@ -200,7 +209,8 @@ with Image.open(sys.argv[1]) as screen:
         const returned = await saveToMenu();
         assert.equal(returned.scene, "camp");
         assert.equal(returned.spawn, "dungeon_entry.exit.0");
-        console.log("PASS WebGL lưu Hầm, tải lại trang, Continue và lưu Trại");
+        assert.equal(returned.quest_ember_started, true);
+        console.log("PASS WebGL gặp thợ trưởng, lưu Hầm, tải lại trang, Continue và lưu Trại");
     } else if (gateReview && page.endsWith("dev.html")) {
         await key("F8", "F8", 119);
         await delay(800);

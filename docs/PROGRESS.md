@@ -1,5 +1,14 @@
 # Tiến độ thực tế
 
+## R5.3.2 · M4, tích lực và mở Hầm theo nhiệm vụ
+
+- **PASS nhả 12/12 và xác nhận hit 12/12 với mục tiêu trong tầm.** `python -X utf8 tools/qa/run_r531.py charge r532-charge-<lớp>-<họ> --hero <0..3> --weapon <0..2> --trace-only` ghi lúc bắt đầu tích lực, nhả và trúng vào `build/qa/r531/r532-charge-*/input.log`. Fixture gốc trúng 11/12. Runebound Native hụt ở khoảng cách 41,85 px lúc chạm, trong khi manifest quy định tầm 40 px. Đo riêng ở 30 px xác nhận đòn trúng, HP chuột 36 → 11. [Mã QA tạm và hai log](../build/qa/r532-final/charge-range). Hai công cụ tích lực giữ nguyên nội dung chỉnh sửa có sẵn.
+- **PASS build và hồi quy** với `.\gradlew.bat --offline :core:r521Regression :lwjgl3:installDist :html:standalone`. [Log](../build/qa/r532-final/m4-opening-build.log).
+- **PASS thao tác Desktop.** `python -X utf8 tools/qa/run_r531.py save532 r532-opening-journal-desktop` chạy tới cổng khóa, quay lại gặp thợ trưởng bằng F, qua cổng ba lần và Continue từ bản lưu v1. Ca nhặt nhật ký bố trí trước vị trí người chơi để kiểm tương tác F và giữ cờ qua lưu, Continue và hồi sinh. Ca lưu giữ nguyên save lỗi phiên bản. [Log và ảnh](../build/qa/r531/r532-opening-journal-desktop).
+- **PASS render và thao tác WebGL.** `python -X utf8 tools/qa/run_web_smoke.py --save --output build/qa/r532-final/web-opening-save-verified` kiểm gặp thợ trưởng, vào Hầm, lưu v2, tải lại trang, Continue và trở lại Trại. Bài thử chờ HUD sau tải atlas bất đồng bộ. [Log và ảnh](../build/qa/r532-final/web-opening-save-verified).
+
+Hai phòng thử dùng cờ canonical `quest_ember_started` để mở cổng theo layout. Save v2 giữ cờ nhiệm vụ và nhật ký. Save v1 suy ra quyền vào Hầm từ cảnh, cổng đến hoặc bản ghi địch đã lưu. HUD hướng dẫn theo vị trí thợ trưởng, cổng, thang và mặt bục một chiều. **M4 còn mở** với tutorial/RPG đầy đủ, nghiệm thu animation/VFX và các socket còn thiếu, combo Native dưới áp lực địch, đòn phụ và đủ phase boss. Phạm vi runtime của checkpoint vẫn là Trại và Hầm.
+
 ## R5.3.2 · Checkpoint socket Magic trên không
 
 - **PASS** đo và ghép 16 socket `release` ở frame 16–19 cho cả bốn lớp. Tọa độ lấy ở mép sáng của đầu trượng trên atlas, tính từ góc frame. Cùng pivot, scale và hướng lật của sprite áp dụng cho đạn và VFX cộng sáng. [Ảnh đo](../build/qa/r532-final/sockets/air-staff-tips.png).

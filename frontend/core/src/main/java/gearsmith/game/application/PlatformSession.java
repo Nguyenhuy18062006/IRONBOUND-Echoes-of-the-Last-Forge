@@ -27,6 +27,7 @@ public final class PlatformSession {
     private final boolean safeArea;
     private final int[] enemyHealthBefore;
     private int healthBefore, healthAfterCombat;
+    private boolean questStarted, journalCollected;
 
     public PlatformSession(PlatformMotion motion, DodgeAction dodge, DungeonEncounter encounter, PlatformCombat combat,
                            LevelProgression progression, Map<String, Integer> enemyXp, String weaponSchool,
@@ -70,8 +71,11 @@ public final class PlatformSession {
             combat.skills().definitions(), baseEmber);
         nextCombat.skills().capacity(combat.skills().maximum(), false);
         nextCombat.skills().restore(skillPools);
-        return new PlatformSession(nextMotion, dodge, encounter, nextCombat, progression, enemyXp, weaponSchool,
+        PlatformSession next = new PlatformSession(nextMotion, dodge, encounter, nextCombat, progression, enemyXp, weaponSchool,
             moveScale, baseEmber, id, safe, roomEnemies, savedEnemies);
+        next.questStarted = questStarted;
+        next.journalCollected = journalCollected;
+        return next;
     }
 
     public PlatformSave snapshot(String scene, String spawn, String hero, String family) {
@@ -83,10 +87,12 @@ public final class PlatformSession {
         }
         return new PlatformSave(scene, spawn, hero, family, encounter.health(), encounter.ammunition(),
             progression.experience(), dodge.stamina(), dodge.cooldownRemaining(), encounter.primaryCooldownRemaining(),
-            combat.skills().snapshot(), progression.rewardedSources(), enemies);
+            combat.skills().snapshot(), progression.rewardedSources(), enemies, questStarted, journalCollected);
     }
 
     public void restore(PlatformSave save, PlatformWorld world) {
+        questStarted = save.questStarted;
+        journalCollected = save.journalCollected;
         progression.restore(save.experience, save.rewarded);
         LevelProgression.Level level = progression.current();
         encounter.applyLevelBonuses(level.hpBonus, level.attackBonus, level.defenseBonus);
@@ -123,6 +129,14 @@ public final class PlatformSession {
     public DungeonEncounter encounter() { return encounter; }
     public PlatformCombat combat() { return combat; }
     public LevelProgression progression() { return progression; }
+    public boolean questStarted() { return questStarted; }
+    public boolean journalCollected() { return journalCollected; }
+    public void acceptQuest() { questStarted = true; }
+    public void collectJournal() { journalCollected = true; }
+
+    public boolean meetsGateRequirement(String requirement) {
+        return requirement == null || "quest_ember_started".equals(requirement) && questStarted;
+    }
 
     public void move(int horizontal, int climb, boolean jump, boolean jumpHeld, boolean drop, boolean dash,
                      boolean guard, int skillSlot, int testLevel) {

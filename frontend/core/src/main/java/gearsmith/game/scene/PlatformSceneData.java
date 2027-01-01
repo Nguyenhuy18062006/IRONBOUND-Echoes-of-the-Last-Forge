@@ -64,12 +64,14 @@ public final class PlatformSceneData {
     static final class Gate {
         final Arrival arrival;
         final String destinationName;
+        final String requirement;
         private final float center, radius, floor;
 
         Gate(String source, JsonValue exit, String destinationName) {
             arrival = new Arrival(exit.getString("target"), source + ".exit." + exit.getInt("canonicalIndex"),
                 exit.require("targetArrival"));
             this.destinationName = destinationName;
+            requirement = exit.getString("requires", null);
             JsonValue rect = exit.require("rect");
             center = rect.getFloat(0) + rect.getFloat(2) / 2;
             radius = rect.getFloat(2) / 2 + 22;

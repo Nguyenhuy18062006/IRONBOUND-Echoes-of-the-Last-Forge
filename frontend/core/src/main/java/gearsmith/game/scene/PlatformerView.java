@@ -42,6 +42,7 @@ public final class PlatformerView implements Disposable {
     private static final float STEP = PlatformMotion.STEP;
     private static final float HERO_HEIGHT = 116f;
     private static final float NPC_HEIGHT = 108f;
+    private static final float INTERACTION_REACH = 56;
     private static final String[] HEROES = {"smith", "runebound", "rogue", "gadgeteer"};
     private static final String[] NAMES = {"Smith", "Runebound Warrior", "Rogue Gunner", "Gadgeteer"};
     private static final String[] FAMILIES = {"native", "bow", "magic"};
@@ -277,6 +278,7 @@ public final class PlatformerView implements Disposable {
             R5GameplayData.readRewards(baseArt.manifest().require("campaign").require("enemyXp")), weaponSchool,
             speedScale, baseEmber, scene, camp);
         if (save != null) session.restore(save, world);
+        else if (!camp && developer) session.acceptQuest();
         bindSession();
         resetPresentation();
     }
@@ -583,9 +585,16 @@ public final class PlatformerView implements Disposable {
 
     private void advance(float dt) {
         visualTime += dt;
-        if (controls.pressed(Action.INTERACT)) {
+        if (controls.pressed(Action.INTERACT) && !encounter.actionLocked() && !dodge.active()) {
+            Exploration.Prop prop = nearbyOpeningProp();
+            if (prop != null) {
+                if ("talk_blacksmith".equals(prop.interaction)) session.acceptQuest();
+                else session.collectJournal();
+                clearPendingInput();
+                return;
+            }
             PlatformSceneData.Gate gate = nearbyGate();
-            if (gate != null) {
+            if (gate != null && session.meetsGateRequirement(gate.requirement)) {
                 roomRequested = gate.arrival;
                 clearPendingInput();
                 return;
@@ -620,6 +629,17 @@ public final class PlatformerView implements Disposable {
         if (!motion.grounded() || encounter.health() == 0) return null;
         for (PlatformSceneData.Gate gate : gates) {
             if (gate.inRange(motion.x(), motion.y())) return gate;
+        }
+        return null;
+    }
+
+    private Exploration.Prop nearbyOpeningProp() {
+        if (!motion.grounded() || encounter.health() == 0) return null;
+        for (Exploration.Prop prop : props) {
+            boolean available = camp ? "talk_blacksmith".equals(prop.interaction) && !session.questStarted()
+                : "collect_journal".equals(prop.interaction) && !session.journalCollected();
+            if (available && Math.abs(prop.x - motion.x()) <= INTERACTION_REACH
+                && Math.abs(prop.y - motion.y()) < 4) return prop;
         }
         return null;
     }
@@ -795,6 +815,7 @@ public final class PlatformerView implements Disposable {
             }
         }
         for (Exploration.Prop prop : props) {
+            if ("collect_journal".equals(prop.interaction) && session.journalCollected()) continue;
             if (prop.asset.startsWith("npc.")) baseScene.shadow(batch, prop.x, prop.y, 41, 11, 0.82f);
             baseScene.prop(batch, prop, prop.cell, NPC_HEIGHT);
         }
@@ -1207,10 +1228,17 @@ public final class PlatformerView implements Disposable {
 
     private String controlHint() {
         if (encounter.health() == 0) return canRespawn() ? controls.label(Action.INTERACT) + " · Hồi sinh tại Trại" : "";
+        Exploration.Prop prop = nearbyOpeningProp();
+        if (prop != null) return controls.label(Action.INTERACT) + (camp ? " · Nói chuyện với thợ trưởng" : " · Thu nhật ký");
         PlatformSceneData.Gate gate = nearbyGate();
-        if (gate != null) return controls.label(Action.INTERACT) + " · " + gate.destinationName;
+        if (gate != null) return session.meetsGateRequirement(gate.requirement)
+            ? controls.label(Action.INTERACT) + " · " + gate.destinationName
+            : "Nói chuyện với thợ trưởng để mở cổng Hầm";
         if (motion.canClimb()) return controls.label(Action.UP) + "/" + controls.label(Action.DOWN) + " Leo thang";
-        if (camp) return controls.label(Action.JUMP) + " Nhảy   " + controls.label(Action.DASH) + " Lướt";
+        PlatformWorld.Surface floor = motion.grounded() ? world.support(motion.x(), motion.y(), PlatformMotion.RADIUS) : null;
+        if (floor != null && floor.oneWay) return controls.label(Action.DOWN) + " + " + controls.label(Action.JUMP) + " Rơi xuyên bục";
+        if (camp) return session.questStarted() ? "Tới cổng Hầm ngục ở phía đông"
+            : "Tìm thợ trưởng cạnh lò rèn   ·   " + controls.label(Action.JUMP) + " Nhảy   " + controls.label(Action.DASH) + " Lướt";
         if (!encounter.reloading() && encounter.ammunition() < encounter.magazineCapacity()) {
             return controls.label(Action.RELOAD) + " Nạp đạn";
         }

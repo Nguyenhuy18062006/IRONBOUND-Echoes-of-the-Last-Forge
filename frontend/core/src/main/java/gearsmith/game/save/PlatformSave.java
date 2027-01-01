@@ -11,10 +11,11 @@ import java.util.TreeMap;
 
 /** Điểm nghỉ và tiến trình của lát cắt platformer. */
 public final class PlatformSave {
-    private static final int VERSION = 1;
+    private static final int VERSION = 2;
     private static final String FORMAT = "ironbound-platformer";
     public final String scene, spawn, hero, family;
     public final int health, ammunition, experience;
+    public final boolean questStarted, journalCollected;
     public final float stamina, dashRecovery, attackRecovery;
     public final float[] skillPools;
     public final String[] rewarded;
@@ -22,7 +23,8 @@ public final class PlatformSave {
 
     public PlatformSave(String scene, String spawn, String hero, String family, int health, int ammunition,
                         int experience, float stamina, float dashRecovery, float attackRecovery,
-                        float[] skillPools, String[] rewarded, Map<String, EnemyState> enemies) {
+                        float[] skillPools, String[] rewarded, Map<String, EnemyState> enemies,
+                        boolean questStarted, boolean journalCollected) {
         this.scene = scene;
         this.spawn = spawn;
         this.hero = hero;
@@ -30,6 +32,8 @@ public final class PlatformSave {
         this.health = health;
         this.ammunition = ammunition;
         this.experience = experience;
+        this.questStarted = questStarted;
+        this.journalCollected = journalCollected;
         this.stamina = stamina;
         this.dashRecovery = dashRecovery;
         this.attackRecovery = attackRecovery;
@@ -40,7 +44,11 @@ public final class PlatformSave {
 
     public static PlatformSave parse(String json) {
         JsonValue data = new JsonReader().parse(json);
-        if (!data.isObject() || !FORMAT.equals(identifier(data.require("format"))) || integer(data.require("version")) != VERSION) {
+        if (!data.isObject() || !FORMAT.equals(identifier(data.require("format")))) {
+            throw new IllegalArgumentException("Định dạng bản lưu platformer không hợp lệ");
+        }
+        int version = integer(data.require("version"));
+        if (version != 1 && version != VERSION) {
             throw new IllegalArgumentException("Phiên bản bản lưu platformer không hợp lệ");
         }
         JsonValue skillData = data.require("skillPools");
@@ -62,10 +70,14 @@ public final class PlatformSave {
                 throw new IllegalArgumentException("Trạng thái địch trong bản lưu platformer không hợp lệ");
             }
         }
-        return new PlatformSave(identifier(data.require("scene")), identifier(data.require("spawn")),
+        String scene = identifier(data.require("scene")), spawn = identifier(data.require("spawn"));
+        boolean questStarted = version == 1 ? visitedDungeon(scene, spawn, enemies) : flag(data, "quest_ember_started");
+        boolean journalCollected = version >= 2 && flag(data, "journalCollected");
+        return new PlatformSave(scene, spawn,
             identifier(data.require("hero")), identifier(data.require("family")), integer(data.require("health")),
             integer(data.require("ammunition")), integer(data.require("experience")), nonnegative(data.require("stamina")),
-            nonnegative(data.require("dashRecovery")), nonnegative(data.require("attackRecovery")), pools, rewarded, enemies);
+            nonnegative(data.require("dashRecovery")), nonnegative(data.require("attackRecovery")), pools, rewarded, enemies,
+            questStarted, journalCollected);
     }
 
     public String toJson() {
@@ -79,6 +91,8 @@ public final class PlatformSave {
         data.addChild("health", new JsonValue(health));
         data.addChild("ammunition", new JsonValue(ammunition));
         data.addChild("experience", new JsonValue(experience));
+        data.addChild("quest_ember_started", new JsonValue(questStarted));
+        data.addChild("journalCollected", new JsonValue(journalCollected));
         data.addChild("stamina", new JsonValue(stamina));
         data.addChild("dashRecovery", new JsonValue(dashRecovery));
         data.addChild("attackRecovery", new JsonValue(attackRecovery));
@@ -97,6 +111,18 @@ public final class PlatformSave {
         }
         data.addChild("enemies", states);
         return data.toJson(JsonWriter.OutputType.json);
+    }
+
+    private static boolean visitedDungeon(String scene, String spawn, Map<String, EnemyState> enemies) {
+        if ("dungeon_entry".equals(scene) || "dungeon_entry.exit.0".equals(spawn)) return true;
+        for (String id : enemies.keySet()) if (id.startsWith("dungeon_entry/")) return true;
+        return false;
+    }
+
+    private static boolean flag(JsonValue data, String key) {
+        JsonValue value = data.require(key);
+        if (!value.isBoolean()) throw new IllegalArgumentException("Cờ bản lưu không hợp lệ: " + key);
+        return value.asBoolean();
     }
 
     private static String identifier(JsonValue value) {

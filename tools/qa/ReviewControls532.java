@@ -7,6 +7,9 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.PixmapIO;
+import com.badlogic.gdx.utils.JsonReader;
+import com.badlogic.gdx.utils.JsonValue;
+import com.badlogic.gdx.utils.JsonWriter;
 import gearsmith.game.GearsmithGame;
 import gearsmith.game.combat.DungeonEncounter;
 import gearsmith.game.application.PlatformSession;
@@ -25,6 +28,7 @@ public final class ReviewControls532 extends ApplicationAdapter {
     private final DesktopSaveStore saves;
     private int frame, key, click, button;
     private int crossings;
+    private boolean triedLockedGate;
     private PlatformSession beforeCrossing;
     private float staminaBefore;
     private float[] skillsBefore;
@@ -167,6 +171,25 @@ public final class ReviewControls532 extends ApplicationAdapter {
         }
         if (beforeCrossing == null) {
             float x = session.motion().x();
+            if (!session.questStarted()) {
+                require((boolean) ReviewBench.get(view, "camp"), "Cổng Hầm yêu cầu gặp thợ trưởng");
+                if (!triedLockedGate) {
+                    if (x < 1715) key = Input.Keys.D;
+                    else {
+                        triedLockedGate = true;
+                        key = Input.Keys.F;
+                    }
+                } else if (x > 392) key = Input.Keys.A;
+                else {
+                    require(x >= 331, "Đến vùng tương tác với thợ trưởng bằng phím A");
+                    key = Input.Keys.F;
+                }
+                game.render();
+                if (session.questStarted()) {
+                    System.out.println("PASS cổng khóa trước nhiệm vụ, F tại thợ trưởng ghi quest_ember_started");
+                }
+                return;
+            }
             if (frame == 1) key = Input.Keys.F;
             else if (crossings == 1 ? x > 88 : x < 1715) key = crossings == 1 ? Input.Keys.A : Input.Keys.D;
             else {
@@ -206,6 +229,12 @@ public final class ReviewControls532 extends ApplicationAdapter {
                     "Lưu scene và điểm đến theo cổng");
                 require(saved.experience == 18 && saved.health == healthBefore && saved.ammunition == ammoBefore,
                     "Lưu XP, HP và đạn");
+                require(saved.questStarted && !saved.journalCollected, "Lưu cờ nhận nhiệm vụ");
+                JsonValue legacy = new JsonReader().parse(saves.read());
+                legacy.require("version").set(1L, null);
+                legacy.remove("quest_ember_started");
+                legacy.remove("journalCollected");
+                saves.write(legacy.toJson(JsonWriter.OutputType.json));
                 restart();
                 key = Input.Keys.DOWN;
                 break;
@@ -216,18 +245,29 @@ public final class ReviewControls532 extends ApplicationAdapter {
                 PlatformSession resumed = (PlatformSession) ReviewBench.get(view, "session");
                 require(resumed.encounter().health() == healthBefore && resumed.encounter().ammunition() == ammoBefore,
                     "Continue giữ HP và đạn");
+                require(resumed.questStarted() && !resumed.journalCollected(), "Continue từ v1 giữ quyền vào Hầm");
                 require(resumed.encounter().rats()[0].hp == 0 && resumed.encounter().rats()[1].hp == 19
                     && resumed.progression().experience() == 18, "Continue giữ trạng thái quái và EXP");
                 require(!resumed.progression().awardOnce(resumed.encounter().rats()[0].spawnId, 18), "Continue giữ sổ thưởng");
                 capture("continue-dungeon");
-                resumed.encounter().restorePools(0, resumed.encounter().ammunition());
+                // Bố trí nhân vật gần nhật ký để kiểm riêng thao tác nhặt và lưu trạng thái.
+                ReviewBench.setFloat(resumed.motion(), "x", 790);
+                ReviewBench.setFloat(resumed.motion(), "previousX", 790);
+                key = Input.Keys.F;
                 break;
-            case 8: key = Input.Keys.ESCAPE; break;
+            case 8:
+                PlatformerView journalRoom = (PlatformerView) ReviewBench.get(game, "platformerRoom");
+                require(journalRoom.snapshot().journalCollected, "F thu nhật ký trong vùng tương tác ở tầng trệt");
+                DungeonEncounter journalEncounter = ((PlatformSession) ReviewBench.get(journalRoom, "session")).encounter();
+                journalEncounter.restorePools(0, journalEncounter.ammunition());
+                key = Input.Keys.ESCAPE;
+                break;
             case 9:
             case 10: key = Input.Keys.DOWN; break;
             case 11: key = Input.Keys.ENTER; break;
             case 12:
-                require(PlatformSave.parse(saves.read()).health == 0, "Lưu trạng thái tử trận");
+                PlatformSave defeatedSave = PlatformSave.parse(saves.read());
+                require(defeatedSave.health == 0 && defeatedSave.journalCollected, "Lưu tử trận và nhật ký đã thu");
                 restart();
                 key = Input.Keys.DOWN;
                 break;
@@ -245,6 +285,7 @@ public final class ReviewControls532 extends ApplicationAdapter {
                     "Hồi sinh ở Trại và giữ đạn");
                 require(recovered.experience == 18 && recovered.enemies.size() == 3,
                     "Hồi sinh giữ EXP và trạng thái địch ở Hầm");
+                require(recovered.questStarted && recovered.journalCollected, "Continue và hồi sinh giữ nhiệm vụ và nhật ký");
                 capture("respawn-camp");
                 saves.write("{\"format\":\"ironbound-platformer\",\"version\":25}");
                 restart();
