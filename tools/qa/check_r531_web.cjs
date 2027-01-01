@@ -19,12 +19,18 @@ const delay = run => new Promise(resolve => setTimeout(resolve, run));
     });
     let next = 0;
     const pending = new Map();
+    const requests = new Map();
     const errors = [];
     const received = [];
     socket.onmessage = event => {
         const message = JSON.parse(event.data);
         if (message.method === "Runtime.exceptionThrown") errors.push(message.params.exceptionDetails.exception?.description ?? message.params.exceptionDetails.text);
-        if (message.method === "Network.loadingFailed" && !message.params.canceled) errors.push(message.params.errorText);
+        if (message.method === "Network.requestWillBeSent") {
+            requests.set(message.params.requestId, message.params.request.url);
+        }
+        if (message.method === "Network.loadingFailed" && !message.params.canceled) {
+            errors.push(`${message.params.errorText} ${requests.get(message.params.requestId) ?? "(URL không rõ)"}`);
+        }
         if (message.method === "Network.responseReceived" && message.params.response.status >= 400) {
             errors.push(message.params.response.status + " " + message.params.response.url);
         }

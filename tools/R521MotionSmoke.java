@@ -199,11 +199,14 @@ public final class R521MotionSmoke {
 
     private static void ladder() {
         PlatformMotion actor = new PlatformMotion(world(FLOOR, MID), dodge(), 480, 610);
+        check(!actor.canClimb(), "gợi ý thang chỉ hiện khi đến gần thang");
         actor.step(0, -1, false, false, false, false, 1);
         near(actor.y(), 610, 0.001, "W ở ngoài thang");
         actor = new PlatformMotion(world(FLOOR, MID), dodge(), 440, 610);
+        check(actor.canClimb(), "gợi ý thang ở chân thang");
         for (int i = 0; i < 188; i++) actor.step(0, -1, false, false, false, false, 1);
         check(actor.grounded(), "đứng ở đỉnh thang");
+        check(actor.canClimb(), "gợi ý đi xuống ở đỉnh thang");
         near(actor.x(), 445, 0.001, "bám trục thang");
         near(actor.y(), 410, 0.001, "lên thang");
         for (int i = 0; i < 188; i++) actor.step(0, 1, false, false, false, false, 1);

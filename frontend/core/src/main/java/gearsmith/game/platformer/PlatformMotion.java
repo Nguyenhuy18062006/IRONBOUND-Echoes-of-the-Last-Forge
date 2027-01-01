@@ -108,8 +108,8 @@ public final class PlatformMotion {
             launched = true;
         }
         if (!launched && !dropPressed && climb != 0 && ladder == null) {
-            PlatformWorld.Ladder candidate = world.ladderAt(x, y, climb);
-            if (candidate != null && world.sweepX(x, y, candidate.x, RADIUS, BODY_HEIGHT) == candidate.x) {
+            PlatformWorld.Ladder candidate = reachableLadder(climb);
+            if (candidate != null) {
                 ladder = candidate;
                 x = ladder.x;
                 vx = vy = 0;
@@ -181,6 +181,15 @@ public final class PlatformMotion {
     public int facing() { return facing; }
     public boolean grounded() { return grounded; }
     public boolean climbing() { return ladder != null; }
+    public boolean canClimb() {
+        return climbing() || reachableLadder(-1) != null || reachableLadder(1) != null;
+    }
+
+    private PlatformWorld.Ladder reachableLadder(int direction) {
+        PlatformWorld.Ladder candidate = world.ladderAt(x, y, direction);
+        return candidate != null && world.sweepX(x, y, candidate.x, RADIUS, BODY_HEIGHT) == candidate.x ? candidate : null;
+    }
+
     public boolean airDash() { return dodge.active() && airDash; }
     public boolean landed() { return landed; }
     public float landingSpeed() { return landingSpeed; }

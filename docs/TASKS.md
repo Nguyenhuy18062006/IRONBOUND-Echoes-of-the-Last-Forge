@@ -60,3 +60,5 @@ Công nghệ backend và deployment theo [ROADMAP.md](ROADMAP.md).
 - [ ] Nghiệm thu tư thế dash và cổng combat đủ bốn lớp. Sau cổng này mới mở rộng 19 cảnh.
 - [ ] Nghiệm thu chiến dịch trước khi chuyển cây tài nguyên sang nhóm chức năng. Xem [checkpoint R5.3](PROGRESS_R53.md).
 - [x] Chốt Dash B và nhập atlas idle R5.3.2. Xem [bằng chứng và cổng còn mở](PROGRESS_R532.md).
+- [x] Dọn ZIP nguồn đã xác minh, bản Windows trùng và cache R5.3.2. Build lại Desktop/Web và chạy EXE. Xem [sổ cleanup](CLEANUP_R532.md).
+- [x] Ghi đủ ba nhịp trúng trên Clockwork Guard HP chuẩn cho Rogue Native, Rogue Magic và Gadgeteer Magic. Xem [clip và trace](PROGRESS_R532.md#checkpoint-sau-cleanup-và-replay-ba-combo).

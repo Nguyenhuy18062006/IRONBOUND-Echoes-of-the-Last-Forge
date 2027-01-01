@@ -1,4 +1,4 @@
-# Build outputs and dependency caches
+# Build outputs and dependency caches. gradle/ contains the tracked Wrapper.
 .gradle/
 build/
 /Mo IRONBOUND*.lnk
@@ -52,6 +52,8 @@ Thumbs.db
 
 # Local source archives and the superseded GEARSMITH reference import
 /*.zip
+/*.zip.partial
+/*.tar.gz
 /frontend/art-source/**/*.zip
 *.idle532-tmp
 /frontend/art-source/GEARSMITH Pixel Art Assets/

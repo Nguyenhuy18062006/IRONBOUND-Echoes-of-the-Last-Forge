@@ -32,7 +32,8 @@ public final class R531ReviewCapture extends ApplicationAdapter {
     private final boolean handoff, debug, groundRoute, dashMetrics;
     private final boolean dashProofVideo;
     private final boolean continuousCombat;
-    private final boolean sturdyTarget;
+    private final int targetCycles;
+    private final String targetAsset;
     private int recorded;
     private boolean dashShaderReported;
     private String lastSkill;
@@ -47,6 +48,7 @@ public final class R531ReviewCapture extends ApplicationAdapter {
     private int pressed = -1;
     private int held = -1;
     private int secondHeld = -1;
+    private boolean comboMouseDown;
     private boolean primaryHit, observedDash;
     private float lowest = 610, dashDistance;
     private int starts, attacks, observedCombo, observedSkills;
@@ -70,7 +72,12 @@ public final class R531ReviewCapture extends ApplicationAdapter {
         groundRoute = mode.endsWith("-movement");
         dashProofVideo = "--dash-metrics-video".equals(mode);
         continuousCombat = mode.startsWith("--r53-review-combat-continuous");
-        sturdyTarget = "--r53-review-combat-continuous-guard".equals(mode);
+        targetCycles = switch (mode) {
+            case "--r53-review-combat-continuous-guard" -> 1;
+            case "--r53-review-combat-continuous-warden" -> 4;
+            default -> 0;
+        };
+        targetAsset = targetCycles == 4 ? "enemy.archive_warden" : "enemy.clockwork_guard";
         dashMetrics = dashProofVideo || "--dash-metrics".equals(mode);
         dashReview = dashMetrics || "--r53-dash-review".equals(mode);
         motionReview = "--r53-motion-off".equals(mode) || handoff && weapon == 0 && !mode.contains("shader");
@@ -119,7 +126,7 @@ public final class R531ReviewCapture extends ApplicationAdapter {
                 if ("isButtonJustPressed".equals(method.getName())) return (int) args[0] == Input.Buttons.LEFT
                     && (pressed == Input.Keys.F || pressed == Input.Keys.R);
                 if ("isButtonPressed".equals(method.getName())) {
-                    if ((int) args[0] == Input.Buttons.LEFT) return held == Input.Keys.R || secondHeld == Input.Keys.R;
+                    if ((int) args[0] == Input.Buttons.LEFT) return comboMouseDown || held == Input.Keys.R || secondHeld == Input.Keys.R;
                     if ((int) args[0] == Input.Buttons.RIGHT) return held == Input.Keys.CONTROL_LEFT || secondHeld == Input.Keys.CONTROL_LEFT;
                 }
                 return method.invoke(original, args);
@@ -191,7 +198,7 @@ public final class R531ReviewCapture extends ApplicationAdapter {
         if (phase == 14) held = Input.Keys.D;
         if (phase == 1 && !directPreview && phaseFrame < hero) pressed = Input.Keys.F5;
         if (phase == 2 && phaseFrame < weapon) pressed = Input.Keys.F6;
-        if (phase == 2 && sturdyTarget && phaseFrame == weapon) pressed = Input.Keys.F10;
+        if (phase == 2 && phaseFrame >= weapon && phaseFrame < weapon + targetCycles) pressed = Input.Keys.F10;
         if (phase == 3) {
             if (phaseFrame == 0) pressed = Input.Keys.SPACE;
             held = Input.Keys.SPACE;
@@ -207,9 +214,12 @@ public final class R531ReviewCapture extends ApplicationAdapter {
         }
         if (phase == 8) held = Input.Keys.D;
         if (phase == 9 && phaseFrame % 24 == 0) pressed = Input.Keys.F;
-        if (phase == 21 && continuousPoseMask != 7) {
+        if (phase == 21 && continuousPoseMask != 7 && !comboMouseDown) {
             DungeonEncounter encounter = (DungeonEncounter) get(get(game, "platformerRoom"), "encounter");
-            if (encounter.primaryCooldownRemaining() <= 0.10f) pressed = Input.Keys.F;
+            if (encounter.primaryCooldownRemaining() <= 0.10f) {
+                pressed = Input.Keys.F;
+                comboMouseDown = true;
+            }
         }
         if (phase == 15 || phase == 16) pressed = Input.Keys.F3;
         if (phase == 17 && phaseFrame == 0) pressed = Input.Keys.X;
@@ -237,6 +247,7 @@ public final class R531ReviewCapture extends ApplicationAdapter {
         if (phase == 21) {
             renderContinuousCombatTick();
             pressed = -1;
+            comboMouseDown = false;
             renderContinuousCombatTick();
         } else if (renderTimes == null) game.render();
         else measureRender();
@@ -315,13 +326,13 @@ public final class R531ReviewCapture extends ApplicationAdapter {
                 if (phaseFrame >= hero) advance();
                 break;
             case 2:
-                if (phaseFrame >= weapon + (sturdyTarget ? 1 : 0)) {
+                if (phaseFrame >= weapon + targetCycles) {
                     capture("idle");
                     require(encounter.maxHealth() == new int[] {110, 122, 95, 102}[hero], "HP chuẩn của lớp");
-                    if (sturdyTarget) {
+                    if (targetCycles > 0) {
                         DungeonEncounter.Rat target = encounter.rats()[0];
-                        require("enemy.clockwork_guard".equals(target.assetId) && target.hp == target.maxHealth,
-                            "Địch Clockwork Guard bắt đầu ở HP chuẩn");
+                        require(targetAsset.equals(target.assetId) && target.hp == target.maxHealth,
+                            "Địch " + targetAsset + " bắt đầu ở HP chuẩn");
                         System.out.printf("CONTINUOUS_TARGET %s %d%n", target.assetId, target.hp);
                     }
                     advance();
@@ -360,7 +371,9 @@ public final class R531ReviewCapture extends ApplicationAdapter {
                 break;
             case 8:
                 float gap = encounter.rats()[0].x - motion.x();
-                if (gap <= (weapon != 0 || hero > 1 ? 82 : 30)) {
+                float openingRange = weapon != 0 || hero > 1 ? 82 : 30;
+                if (continuousCombat && targetCycles == 1 && weapon == 2) openingRange = 160;
+                if (gap <= openingRange) {
                     if (continuousCombat) {
                         phase = 21;
                         phaseFrame = -1;

@@ -1134,9 +1134,7 @@ public final class PlatformerView implements Disposable {
         if (controlHints) {
             font.getData().setScale(0.70f);
             font.setColor(Color.WHITE);
-            font.draw(batch, atPreviewGate() ? controls.label(Action.INTERACT) + (camp ? " Vào Hầm" : " Về Trại")
-                : camp ? controls.label(Action.JUMP) + " Nhảy   " + controls.label(Action.DASH) + " Lướt"
-                : controls.label(Action.PRIMARY) + " Đánh   " + controls.label(Action.GUARD) + " Đỡ", 23, 27);
+            font.draw(batch, controlHint(), 23, 27);
         }
         if (showHelp) {
             hudPanel.panel(batch, 12, 33, 690, 83, 55, 8);
@@ -1146,6 +1144,16 @@ public final class PlatformerView implements Disposable {
         if (showCollision || telemetry) font.draw(batch, Gdx.graphics.getFramesPerSecond() + " FPS  ·  " + pose
             + "  ·  " + Math.round(motion.velocityX()) + " px/s", 771, 482);
         font.getData().setScale(scaleX, scaleY);
+    }
+
+    private String controlHint() {
+        if (atPreviewGate()) return controls.label(Action.INTERACT) + (camp ? " Vào Hầm" : " Về Trại");
+        if (motion.canClimb()) return controls.label(Action.UP) + "/" + controls.label(Action.DOWN) + " Leo thang";
+        if (camp) return controls.label(Action.JUMP) + " Nhảy   " + controls.label(Action.DASH) + " Lướt";
+        if (!encounter.reloading() && encounter.ammunition() < encounter.magazineCapacity()) {
+            return controls.label(Action.RELOAD) + " Nạp đạn";
+        }
+        return controls.label(Action.PRIMARY) + " Đánh / giữ tích lực   " + controls.label(Action.GUARD) + " Đỡ";
     }
 
     private void drawBossHud(SpriteBatch batch) {
