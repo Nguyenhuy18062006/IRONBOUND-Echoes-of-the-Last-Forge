@@ -1116,7 +1116,7 @@ public final class PlatformerView implements Disposable {
         JsonValue binding = art.heroBinding(HEROES[hero], FAMILIES[family], key);
         if (binding != null) {
             if (family != 0 && "heavy_prepare".equals(action)) time = Math.min(time, duration * 0.40f);
-            if ("attack".equals(action) && art.hasContactMarker(binding)) {
+            if (contactTimed(action, binding)) {
                 time = heroContactTime(binding, time);
                 duration = 1;
             }
@@ -1150,7 +1150,7 @@ public final class PlatformerView implements Disposable {
         JsonValue binding = art.heroBinding(HEROES[hero], FAMILIES[family], casting ? skills.casting().id : combatPose(action));
         float time = casting ? skills.progress() * ClassActions.CAST_TIME : encounter.hammerElapsed();
         float duration = casting ? ClassActions.CAST_TIME : encounter.swingDuration();
-        if (!casting && "attack".equals(action) && binding != null && art.hasContactMarker(binding)) {
+        if (!casting && contactTimed(action, binding)) {
             time = heroContactTime(binding, time);
             duration = 1;
         }
@@ -1159,6 +1159,10 @@ public final class PlatformerView implements Disposable {
         if (!effects.emitSuggested(event, binding, x, y, facing, time, duration, HERO_HEIGHT)) {
             effects.emit(event, variant, x, y, facing, binding, time, duration, HERO_HEIGHT);
         }
+    }
+
+    private boolean contactTimed(String action, JsonValue binding) {
+        return binding != null && ("attack".equals(action) || "heavy_release".equals(action)) && art.hasContactMarker(binding);
     }
 
     private float heroContactTime(JsonValue binding, float elapsed) {

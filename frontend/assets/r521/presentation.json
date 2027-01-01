@@ -62,6 +62,38 @@
       "combo_3": {"asset": "r52.combat_gadgeteer", "clip": "combo_3"},
       "air_attack": {"asset": "r52.combat_gadgeteer", "clip": "air_attack"},
       "descending_attack": {"asset": "r52.combat_gadgeteer", "clip": "descending_attack"}
+    },
+    "smith/bow": {
+      "primary_attack": {"asset": "r521.reuse.smith.shared_attack", "clip": "bow_primary_attack", "releasePose": 2},
+      "secondary": {"asset": "r521.reuse.smith.shared_attack", "clip": "bow_secondary", "releasePose": 2}
+    },
+    "smith/magic": {
+      "primary_attack": {"asset": "r521.reuse.smith.shared_attack", "clip": "magic_primary_attack", "releasePose": 2},
+      "secondary": {"asset": "r521.reuse.smith.shared_attack", "clip": "magic_secondary", "releasePose": 2}
+    },
+    "runebound/bow": {
+      "primary_attack": {"asset": "r521.reuse.runebound.shared_attack", "clip": "bow_primary_attack", "releasePose": 2},
+      "secondary": {"asset": "r521.reuse.runebound.shared_attack", "clip": "bow_secondary", "releasePose": 2}
+    },
+    "runebound/magic": {
+      "primary_attack": {"asset": "r521.reuse.runebound.shared_attack", "clip": "magic_primary_attack", "releasePose": 2},
+      "secondary": {"asset": "r521.reuse.runebound.shared_attack", "clip": "magic_secondary", "releasePose": 2}
+    },
+    "rogue/bow": {
+      "primary_attack": {"asset": "r521.reuse.rogue.shared_attack", "clip": "bow_primary_attack", "releasePose": 2},
+      "secondary": {"asset": "r521.reuse.rogue.shared_attack", "clip": "bow_secondary", "releasePose": 2}
+    },
+    "rogue/magic": {
+      "primary_attack": {"asset": "r521.reuse.rogue.shared_attack", "clip": "magic_primary_attack", "releasePose": 2},
+      "secondary": {"asset": "r521.reuse.rogue.shared_attack", "clip": "magic_secondary", "releasePose": 2}
+    },
+    "gadgeteer/bow": {
+      "primary_attack": {"asset": "r521.reuse.gadgeteer.shared_attack", "clip": "bow_primary_attack", "releasePose": 2},
+      "secondary": {"asset": "r521.reuse.gadgeteer.shared_attack", "clip": "bow_secondary", "releasePose": 2}
+    },
+    "gadgeteer/magic": {
+      "primary_attack": {"asset": "r521.reuse.gadgeteer.shared_attack", "clip": "magic_primary_attack", "releasePose": 2},
+      "secondary": {"asset": "r521.reuse.gadgeteer.shared_attack", "clip": "magic_secondary", "releasePose": 2}
     }
   },
   "events": {
@@ -108,6 +140,10 @@
     "r521.hero.runebound.magic": {"16": {"release": [188, 12]}, "17": {"release": [245, 39]}, "18": {"release": [273, 33]}, "19": {"release": [197, 28]}},
     "r521.hero.rogue.magic": {"16": {"release": [125, 13]}, "17": {"release": [191, 47]}, "18": {"release": [238, 51]}, "19": {"release": [189, 67]}},
     "r521.hero.gadgeteer.magic": {"16": {"release": [151, 14]}, "17": {"release": [203, 35]}, "18": {"release": [266, 29]}, "19": {"release": [185, 93]}},
+    "r521.reuse.smith.shared_attack": {"10": {"release": [126, 56]}, "14": {"release": [134, 52]}, "26": {"release": [143, 16]}, "30": {"release": [151, 16]}},
+    "r521.reuse.runebound.shared_attack": {"10": {"release": [142, 67]}, "14": {"release": [154, 72]}, "26": {"release": [165, 13]}, "30": {"release": [183, 14]}},
+    "r521.reuse.rogue.shared_attack": {"10": {"release": [125, 53]}, "14": {"release": [138, 54]}, "26": {"release": [172, 36]}, "30": {"release": [186, 37]}},
+    "r521.reuse.gadgeteer.shared_attack": {"10": {"release": [141, 56]}, "14": {"release": [143, 54]}, "26": {"release": [181, 28]}, "30": {"release": [195, 32]}},
     "r52.combat_smith": {
       "0": {"trailEnd": [39, 41]},
       "1": {"trailEnd": [191, 78]},

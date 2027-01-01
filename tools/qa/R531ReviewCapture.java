@@ -16,6 +16,7 @@ import gearsmith.game.platformer.PlatformCombat;
 import gearsmith.game.combat.DodgeAction;
 import gearsmith.game.combat.DungeonEncounter;
 import gearsmith.game.platformer.PlatformMotion;
+import gearsmith.game.platformer.PlatformWorld;
 import gearsmith.game.presentation.IdleBreathing;
 import gearsmith.game.presentation.SurfaceEffects;
 import java.lang.reflect.Field;
@@ -36,7 +37,7 @@ public final class R531ReviewCapture extends ApplicationAdapter {
     private final boolean continuousCombat;
     private final boolean recoveryOpening;
     private final boolean traceOnly;
-    private final boolean airRanged;
+    private final boolean airRanged, groundRelease;
     private boolean airReleased;
     private final int targetCycles;
     private final String targetAsset;
@@ -79,7 +80,9 @@ public final class R531ReviewCapture extends ApplicationAdapter {
         this.output = output;
         this.traceOnly = traceOnly;
         airRanged = "--air-magic".equals(mode) || "--air-bow".equals(mode);
+        groundRelease = "--ground-release".equals(mode);
         if (airRanged) require(weapon == ("--air-bow".equals(mode) ? 1 : 2), "Chọn đúng họ vũ khí cho replay trên không");
+        if (groundRelease) require(weapon == 1 || weapon == 2, "Chọn Bow hoặc Magic cho replay trên mặt đất");
         handoff = mode.startsWith("--r53-review");
         debug = mode.endsWith("-debug");
         groundRoute = mode.endsWith("-movement");
@@ -104,7 +107,7 @@ public final class R531ReviewCapture extends ApplicationAdapter {
             : mode.endsWith("-off") || "--r53-off".equals(mode) || "--r53-perf-off".equals(mode) ? 2 : 0;
         enemyPreview = "--enemies".equals(mode) || "--enemy-video".equals(mode);
         campTour = "--camp-tour".equals(mode);
-        directPreview = airRanged || enemyPreview || dashMetrics || expansionReplay || "--direct".equals(mode)
+        directPreview = airRanged || groundRelease || enemyPreview || dashMetrics || expansionReplay || "--direct".equals(mode)
             || "--direct-record".equals(mode) || campTour;
         menuPreview = "--menu".equals(mode);
         game = directPreview ? GearsmithGame.platformerPreview() : new GearsmithGame(true, null);
@@ -116,7 +119,8 @@ public final class R531ReviewCapture extends ApplicationAdapter {
         config.setInitialVisible(false);
         config.setWindowedMode(width, width * 9 / 16);
         String mode = args.length > 4 ? args[4] : "";
-        config.setForegroundFPS(mode.startsWith("--dash-metrics") || mode.startsWith("--r53-review-combat-continuous") ? 0 : 60);
+        config.setForegroundFPS(mode.startsWith("--dash-metrics") || mode.startsWith("--r53-review-combat-continuous")
+            || "--ground-release".equals(mode) ? 0 : 60);
         config.useVsync(false);
         config.setPreferencesConfig(System.getProperty("ironbound.qa.work", "build/handoff/r531-review-work") + "/prefs/" + UUID.randomUUID() + "/", Files.FileType.Local);
         boolean traceOnly = args.length > 5 && Boolean.parseBoolean(args[5]);
@@ -147,11 +151,12 @@ public final class R531ReviewCapture extends ApplicationAdapter {
                 }
                 return method.invoke(original, args);
             });
-        if (airRanged || record || expansionReplay || dashMetrics) {
+        if (airRanged || groundRelease || record || expansionReplay || dashMetrics) {
             Graphics graphics = Gdx.graphics;
             Gdx.graphics = (Graphics) Proxy.newProxyInstance(Graphics.class.getClassLoader(), new Class<?>[] {Graphics.class},
                 (proxy, method, args) -> {
-                    if ("getDeltaTime".equals(method.getName())) return airRanged || dashMetrics || phase == 21 ? 1f / 120f : 1f / 60f;
+                    if ("getDeltaTime".equals(method.getName())) return airRanged || groundRelease || dashMetrics || phase == 21
+                        ? 1f / 120f : 1f / 60f;
                     return method.invoke(graphics, args);
                 });
         }
@@ -174,6 +179,10 @@ public final class R531ReviewCapture extends ApplicationAdapter {
     public void render() {
         if (airRanged) {
             renderAirRanged();
+            return;
+        }
+        if (groundRelease) {
+            renderGroundRelease();
             return;
         }
         if (dashReview) {
@@ -678,6 +687,67 @@ public final class R531ReviewCapture extends ApplicationAdapter {
         if (step == takeLength - 1) {
             require(airReleased, "Không phát đạn trong lượt trên không " + take);
             if (take == 1) Gdx.app.exit();
+        }
+        frame++;
+    }
+
+    private void renderGroundRelease() {
+        final int setup = 12, takeLength = 180;
+        int local = frame - setup;
+        int take = Math.max(0, local / takeLength), step = local < 0 ? -1 : local % takeLength;
+        int facing = take % 2 == 0 ? 1 : -1;
+        boolean charged = take >= 2;
+        pressed = held = secondHeld = -1;
+        comboMouseDown = step == 12;
+        if (frame < hero) pressed = Input.Keys.F5;
+        if (frame == 4) pressed = Input.Keys.F3;
+        if (frame == 6 || frame == 8 && weapon == 2) pressed = Input.Keys.F6;
+        if (step == 0) {
+            pressed = Input.Keys.F7;
+            airReleased = false;
+        }
+        if (step > 0 && step < 4) held = facing > 0 ? Input.Keys.D : Input.Keys.A;
+        if (comboMouseDown) pressed = Input.Keys.F;
+        if (charged && step >= 12 && step < 124) held = Input.Keys.R;
+        game.render();
+        Object view = get(game, "platformerRoom");
+        DungeonEncounter combat = (DungeonEncounter) get(view, "encounter");
+        PlatformMotion motion = (PlatformMotion) get(view, "motion");
+        if (step == 0) {
+            ReviewBench.setFloat(motion, "x", 390);
+            ReviewBench.setFloat(motion, "previousX", 390);
+        }
+        if (combat.projectileFired()) {
+            JsonValue pose = (JsonValue) get(view, "drawnHeroBinding");
+            R521Assets art = (R521Assets) get(view, "art");
+            int frameIndex = (int) get(view, "drawnHeroFrame");
+            int expected = (weapon == 1 ? 10 : 26) + (charged ? 4 : 0);
+            require((int) get(view, "hero") == hero && (int) get(view, "family") == weapon
+                && motion.grounded() && combat.heavySwing() == charged && frameIndex == expected, "Đúng frame nhả trên mặt đất");
+            String family = weapon == 1 ? "bow" : "magic";
+            float[] offset = new float[2];
+            float release = art.attackTime(pose, true, 0);
+            require(art.socketOffset(pose, "release", release, 1, 116, facing, offset), "Có điểm nhả theo hướng đã khóa");
+            float x = motion.x() + offset[0];
+            float y = ((PlatformWorld) get(view, "world")).height - motion.y() + offset[1];
+            Object effects = get(view, "effects");
+            boolean matched = false;
+            for (Object effect : (java.util.List<?>) get(effects, "active")) {
+                if (("r522." + family).equals(get(effect, "asset"))
+                    && Math.abs(x - (float) get(effect, "x")) < 0.01f
+                    && Math.abs(y - (float) get(effect, "y")) < 0.01f) matched = true;
+            }
+            require(matched, "VFX nhả trùng socket đã vẽ");
+            DungeonEncounter.Projectile shot = combat.lastRelease();
+            String action = charged ? "charged" : "primary";
+            capture(family + "-" + action + "-" + facing);
+            System.out.printf(java.util.Locale.ROOT, "PASS GROUND_VFX %s %s facing=%d frame=%d fx=%.2f,%.2f sim=%.2f,%.2f%n",
+                family, action, facing, frameIndex, x, y, shot.originX, shot.originY);
+            airReleased = true;
+        }
+        if (step == takeLength - 1) {
+            require(airReleased, "Không nhả đạn trong lượt mặt đất " + take);
+            if (take == 3) Gdx.app.exit();
         }
         frame++;
     }

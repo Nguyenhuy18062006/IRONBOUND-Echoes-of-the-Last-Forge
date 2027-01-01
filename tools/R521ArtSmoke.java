@@ -37,6 +37,7 @@ public final class R521ArtSmoke {
             }
         }
         checkAirRangedSockets(runtime, assets);
+        checkGroundReleasePoses(runtime, assets);
         for (JsonValue attack : reader.parse(expansion.child("attacks.json"))) {
             int candidate = attack.getInt("activeFrameCandidate");
             JsonValue clip = assets.require(attack.getString("asset")).require("clips").require(attack.getString("clip"));
@@ -92,6 +93,32 @@ public final class R521ArtSmoke {
             fixture.delete();
         }
         System.out.println("PASS atlas frames=" + frames + ", hero bindings, effects, weighted timing and mirrored sockets");
+    }
+
+    private static void checkGroundReleasePoses(R521Assets runtime, JsonValue assets) {
+        float[] right = new float[2], left = new float[2];
+        for (String hero : new String[] {"smith", "runebound", "rogue", "gadgeteer"}) {
+            for (String family : new String[] {"bow", "magic"}) {
+                int frame = "bow".equals(family) ? 10 : 26;
+                for (String action : new String[] {"primary_attack", "secondary"}) {
+                    JsonValue pose = runtime.heroBinding(hero, family, action);
+                    require(runtime.hasContactMarker(pose));
+                    float release = runtime.attackTime(pose, true, 0);
+                    require(runtime.bindingFrame(pose, release, 1) == frame);
+                    require(runtime.bindingFrame(pose, runtime.attackTime(pose, false, 0.99f), 1) != frame);
+                    require(runtime.socketOffset(pose, "release", release, 1, 116, 1, right));
+                    require(runtime.socketOffset(pose, "release", release, 1, 116, -1, left));
+                    require(right[0] > 0 && right[1] > 0 && right[0] == -left[0] && right[1] == left[1]);
+                    JsonValue asset = assets.require(pose.getString("asset"));
+                    JsonValue rect = asset.require("frames").get(frame);
+                    float scale = 116 / asset.getFloat("standingHeight");
+                    float x = rect.getFloat(5) + right[0] / scale, y = rect.getFloat(6) - right[1] / scale;
+                    require(x >= 0 && x < rect.getFloat(3) && y >= 0 && y < rect.getFloat(4));
+                    frame += 4;
+                }
+            }
+        }
+        System.out.println("PASS 16 ground Bow/Magic release poses and mirrored VFX sockets");
     }
 
     private static void checkAirRangedSockets(R521Assets runtime, JsonValue assets) {

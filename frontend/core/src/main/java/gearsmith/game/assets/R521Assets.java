@@ -110,7 +110,9 @@ public final class R521Assets implements Disposable {
         JsonValue clip = asset(binding.getString("asset")).require("clips").require(binding.getString("clip"));
         JsonValue times = clip.get("frameDurationsMs");
         JsonValue marker = syncMarker(binding);
-        int slot = marker == null ? binding.getInt("activeFrameCandidate") : marker.getInt("poseIndex");
+        int slot = marker == null
+            ? binding.getInt(binding.has("releasePose") ? "releasePose" : "activeFrameCandidate")
+            : marker.getInt("poseIndex");
         float total = 0, before = 0;
         for (int i = 0; i < clip.require("frameIndices").size; i++) {
             float ms = times == null ? clip.getFloat("suggestedFrameMs") : times.getFloat(i);
@@ -178,7 +180,7 @@ public final class R521Assets implements Disposable {
         drawFrame(batch, id, asset(id), index, x, y, height, facing);
     }
 
-    public boolean hasContactMarker(JsonValue binding) { return syncMarker(binding) != null; }
+    public boolean hasContactMarker(JsonValue binding) { return binding.has("releasePose") || syncMarker(binding) != null; }
 
     public boolean flipped(JsonValue binding, int facing) {
         return "left".equals(asset(binding.getString("asset")).getString("facing")) == (facing > 0);

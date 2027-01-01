@@ -81,6 +81,18 @@ java --enable-native-access=ALL-UNNAMED -cp "$review;$libs" ReviewControls532 "$
 python -X utf8 tools/qa/run_web_smoke.py --save --output "$review/web"
 ```
 
+## Frame nhả Bow/Magic mặt đất
+
+```powershell
+$review = 'build/qa/ground-release'
+$libs = 'frontend/lwjgl3/build/install/lwjgl3/lib/*'
+New-Item -ItemType Directory -Force "$review/out" | Out-Null
+javac -encoding UTF-8 -cp $libs -d $review tools/qa/ReviewBench.java tools/qa/R531ReviewCapture.java
+java --enable-native-access=ALL-UNNAMED -cp "$review;$libs" R531ReviewCapture 0 1 "$review/out" 960 --ground-release false
+```
+
+Hai số đầu chọn lớp 0–3 và họ 1 (Bow) hoặc 2 (Magic). Mỗi lượt kiểm bốn ca gồm đánh thường và tích lực ở hai hướng. Log `GROUND_VFX` ghi vị trí hiệu ứng và điểm phát vật phóng. Ca này kiểm frame và điểm đặt VFX.
+
 ## WebGL
 
 Máy chủ HTTP cục bộ phục vụ `frontend/html/build/standalone` cùng `dev.html` cho Developer Mode. Mở Chrome với hồ sơ kiểm thử riêng, `--window-size=960,540` và `--remote-debugging-port=19491`. Chạy bằng Node có WebSocket tích hợp và Python có Pillow.

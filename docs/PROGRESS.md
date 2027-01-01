@@ -1,5 +1,13 @@
 # Tiến độ thực tế
 
+## R5.3.2 · M4, frame nhả mặt đất và đòn địch
+
+- **PASS 32/32 replay Desktop.** Bốn lớp dùng Bow và Magic, bắn thường và tích lực ở hai hướng. VFX nằm đúng điểm nhả đã đo trên các frame 10/14 của Bow và 26/30 của Magic. [Lệnh](../tools/qa/README.md#frame-nhả-bowmagic-mặt-đất) · [Frame và trace](../build/qa/r532-final/m4-ground).
+- **PASS mô phỏng chín loại địch.** `ReviewEnemyAttacks` ghi cả đòn chính/phụ. Guardian bắt đầu ở 1.050 HP, chạy đủ ba phase và có hai nhịp `final.double`. Đây là phòng mô phỏng, người chơi dùng cấp bố trí cho từng địch. [Log](../build/qa/r532-final/m4-ground/enemy-attack-simulation.log).
+- **PASS build/hồi quy và WebGL.** `:core:r521Regression :lwjgl3:installDist :html:standalone`, tiếp theo `run_web_smoke.py --air-bow` kiểm hồi quy cung trên không. Đối chiếu trực tiếp frame nhả mặt đất trên Web **NOT RUN**. [Build](../build/qa/r532-final/m4-ground/build.log) · [Web](../build/qa/r532-final/m4-ground/web-air-bow).
+
+Vật phóng mặt đất vẫn dùng điểm phát mô phỏng cũ. Chủ dự án chọn hướng đạn xuống quái thấp cùng tầng trước mặt ngay khi nhả. Đây là bước tiếp theo cho hình học va chạm. Ưu tiên mới trong M4 là giao diện Lò Rèn Tro Tàn theo ảnh tham chiếu và năm nghiệp vụ hiện có.
+
 ## R5.3.2 · M4, RPG tại Trại Tro Tàn và lối vào Hầm
 
 Kế thừa `c38c7f9` trên `r521/architecture-refactor`. Tab mở túi đồ và trang bị. F tại lò rèn, quầy hoặc NPC thương nhân và kho mở các bảng dùng chung với chiến dịch. `PlatformRpg` dùng danh mục, công thức, độ bền và kinh tế R5. Ba loại trang bị vũ khí đổi bộ đòn theo họ. Cờ ghé lò rèn và cửa hàng hiện trong nhật ký. Thu nhật ký Hầm nhận một vật phẩm `journal` theo manifest và giữ nguyên luật thưởng 54 EXP của ba địch.
