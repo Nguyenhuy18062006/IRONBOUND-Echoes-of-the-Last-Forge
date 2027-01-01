@@ -59,7 +59,7 @@ public final class PlatformSession {
         float[] skillPools = combat.skills().snapshot();
         encounter.transferTo(enemies);
         dodge.endActiveDodge();
-        PlatformMotion nextMotion = new PlatformMotion(world, dodge, x, y);
+        PlatformMotion nextMotion = new PlatformMotion(world, dodge, x, y, motion.dashProfile());
         PlatformCombat nextCombat = new PlatformCombat(world, nextMotion, encounter, dodge,
             combat.skills().definitions(), baseEmber);
         nextCombat.skills().capacity(combat.skills().maximum(), false);

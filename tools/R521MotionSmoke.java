@@ -15,7 +15,11 @@ public final class R521MotionSmoke {
     private static final PlatformWorld.Ladder LADDER = new PlatformWorld.Ladder(445, 38, 410, 610);
 
     public static void main(String[] args) {
+        PlatformMotion fresh = new PlatformMotion(world(FLOOR), dodge(), 100, 610);
+        for (int tick = 0; tick < 6; tick++) fresh.step(1, 0, false, false, false, tick == 0, 1);
+        near(fresh.x() - 100, 92.265625, 0.05, "B là dash mặc định ở 50 ms");
         for (PlatformMotion.DashProfile profile : PlatformMotion.DashProfile.values()) dash(profile);
+        dashProfileLock();
         jump();
         surfaceContacts();
         ladder();
@@ -44,6 +48,10 @@ public final class R521MotionSmoke {
             if (dodge.invulnerable()) immune++;
             actor.step(1, 0, false, false, false, true, 1);
             ticks++;
+            check(actor.dodgeResult() == DodgeAction.Result.COOLDOWN, "Nhấn lại giữa lượt giữ nguyên chi phí và quãng đường");
+            double t = ticks / 120.0;
+            double expected = frontLoaded ? 400 * t + 125 * (1 - Math.pow(1 - t / 0.2, 3)) : 1375 * t - 1750 * t * t;
+            near(actor.x() - 100, expected, 0.05, "Đường cong tại tick " + ticks);
             if (ticks == 6) at50 = actor.dashTravel();
             if (ticks == 12) at100 = actor.dashTravel();
             if (ticks == 18) at150 = actor.dashTravel();
@@ -82,6 +90,43 @@ public final class R521MotionSmoke {
         for (int i = 0; i < 72; i++) actor.step(0, 0, false, false, false, false, 1);
         actor.step(0, 0, false, false, false, true, 1);
         check(actor.dodgeResult() == DodgeAction.Result.STARTED, "tiếp đất khôi phục lượt dash");
+    }
+
+    private static void dashProfileLock() {
+        DodgeAction dodge = dodge();
+        PlatformMotion actor = new PlatformMotion(world(FLOOR), dodge, 500, 610);
+        actor.step(-1, 0, false, false, false, true, 1);
+        actor.setDashProfile(PlatformMotion.DashProfile.LINEAR_DECELERATION);
+        for (int i = 1; i < 6; i++) actor.step(1, 0, false, false, false, false, 1);
+        near(500 - actor.x(), 92.265625, 0.05, "Đổi lựa chọn không đổi profile hoặc hướng lượt đang chạy");
+        check(actor.facing() == -1 && actor.activeDashProfile() == PlatformMotion.DashProfile.FRONT_LOADED, "Profile và hướng lượt đang chạy");
+        for (int i = 6; i < 24; i++) actor.step(0, 0, false, false, false, false, 1);
+        actor.step(0, 0, false, false, false, true, 1);
+        check(actor.dodgeResult() == DodgeAction.Result.COOLDOWN, "Còn hồi chiêu sau lượt dash");
+        for (int i = 0; i < 75; i++) actor.step(0, 0, false, false, false, false, 1);
+        float origin = actor.x();
+        for (int i = 0; i < 6; i++) actor.step(1, 0, false, false, false, i == 0, 1);
+        near(actor.x() - origin, 64.375, 0.05, "Lượt tiếp theo mới dùng profile A đã chọn");
+
+        dodge = dodge();
+        actor = new PlatformMotion(world(FLOOR), dodge, 300, 610);
+        dodge.spend(81);
+        actor.step(0, 0, false, false, false, true, 1);
+        check(actor.dodgeResult() == DodgeAction.Result.STAMINA && actor.x() == 300 && dodge.stamina() == 19,
+            "Thiếu thể lực không lướt và không mất thêm thể lực");
+
+        PlatformMotion onLedge = new PlatformMotion(world(FLOOR, LEDGE), dodge(), 125, 510);
+        for (int i = 0; i < 24; i++) onLedge.step(1, 0, false, false, false, i == 0, 1);
+        near(onLedge.x(), 330, 0.05, "Dash qua mép bục một chiều");
+        check(!onLedge.grounded(), "Rời mép bục cần trở lại rơi sau dash");
+        onLedge.step(0, 0, false, false, false, false, 1);
+        check(onLedge.y() > 510, "Gia tốc rơi trở lại sau dash");
+
+        PlatformMotion onLadder = new PlatformMotion(world(FLOOR, MID), dodge(), 445, 610);
+        for (int i = 0; i < 35; i++) onLadder.step(0, -1, false, false, false, false, 1);
+        check(onLadder.climbing(), "Đang giữa thang trước dash");
+        onLadder.step(-1, 0, false, false, false, true, 1);
+        check(onLadder.airDash() && !onLadder.climbing(), "Dash rời thang theo hướng yêu cầu");
     }
 
     private static void jump() {

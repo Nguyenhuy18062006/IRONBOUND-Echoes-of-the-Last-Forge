@@ -6,6 +6,7 @@ import gearsmith.game.combat.DodgeAction;
 public final class PlatformMotion {
     public enum DashProfile { LINEAR_DECELERATION, FRONT_LOADED }
 
+    public static final DashProfile DEFAULT_DASH_PROFILE = DashProfile.FRONT_LOADED;
     public static final float STEP = 1f / 120f;
     public static final float DASH_SECONDS = 0.20f;
     public static final float RADIUS = 17f;
@@ -29,11 +30,16 @@ public final class PlatformMotion {
     private PlatformWorld.Surface dropped;
     private PlatformWorld.Ladder ladder;
     private DodgeAction.Result dodgeResult = DodgeAction.Result.NONE;
-    private DashProfile dashProfile = DashProfile.LINEAR_DECELERATION, activeDashProfile = dashProfile;
+    private DashProfile dashProfile, activeDashProfile;
 
     public PlatformMotion(PlatformWorld world, DodgeAction dodge, float x, float y) {
+        this(world, dodge, x, y, DEFAULT_DASH_PROFILE);
+    }
+
+    public PlatformMotion(PlatformWorld world, DodgeAction dodge, float x, float y, DashProfile dashProfile) {
         this.world = world;
         this.dodge = dodge;
+        this.dashProfile = activeDashProfile = dashProfile;
         this.x = previousX = x;
         this.y = previousY = y;
         grounded = world.support(x, y, RADIUS) != null;
@@ -157,6 +163,8 @@ public final class PlatformMotion {
     }
 
     public void setDashProfile(DashProfile profile) { dashProfile = profile; }
+    public DashProfile dashProfile() { return dashProfile; }
+    public DashProfile activeDashProfile() { return activeDashProfile; }
 
     public void slide(float distance) {
         x = world.sweepX(x, y, x + facing * distance, RADIUS, BODY_HEIGHT);

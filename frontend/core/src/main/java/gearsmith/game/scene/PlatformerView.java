@@ -97,7 +97,6 @@ public final class PlatformerView implements Disposable {
     private int hero, family, enemyType, hitstopTicks, testLevel = 1, pendingSkill = -1, lastFacing;
     private float accumulator, poseTime, defeatTime;
     private boolean reduceShake, reduceFlash, showHelp, showEffects = true;
-    private PlatformMotion.DashProfile dashProfile = PlatformMotion.DashProfile.LINEAR_DECELERATION;
     private float shakeTime, shakeStrength, visualTime;
     private float lightX, lightY;
     private boolean showCollision, jumpPending, dropPending, dashPending, primaryPending, secondaryPending, reloadPending;
@@ -183,7 +182,6 @@ public final class PlatformerView implements Disposable {
             reduceShake = previous.reduceShake;
             reduceFlash = previous.reduceFlash;
             showEffects = previous.showEffects;
-            dashProfile = previous.dashProfile;
             lighting.setMode(previous.lighting.mode());
             session = previous.session.enterRoom(world, scene, spawnX, spawnY, camp,
                 () -> spawnEnemies(previous.encounter));
@@ -237,7 +235,8 @@ public final class PlatformerView implements Disposable {
             stamina.getFloat("regenDelayMs") / 1000, rule.getFloat("staminaCost"), PlatformMotion.DASH_SECONDS,
             actions.getFloat("explorationDodgeCooldownSeconds"), rule.getFloat("startsAtMs") / 1000,
             rule.getFloat("invulnerabilityMs") / 1000);
-        motion = new PlatformMotion(world, dodge, spawnX, spawnY);
+        PlatformMotion.DashProfile profile = motion == null ? PlatformMotion.DEFAULT_DASH_PROFILE : motion.dashProfile();
+        motion = new PlatformMotion(world, dodge, spawnX, spawnY, profile);
         JsonValue abilities = heroData.require("abilities");
         ClassSkill[] skills = new ClassSkill[abilities.size];
         int skillIndex = 0;
@@ -277,7 +276,6 @@ public final class PlatformerView implements Disposable {
 
     private void bindSession() {
         motion = session.motion();
-        motion.setDashProfile(dashProfile);
         dodge = session.dodge();
         encounter = session.encounter();
         progression = session.progression();
@@ -353,9 +351,8 @@ public final class PlatformerView implements Disposable {
         if (!configuring && Gdx.input.isKeyJustPressed(Input.Keys.F7)) reset();
         if (!configuring && Gdx.input.isKeyJustPressed(Input.Keys.F8)) {
             if (shortcut) {
-                dashProfile = dashProfile == PlatformMotion.DashProfile.LINEAR_DECELERATION
-                    ? PlatformMotion.DashProfile.FRONT_LOADED : PlatformMotion.DashProfile.LINEAR_DECELERATION;
-                motion.setDashProfile(dashProfile);
+                motion.setDashProfile(motion.dashProfile() == PlatformMotion.DashProfile.LINEAR_DECELERATION
+                    ? PlatformMotion.DashProfile.FRONT_LOADED : PlatformMotion.DashProfile.LINEAR_DECELERATION);
             } else reduceShake = !reduceShake;
         }
         if (!configuring && Gdx.input.isKeyJustPressed(Input.Keys.F9)) reduceFlash = !reduceFlash;
@@ -1048,7 +1045,7 @@ public final class PlatformerView implements Disposable {
         font.draw(batch, "F2 Ánh sáng " + lighting.mode().name() + "   F8 Rung " + (reduceShake ? "tắt" : "bật") + "   F9 Chớp "
             + (reduceFlash ? "giảm" : "bật") + "   F10 Địch " + ENEMIES[enemyType].replace('_', ' '), 23, 30);
         font.draw(batch, "Alt+F2 VFX " + (showEffects ? "bật" : "tắt") + "   Alt+F8 Dash "
-            + (dashProfile == PlatformMotion.DashProfile.FRONT_LOADED ? "B" : "A"), 23, 92);
+            + (motion.dashProfile() == PlatformMotion.DashProfile.FRONT_LOADED ? "B" : "A"), 23, 92);
     }
 
     private void drawCollision(float fraction) {

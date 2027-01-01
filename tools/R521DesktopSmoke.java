@@ -447,7 +447,7 @@ public final class R521DesktopSmoke extends ApplicationAdapter {
         int direction = (dashCase & 2) == 0 ? 1 : -1;
         boolean variant = (dashCase & 4) != 0;
         boolean showEffects = (dashCase & 8) == 0;
-        boolean frontLoaded = get(view, "dashProfile") == PlatformMotion.DashProfile.FRONT_LOADED;
+        boolean frontLoaded = ((PlatformMotion) get(view, "motion")).dashProfile() == PlatformMotion.DashProfile.FRONT_LOADED;
         if (dashFrame == 0) pressed = Input.Keys.F7;
         if (dashFrame == 1 && variant != frontLoaded) {
             held = Input.Keys.ALT_LEFT;

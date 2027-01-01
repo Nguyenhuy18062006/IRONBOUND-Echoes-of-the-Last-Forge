@@ -38,7 +38,9 @@ public final class R521CombatSmoke {
         f.combat.activateEnemies(new DungeonEncounter.Rat[0]);
         PlatformSession camp = new PlatformSession(f.motion, f.dodge, f.combat, f.input, levels,
             java.util.Collections.singletonMap("enemy.rat", 12), f.school, 1, ember, "camp", true);
+        camp.motion().setDashProfile(PlatformMotion.DashProfile.LINEAR_DECELERATION);
         PlatformSession room = camp.enterRoom(f.world, "dungeon_entry", 100, 610, false, () -> enemies);
+        require(room.motion().dashProfile() == PlatformMotion.DashProfile.LINEAR_DECELERATION, "Giữ A từ Trại vào Hầm");
         for (int i = 0; i < 1200 && enemies[0].hp > 0; i++) {
             room.move(0, 0, false, false, false, false, false, -1, 1);
             room.resolveCombat(i % 12 == 0, false, false, false, false);
@@ -50,7 +52,10 @@ public final class R521CombatSmoke {
         float stamina = f.dodge.stamina(), cooldown = f.combat.primaryCooldownRemaining();
         java.util.function.Supplier<DungeonEncounter.Rat[]> unexpected = () -> { throw new AssertionError("Spawn lại"); };
         camp = room.enterRoom(f.world, "camp", 100, 610, true, unexpected);
+        require(camp.motion().dashProfile() == PlatformMotion.DashProfile.LINEAR_DECELERATION, "Giữ A từ Hầm về Trại");
+        camp.motion().setDashProfile(PlatformMotion.DashProfile.FRONT_LOADED);
         room = camp.enterRoom(f.world, "dungeon_entry", 100, 610, false, unexpected);
+        require(room.motion().dashProfile() == PlatformMotion.DashProfile.FRONT_LOADED, "Giữ B khi vào lại Hầm");
         require(room.encounter().rats()[0] == enemies[0] && enemies[0].hp == 0, "Trạng thái địch qua cửa");
         require(room.encounter().health() == hp && room.encounter().ammunition() == ammo
             && room.dodge().stamina() == stamina && room.encounter().primaryCooldownRemaining() == cooldown,
