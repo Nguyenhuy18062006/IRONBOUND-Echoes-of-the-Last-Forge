@@ -653,6 +653,7 @@ public final class DungeonEncounter {
     public float swingDuration() { return swingDuration; }
     public float swingContact() { return swingContact; }
     public float primaryCooldownRemaining() { return hammerCooldown; }
+    public void restorePrimaryCooldown(float seconds) { hammerCooldown = Math.max(0, seconds); }
     public int actionFacing() { return hammerX < 0 ? -1 : 1; }
     public boolean guarding() { return guarding; }
     public float guardElapsed() { return guardElapsed; }

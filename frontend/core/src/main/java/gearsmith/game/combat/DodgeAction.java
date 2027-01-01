@@ -88,6 +88,11 @@ public final class DodgeAction {
     public float stamina() { return stamina; }
 
     public float maxStamina() { return maxStamina; }
+    public float cooldownRemaining() { return cooldownRemaining; }
+
+    public void restoreCooldown(float seconds) {
+        cooldownRemaining = Math.max(0, Math.min(seconds, cooldown));
+    }
 
     public void restoreStamina(float value, int levelBonus) {
         reset();

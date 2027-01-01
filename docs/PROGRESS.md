@@ -1,5 +1,16 @@
 # Tiến độ thực tế
 
+## R5.3.2 · M2, lưu hai phòng thử
+
+| Hạng mục | Kết quả | Bằng chứng và cách chạy |
+| --- | --- | --- |
+| Build và hồi quy | PASS | `:core:r521Regression :lwjgl3:installDist :html:standalone` với Gradle home trong workspace. [Log](../build/qa/r532-final/m2-save-build-verified.log). Lần đầu lỗi biên dịch GWT vì gọi `clone()` trên mảng. Đã thay bằng `Arrays.copyOf` và build lại. |
+| Desktop Save/Continue | PASS | `python -X utf8 tools/qa/run_r531.py save532 m2-platformer-save-verified`. Dùng tệp riêng trong mỗi lượt QA. Khởi tạo lại game từ tệp, khôi phục Hầm và địch, tiếp tục trạng thái gục, hồi sinh ở Trại và từ chối phiên bản lỗi. HP/EXP của bài thử được đặt trước để kiểm lưu trữ. |
+| Web Save/Continue | PASS | `python -X utf8 tools/qa/run_web_smoke.py --save --output build/qa/r532-final/web-platformer-save`. Từ menu chọn lớp, đi từ Trại vào Hầm, lưu trong Pause, tải lại trang, Continue về Hầm và qua cổng về Trại để lưu lại. [Log](../build/qa/r532-final/web-platformer-save/result.log). |
+| Chuyển save cũ và luồng người chơi | NOT RUN | Slot platformer dùng schema riêng. Save chiến dịch v1 vẫn được đọc bởi luồng chiến dịch hiện có. Còn đưa tutorial, tương tác nhiệm vụ và nghiệp vụ RPG vào hai phòng theo cùng phiên trước khi đổi mặc định. |
+
+Save phòng thử dùng điểm đến có ID trong layout, giữ lớp, họ vũ khí, HP, thể lực, Ember, đạn, các hồi chiêu, EXP, vị trí ngang và HP của địch, cùng sổ thưởng. Hồi sinh giữ đạn, địch và sổ thưởng. Định dạng này dành cho hai cảnh đã bật. Windows ghi tệp nguyên tử qua `DesktopSaveStore`. Trình duyệt ghi Preferences riêng. Chỉ lưu khi rời qua Pause hoặc hồi sinh trong phiên có quyền lưu.
+
 ## R5.3.2 · M2, cổng và giao diện dùng chung
 
 | Hạng mục | Kết quả | Bằng chứng và cách chạy |

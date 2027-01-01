@@ -12,12 +12,17 @@ python -X utf8 tools/qa/run_r531.py boss guardian-phase
 python -X utf8 tools/qa/run_r531.py bench lit-performance --shader LIT
 python -X utf8 tools/qa/run_r531.py idle532 smith-idle532 --hero 0 --weapon 0
 python -X utf8 tools/qa/run_r531.py controls532 controls-1080p --width 1920
+python -X utf8 tools/qa/run_r531.py gates532 gates-back-and-forth
+python -X utf8 tools/qa/run_r531.py save532 save-and-continue
 python -X utf8 tools/qa/run_r531.py capture combo-rogue-magic --hero 2 --weapon 2 --mode=--r53-review-combat-continuous-guard
 python -X utf8 tools/qa/check_windows_exe.py
 python -X utf8 tools/qa/run_web_smoke.py
+python -X utf8 tools/qa/run_web_smoke.py --save --output build/qa/web-save
 ```
 
 Chạy benchmark riêng ngoài lúc ghi video. `charge`, `scene` và `boss` có bố trí vị trí hoặc HP phục vụ bài thử, được ghi trong bộ bằng chứng QA. Video gốc ghi từ frame thật ở 60 Hz.
+
+`save532` dùng tệp lưu trong thư mục riêng của lượt thử, mở lại ứng dụng từ tệp vừa ghi và thử từ chối phiên bản lỗi. Lượt Web dùng Chrome profile QA riêng và tải lại trang qua CDP. Ca Desktop đặt trước trạng thái quái, EXP và tài nguyên để kiểm giao dịch lưu và khôi phục.
 
 Ca combo liên tục dùng thao tác bấm và nhả chuột trái. `--r53-review-combat-continuous-guard` và `--r53-review-combat-continuous-warden` chọn quái thử qua công cụ Developer và giữ HP gốc của quái. Log tách nhịp animation, thời điểm đòn phát và HP giảm. Khi đọc kết quả, `poses=7` là cả ba bit của ba nhịp đã bật. Cần đối chiếu thêm sát thương qua trace theo tick.
 

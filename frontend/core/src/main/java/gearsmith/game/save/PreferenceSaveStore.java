@@ -5,7 +5,15 @@ import com.badlogic.gdx.Preferences;
 
 public final class PreferenceSaveStore implements SaveStore {
     private static final String SLOT = "campaign";
-    private final Preferences preferences = Gdx.app.getPreferences("ironbound-r5-campaign");
+    private final Preferences preferences;
+
+    public PreferenceSaveStore() {
+        this("ironbound-r5-campaign");
+    }
+
+    public PreferenceSaveStore(String profile) {
+        preferences = Gdx.app.getPreferences(profile);
+    }
 
     @Override
     public String read() {

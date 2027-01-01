@@ -20,6 +20,7 @@ import gearsmith.game.audio.R5Audio;
 import gearsmith.game.save.CampaignSave;
 import gearsmith.game.progression.GearLedger;
 import gearsmith.game.save.PreferenceSaveStore;
+import gearsmith.game.save.PlatformSave;
 import gearsmith.game.save.SaveStore;
 import gearsmith.game.scene.ExplorationView;
 import gearsmith.game.scene.PlatformerBindings;
@@ -99,6 +100,9 @@ public final class GearsmithGame extends ApplicationAdapter {
     private String companionOrigin;
     private SaveStore saves;
     private CampaignSave saved;
+    private SaveStore previewSaves;
+    private PlatformSave previewSaved;
+    private boolean hasPreviewFile, previewCanPersist;
     private boolean hasSaveFile;
 
     public GearsmithGame() {
@@ -127,7 +131,11 @@ public final class GearsmithGame extends ApplicationAdapter {
     }
 
     public static GearsmithGame platformerPreview(boolean developerMode) {
-        return new GearsmithGame(developerMode, null, null, true, false);
+        return platformerPreview(developerMode, null);
+    }
+
+    public static GearsmithGame platformerPreview(boolean developerMode, SaveStore saveStore) {
+        return new GearsmithGame(developerMode, null, saveStore, true, false);
     }
 
     @Override
@@ -162,7 +170,15 @@ public final class GearsmithGame extends ApplicationAdapter {
         Gdx.input.setCatchKey(Input.Keys.LEFT, true);
         Gdx.input.setCatchKey(Input.Keys.RIGHT, true);
         if (!platformerPreview) settings.restoreDisplay();
-        if (platformerPreview) openPlatformerRoom("camp");
+        if ((platformerPreview || developerMode && listener == null) && !qaShortcuts) {
+            previewSaves = platformerPreview && platformSaveStore != null
+                ? platformSaveStore : new PreferenceSaveStore("ironbound-r532-platformer");
+            readPreviewSave();
+        }
+        if (platformerPreview && !hasPreviewFile) {
+            previewCanPersist = !qaShortcuts;
+            openPlatformerRoom("camp");
+        }
     }
 
     @Override
@@ -269,7 +285,11 @@ public final class GearsmithGame extends ApplicationAdapter {
                 if (arrival == null && qaShortcuts && Gdx.input.isKeyJustPressed(Input.Keys.F3)) {
                     arrival = platformerRoom.debugRoomRequest();
                 }
-                if (arrival != null) openPlatformerRoom(arrival, true);
+                if (platformerRoom.canRespawn() && controls.pressed(Action.INTERACT)) {
+                    openPlatformerRoom(platformerResources.start("camp"), true, null);
+                    platformerRoom.recoverAtCamp();
+                    savePreview();
+                } else if (arrival != null) openPlatformerRoom(arrival, true, null);
                 drawPlatformer(dt);
                 return;
             }
@@ -317,18 +337,22 @@ public final class GearsmithGame extends ApplicationAdapter {
     @Override public void pause() { clearGameplayInput(); }
 
     private void openPlatformerRoom(String scene) {
-        if (platformerResources == null) platformerResources = new PlatformerView.Resources(settings::gain);
-        openPlatformerRoom(platformerResources.start(scene), false);
+        openPlatformerRoom(platformerResources().start(scene), false, null);
     }
 
-    private void openPlatformerRoom(PlatformSceneData.Arrival arrival, boolean transferSession) {
-        if (transferSession || platformerRoom == null || !platformerRoom.usesSpawn(arrival)) {
+    private PlatformerView.Resources platformerResources() {
+        if (platformerResources == null) platformerResources = new PlatformerView.Resources(settings::gain);
+        return platformerResources;
+    }
+
+    private void openPlatformerRoom(PlatformSceneData.Arrival arrival, boolean transferSession, PlatformSave restore) {
+        if (restore != null || transferSession || platformerRoom == null || !platformerRoom.usesSpawn(arrival)) {
             PlatformerView previous = platformerRoom;
             platformerRoom = new PlatformerView(font, pixel, platformerResources, arrival,
-                transferSession ? previous : null, controls, developerMode, qaShortcuts);
+                transferSession ? previous : null, restore, controls, developerMode, qaShortcuts);
             if (!transferSession) platformerRoom.applySettings(settings);
             if (previous != null) {
-                if (!transferSession) platformerRoom.selectHero(previous.heroId());
+                if (!transferSession && restore == null) platformerRoom.selectHero(previous.heroId());
                 previous.dispose();
             }
             platformerRoom.resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
@@ -338,6 +362,7 @@ public final class GearsmithGame extends ApplicationAdapter {
 
     private void updateMenu() {
         if (screen == Screen.MENU && developerMode && Gdx.input.isKeyJustPressed(Input.Keys.F8)) {
+            previewCanPersist = false;
             openPlatformerRoom("dungeon_entry");
             platformerRoom.openDeveloperMenu();
             return;
@@ -422,7 +447,7 @@ public final class GearsmithGame extends ApplicationAdapter {
             if (settingsPage == SettingsPage.GRAPHICS && index < 4) return GameSettings.desktop();
             return settingsPage != SettingsPage.GAMEPLAY || index != 3 || exploration != null;
         }
-        if (screen == Screen.MENU) return (index != 1 || saved != null) && (index != 3 || canExit());
+        if (screen == Screen.MENU) return (index != 1 || saved != null || previewSaved != null) && (index != 3 || canExit());
         if (screen == Screen.ROUTES) return index == choices.size() || exploration.canTravel(choices.get(index));
         return screen != Screen.PAUSE || index != 3 || canExit();
     }
@@ -592,13 +617,16 @@ public final class GearsmithGame extends ApplicationAdapter {
     private void activate(int direction) {
         if (audio != null) audio.play("ui.select");
         if (screen != Screen.MENU || selection != 0) activateR5Option(direction);
-        else if (platformerPreview && !developerMode) openPlatformerRoom("camp");
-        else if (developerMode) {
-            classes = new R5ClassSelection(assets, menuArt, WIDTH, HEIGHT);
-            show(Screen.CLASS_SELECTION);
-        } else if (hasSaveFile) {
+        else if (hasSaveFile || hasPreviewFile) {
             dialogReturn = Screen.MENU;
             show(Screen.CONFIRM_NEW);
+        } else startNewGame();
+    }
+
+    private void startNewGame() {
+        if (platformerPreview || developerMode) {
+            classes = new R5ClassSelection(assets, menuArt, WIDTH, HEIGHT);
+            show(Screen.CLASS_SELECTION);
         } else startIntro();
     }
 
@@ -620,7 +648,8 @@ public final class GearsmithGame extends ApplicationAdapter {
             if (Gdx.input.isKeyJustPressed(Input.Keys.LEFT) || Gdx.input.isKeyJustPressed(Input.Keys.A)) classes.move(-1);
             if (Gdx.input.isKeyJustPressed(Input.Keys.RIGHT) || Gdx.input.isKeyJustPressed(Input.Keys.D)) classes.move(1);
             if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER) || (click && classes.overConfirm(pointer))) {
-                if (developerMode) {
+                if (platformerPreview || developerMode) {
+                    previewCanPersist = true;
                     openPlatformerRoom("camp");
                     platformerRoom.selectHero(classes.selected().getString("id"));
                     drawPlatformer(dt);
@@ -722,6 +751,38 @@ public final class GearsmithGame extends ApplicationAdapter {
         }
     }
 
+    private void readPreviewSave() {
+        try {
+            String data = previewSaves.read();
+            hasPreviewFile = data != null;
+            if (hasPreviewFile) {
+                PlatformSave candidate = PlatformSave.parse(data);
+                platformerResources().resume(candidate);
+                previewSaved = candidate;
+            }
+        } catch (RuntimeException error) {
+            hasPreviewFile = true;
+            saveNotice = "Không đọc được bản lưu phòng thử.";
+            Gdx.app.error("PlatformSave", saveNotice, error);
+        }
+    }
+
+    private boolean savePreview() {
+        if (previewSaves == null || !previewCanPersist || !platformerRoom.canSave()) return true;
+        try {
+            PlatformSave save = platformerRoom.snapshot();
+            previewSaves.write(save.toJson());
+            previewSaved = save;
+            hasPreviewFile = true;
+            saveNotice = "";
+            return true;
+        } catch (RuntimeException error) {
+            saveNotice = "Không thể ghi bản lưu phòng thử.";
+            Gdx.app.error("PlatformSave", saveNotice, error);
+            return false;
+        }
+    }
+
     private boolean saveCampaign() {
         CampaignSave current = exploration.snapshot();
         try {
@@ -739,23 +800,30 @@ public final class GearsmithGame extends ApplicationAdapter {
 
     private void activateR5Option(int direction) {
         if (screen == Screen.MENU && selection == 1) {
-            continueCampaign();
+            if (previewSaved == null) continueCampaign();
+            else {
+                previewCanPersist = true;
+                openPlatformerRoom(platformerResources().resume(previewSaved), false, previewSaved);
+            }
         } else if (screen == Screen.SETTINGS) {
             activateSettings(direction);
         } else if (screen == Screen.PAUSE && selection == 0) {
             show(pauseReturn);
         } else if (screen == Screen.PAUSE && selection == 2) {
-            if (pauseReturn == Screen.PLATFORMER_ROOM) openMenu();
+            if (pauseReturn == Screen.PLATFORMER_ROOM) {
+                if (savePreview()) openMenu();
+            }
             else if (saveCampaign()) {
                 exploration.stop();
                 openMenu();
             }
         } else if (screen == Screen.CONFIRM_EXIT) {
             if (selection == 0) show(dialogReturn);
-            else if (dialogReturn != Screen.PAUSE || pauseReturn == Screen.PLATFORMER_ROOM || saveCampaign()) Gdx.app.exit();
+            else if (dialogReturn != Screen.PAUSE
+                || (pauseReturn == Screen.PLATFORMER_ROOM ? savePreview() : saveCampaign())) Gdx.app.exit();
         } else if (screen == Screen.CONFIRM_NEW) {
             if (selection == 0) openMenu();
-            else startIntro();
+            else startNewGame();
         } else if (screen == Screen.DEATH) {
             if (selection == 2) {
                 if (saveCampaign()) {

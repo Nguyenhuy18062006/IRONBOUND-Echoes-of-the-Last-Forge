@@ -14,7 +14,7 @@ LIBS = ROOT / 'frontend/lwjgl3/build/install/lwjgl3/lib'
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('test', choices=('capture', 'charge', 'scene', 'boss', 'bench', 'idle532', 'controls532', 'gates532'))
+    parser.add_argument('test', choices=('capture', 'charge', 'scene', 'boss', 'bench', 'idle532', 'controls532', 'gates532', 'save532'))
     parser.add_argument('case', help='Tên thư mục đầu ra cho lượt chạy')
     parser.add_argument('--hero', type=int, choices=range(4), default=0)
     parser.add_argument('--weapon', type=int, choices=range(3), default=0)
@@ -51,6 +51,7 @@ def main():
         'idle532': ['ReviewIdle532', hero, weapon, location],
         'controls532': ['ReviewControls532', location, str(args.width)],
         'gates532': ['ReviewControls532', location, str(args.width), 'gates'],
+        'save532': ['ReviewControls532', location, str(args.width), 'save'],
     }
     command = ['java', '--enable-native-access=ALL-UNNAMED', '-Dfile.encoding=UTF-8',
                f'-Djava.io.tmpdir={native}', f'-Dorg.lwjgl.system.SharedLibraryExtractPath={native}',

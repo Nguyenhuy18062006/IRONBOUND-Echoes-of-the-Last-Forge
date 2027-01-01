@@ -7,6 +7,7 @@ const debugPort = process.argv[4] ?? "19491";
 const dashReview = process.argv[5] === "dash-b";
 const idleReview = process.argv[5] === "r532";
 const gateReview = process.argv[5] === "gates";
+const saveReview = process.argv[5] === "save";
 const delay = run => new Promise(resolve => setTimeout(resolve, run));
 
 (async () => {
@@ -56,7 +57,7 @@ const delay = run => new Promise(resolve => setTimeout(resolve, run));
     await call("Runtime.enable");
     await call("Network.enable");
     await call("Log.enable");
-    if (dashReview || idleReview || gateReview) {
+    if (dashReview || idleReview || gateReview || saveReview) {
         await call("Emulation.setDeviceMetricsOverride", {width: 960, height: 690, deviceScaleFactor: 1, mobile: false});
     }
     await call("Page.navigate", {url: page});
@@ -98,12 +99,7 @@ with Image.open(sys.argv[1]) as screenshot:
         await key("F8", "F8", 119, 45);
         await event("keyUp", "Alt", "AltLeft", 18);
     };
-    await shot("menu");
-    if (gateReview && page.endsWith("dev.html")) {
-        await key("F8", "F8", 119);
-        await delay(800);
-        await key("F8", "F8", 119);
-        await delay(400);
+    const label = async name => {
         const bounds = await call("Runtime.evaluate", {
             expression: "document.querySelector('#game canvas').getBoundingClientRect().toJSON()",
             returnByValue: true
@@ -112,9 +108,8 @@ with Image.open(sys.argv[1]) as screenshot:
         const scale = Math.min(width / 960, height / 540);
         const left = x + (width - scale * 960) / 2;
         const top = y + (height - scale * 540) / 2;
-        const label = async name => {
-            await shot(name);
-            return execFileSync(process.env.PYTHON || "python", ["-c", `
+        await shot(name);
+        return execFileSync(process.env.PYTHON || "python", ["-c", `
 from PIL import Image
 import sys
 with Image.open(sys.argv[1]) as screen:
@@ -123,9 +118,65 @@ with Image.open(sys.argv[1]) as screen:
     colors = (crop.getpixel((x, y)) for y in range(crop.height) for x in range(crop.width))
     print(''.join('1' if r > 185 and g > 150 and 65 < b < r - 20 else '0' for r, g, b in colors))
 `, output + "/" + name + ".png", left + 809 * scale, top + 18 * scale,
-                left + 931 * scale, top + 31 * scale], {encoding: "utf8"}).trim();
+            left + 931 * scale, top + 31 * scale], {encoding: "utf8"}).trim();
+    };
+    const distance = (a, b) => Array.from(a).filter((value, i) => value !== b[i]).length;
+    await shot("menu");
+    if (saveReview && page.endsWith("dev.html")) {
+        const readSave = async () => {
+            const value = await call("Runtime.evaluate", {
+                expression: "Object.values(localStorage).find(value => value.includes('ironbound-platformer')) || ''",
+                returnByValue: true
+            });
+            return JSON.parse(value.result.value);
         };
-        const distance = (a, b) => Array.from(a).filter((value, i) => value !== b[i]).length;
+        const saveToMenu = async () => {
+            await key("Escape", "Escape", 27);
+            await key("ArrowDown", "ArrowDown", 40);
+            await key("ArrowDown", "ArrowDown", 40);
+            await key("Enter", "Enter", 13);
+            await delay(200);
+            return readSave();
+        };
+        await key("Enter", "Enter", 13);
+        await delay(500);
+        await key("Enter", "Enter", 13);
+        await delay(1000);
+        const camp = await label("save-camp");
+        assert.ok(camp.includes("1"), "Nhãn Trại phải hiển thị");
+        await key("d", "KeyD", 68, 5520);
+        await delay(160);
+        let dungeon = camp;
+        for (let step = 0; step < 9 && distance(camp, dungeon) <= 30; step++) {
+            await key("d", "KeyD", 68, 185);
+            await delay(160);
+            await key("f", "KeyF", 70);
+            await delay(540);
+            dungeon = await label("save-gate");
+        }
+        const before = await saveToMenu();
+        assert.equal(before.scene, "dungeon_entry");
+        assert.equal(before.spawn, "camp.exit.0");
+        await call("Page.reload");
+        await delay(5000);
+        await key("ArrowDown", "ArrowDown", 40);
+        await key("Enter", "Enter", 13);
+        await delay(1400);
+        const after = await label("save-continue-dungeon");
+        assert.ok(distance(after, dungeon) < distance(after, camp), "Continue phải mở Hầm trong WebGL");
+        await key("a", "KeyA", 65, 200);
+        await delay(160);
+        await key("f", "KeyF", 70);
+        await delay(850);
+        const returned = await saveToMenu();
+        assert.equal(returned.scene, "camp");
+        assert.equal(returned.spawn, "dungeon_entry.exit.0");
+        console.log("PASS WebGL lưu Hầm, tải lại trang, Continue và lưu Trại");
+    } else if (gateReview && page.endsWith("dev.html")) {
+        await key("F8", "F8", 119);
+        await delay(800);
+        await key("F8", "F8", 119);
+        await delay(400);
         const dungeon = await label("gate-dungeon-start");
         assert.ok(dungeon.includes("1"), "Nhãn cảnh phải hiển thị");
         await key("f", "KeyF", 70);

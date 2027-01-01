@@ -27,6 +27,7 @@ import gearsmith.game.platformer.AttackPress;
 import gearsmith.game.platformer.PlatformMotion;
 import gearsmith.game.platformer.PlatformWorld;
 import gearsmith.game.progression.LevelProgression;
+import gearsmith.game.save.PlatformSave;
 import gearsmith.game.presentation.CombatEffects;
 import gearsmith.game.presentation.DashEffects;
 import gearsmith.game.presentation.ForgeLighting;
@@ -119,7 +120,8 @@ public final class PlatformerView implements Disposable {
     private static final String[] DEBUG_SOCKETS = {"grip", "release", "muzzle", "trailStart", "trailEnd", "ground"};
 
     public PlatformerView(BitmapFont font, Texture pixel, Resources resources, PlatformSceneData.Arrival arrival,
-                          PlatformerView previous, PlatformerBindings controls, boolean developer, boolean qaShortcuts) {
+                          PlatformerView previous, PlatformSave save, PlatformerBindings controls,
+                          boolean developer, boolean qaShortcuts) {
         this.controls = controls;
         this.font = font;
         this.pixel = pixel;
@@ -188,7 +190,11 @@ public final class PlatformerView implements Disposable {
         index = 0;
         for (JsonValue enemy : spawns) enemyFeet[index++] = enemy.require("foot").asFloatArray();
         if (previous == null) {
-            reset();
+            if (save != null) {
+                hero = heroIndex(save.hero);
+                family = indexOf(FAMILIES, save.family);
+            }
+            reset(save);
         } else {
             hero = previous.hero;
             family = previous.family;
@@ -237,6 +243,10 @@ public final class PlatformerView implements Disposable {
     }
 
     public void reset() {
+        reset(null);
+    }
+
+    private void reset(PlatformSave save) {
         JsonValue heroData = baseArt.manifest().require("heroes").get(hero);
         JsonValue stats = heroData.require("stats");
         String nativeSchool = heroData.require("weapon").getString("weaponSchool");
@@ -265,6 +275,7 @@ public final class PlatformerView implements Disposable {
         session = new PlatformSession(motion, dodge, encounter, combatInputs, progression,
             R5GameplayData.readRewards(baseArt.manifest().require("campaign").require("enemyXp")), weaponSchool,
             speedScale, baseEmber, scene, camp);
+        if (save != null) session.restore(save, world);
         resetPresentation();
     }
 
@@ -324,16 +335,33 @@ public final class PlatformerView implements Disposable {
     }
 
     public void selectHero(String id) {
-        for (int i = 0; i < HEROES.length; i++) {
-            if (id.equals("hero." + HEROES[i])) {
-                if (hero != i) {
-                    hero = i;
-                    reset();
-                }
-                return;
-            }
-        }
+        int selected = heroIndex(id);
+        if (hero == selected) return;
+        hero = selected;
+        reset();
+    }
+
+    private static int heroIndex(String id) {
+        if (id.startsWith("hero.")) return indexOf(HEROES, id.substring("hero.".length()));
         throw new IllegalArgumentException("Lớp phòng thử không hợp lệ: " + id);
+    }
+
+    private static int indexOf(String[] ids, String id) {
+        for (int i = 0; i < ids.length; i++) if (id.equals(ids[i])) return i;
+        throw new IllegalArgumentException("ID phòng thử không hợp lệ: " + id);
+    }
+
+    public PlatformSave snapshot() {
+        return session.snapshot(scene, spawn.spawnId, heroId(), FAMILIES[family]);
+    }
+
+    public boolean canSave() { return !qaShortcuts && enemyType == 0 && testLevel == 1; }
+
+    public boolean canRespawn() { return encounter.health() == 0 && defeatTime >= 0.64f; }
+
+    public void recoverAtCamp() {
+        session.recoverAtCamp();
+        resetPresentation();
     }
 
     public String heroId() { return "hero." + HEROES[hero]; }
@@ -1155,6 +1183,7 @@ public final class PlatformerView implements Disposable {
     }
 
     private String controlHint() {
+        if (encounter.health() == 0) return canRespawn() ? controls.label(Action.INTERACT) + " · Hồi sinh tại Trại" : "";
         PlatformSceneData.Gate gate = nearbyGate();
         if (gate != null) return controls.label(Action.INTERACT) + " · " + gate.destinationName;
         if (motion.canClimb()) return controls.label(Action.UP) + "/" + controls.label(Action.DOWN) + " Leo thang";
@@ -1286,6 +1315,12 @@ public final class PlatformerView implements Disposable {
 
         public PlatformSceneData.Arrival start(String scene) {
             return scenes.start(scene);
+        }
+
+        public PlatformSceneData.Arrival resume(PlatformSave save) {
+            heroIndex(save.hero);
+            indexOf(FAMILIES, save.family);
+            return scenes.arrival(save.scene, save.spawn);
         }
 
         @Override public void dispose() {

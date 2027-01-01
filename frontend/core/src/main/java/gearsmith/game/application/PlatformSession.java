@@ -6,6 +6,7 @@ import gearsmith.game.platformer.PlatformCombat;
 import gearsmith.game.platformer.PlatformMotion;
 import gearsmith.game.platformer.PlatformWorld;
 import gearsmith.game.progression.LevelProgression;
+import gearsmith.game.save.PlatformSave;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -20,6 +21,7 @@ public final class PlatformSession {
     private final LevelProgression progression;
     private final Map<String, Integer> enemyXp;
     private final Map<String, DungeonEncounter.Rat[]> roomEnemies;
+    private final Map<String, PlatformSave.EnemyState> savedEnemies;
     private final String weaponSchool;
     private final float moveScale, baseEmber;
     private final boolean safeArea;
@@ -30,13 +32,13 @@ public final class PlatformSession {
                            LevelProgression progression, Map<String, Integer> enemyXp, String weaponSchool,
                            float moveScale, float baseEmber, String roomId, boolean safeArea) {
         this(motion, dodge, encounter, combat, progression, enemyXp, weaponSchool, moveScale, baseEmber, roomId,
-            safeArea, new HashMap<String, DungeonEncounter.Rat[]>());
+            safeArea, new HashMap<String, DungeonEncounter.Rat[]>(), new HashMap<String, PlatformSave.EnemyState>());
     }
 
     private PlatformSession(PlatformMotion motion, DodgeAction dodge, DungeonEncounter encounter, PlatformCombat combat,
                             LevelProgression progression, Map<String, Integer> enemyXp, String weaponSchool,
                             float moveScale, float baseEmber, String roomId, boolean safeArea,
-                            Map<String, DungeonEncounter.Rat[]> roomEnemies) {
+                            Map<String, DungeonEncounter.Rat[]> roomEnemies, Map<String, PlatformSave.EnemyState> savedEnemies) {
         this.motion = motion;
         this.dodge = dodge;
         this.encounter = encounter;
@@ -44,6 +46,7 @@ public final class PlatformSession {
         this.progression = progression;
         this.enemyXp = enemyXp;
         this.roomEnemies = roomEnemies;
+        this.savedEnemies = savedEnemies;
         roomEnemies.put(roomId, encounter.rats());
         this.weaponSchool = weaponSchool;
         this.moveScale = moveScale;
@@ -55,7 +58,10 @@ public final class PlatformSession {
     public PlatformSession enterRoom(PlatformWorld world, String id, float x, float y, boolean safe,
                                      Supplier<DungeonEncounter.Rat[]> spawnEnemies) {
         DungeonEncounter.Rat[] enemies = roomEnemies.get(id);
-        if (enemies == null) enemies = spawnEnemies.get();
+        if (enemies == null) {
+            enemies = spawnEnemies.get();
+            restoreEnemies(world, enemies);
+        }
         float[] skillPools = combat.skills().snapshot();
         encounter.transferTo(enemies);
         dodge.endActiveDodge();
@@ -65,7 +71,51 @@ public final class PlatformSession {
         nextCombat.skills().capacity(combat.skills().maximum(), false);
         nextCombat.skills().restore(skillPools);
         return new PlatformSession(nextMotion, dodge, encounter, nextCombat, progression, enemyXp, weaponSchool,
-            moveScale, baseEmber, id, safe, roomEnemies);
+            moveScale, baseEmber, id, safe, roomEnemies, savedEnemies);
+    }
+
+    public PlatformSave snapshot(String scene, String spawn, String hero, String family) {
+        Map<String, PlatformSave.EnemyState> enemies = new HashMap<>(savedEnemies);
+        for (DungeonEncounter.Rat[] room : roomEnemies.values()) {
+            for (DungeonEncounter.Rat enemy : room) {
+                enemies.put(enemy.spawnId, new PlatformSave.EnemyState(enemy.hp, enemy.x));
+            }
+        }
+        return new PlatformSave(scene, spawn, hero, family, encounter.health(), encounter.ammunition(),
+            progression.experience(), dodge.stamina(), dodge.cooldownRemaining(), encounter.primaryCooldownRemaining(),
+            combat.skills().snapshot(), progression.rewardedSources(), enemies);
+    }
+
+    public void restore(PlatformSave save, PlatformWorld world) {
+        progression.restore(save.experience, save.rewarded);
+        LevelProgression.Level level = progression.current();
+        encounter.applyLevelBonuses(level.hpBonus, level.attackBonus, level.defenseBonus);
+        encounter.restorePools(save.health, save.ammunition);
+        encounter.restorePrimaryCooldown(save.attackRecovery);
+        dodge.restoreStamina(save.stamina, level.staminaBonus);
+        dodge.restoreCooldown(save.dashRecovery);
+        combat.skills().capacity(baseEmber + level.emberBonus, false);
+        combat.skills().restore(save.skillPools);
+        savedEnemies.clear();
+        savedEnemies.putAll(save.enemies);
+        restoreEnemies(world, encounter.rats());
+    }
+
+    private void restoreEnemies(PlatformWorld world, DungeonEncounter.Rat[] enemies) {
+        for (DungeonEncounter.Rat enemy : enemies) {
+            PlatformSave.EnemyState state = savedEnemies.remove(enemy.spawnId);
+            if (state == null) continue;
+            enemy.hp = Math.min(state.health, enemy.maxHealth);
+            if (world.groundEnemyStep(enemy.x, enemy.y, state.x, enemy.y)) enemy.x = state.x;
+        }
+    }
+
+    public void recoverAtCamp() {
+        encounter.leaveRoom();
+        encounter.restorePools(encounter.maxHealth(), encounter.ammunition());
+        encounter.restorePrimaryCooldown(0);
+        dodge.restoreStamina(dodge.maxStamina(), progression.current().staminaBonus);
+        combat.skills().refill();
     }
 
     public PlatformMotion motion() { return motion; }

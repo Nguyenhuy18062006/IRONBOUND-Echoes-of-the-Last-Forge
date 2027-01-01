@@ -10,14 +10,19 @@ import com.badlogic.gdx.graphics.PixmapIO;
 import gearsmith.game.GearsmithGame;
 import gearsmith.game.combat.DungeonEncounter;
 import gearsmith.game.application.PlatformSession;
+import gearsmith.desktop.DesktopSaveStore;
+import gearsmith.game.save.PlatformSave;
 import gearsmith.game.scene.PlatformerBindings;
 import gearsmith.game.scene.PlatformerBindings.Action;
+import gearsmith.game.scene.PlatformerView;
 import java.lang.reflect.Proxy;
+import java.nio.file.Paths;
 
 public final class ReviewControls532 extends ApplicationAdapter {
-    private final GearsmithGame game;
+    private GearsmithGame game;
     private final String output;
     private final boolean gates;
+    private final DesktopSaveStore saves;
     private int frame, key, click, button;
     private int crossings;
     private PlatformSession beforeCrossing;
@@ -25,11 +30,13 @@ public final class ReviewControls532 extends ApplicationAdapter {
     private float[] skillsBefore;
     private int healthBefore, ammoBefore;
     private DungeonEncounter.Rat[] dungeonEnemies;
+    private int saveStep;
 
-    private ReviewControls532(String output, boolean gates) {
+    private ReviewControls532(String output, String mode) {
         this.output = output;
-        this.gates = gates;
-        game = GearsmithGame.platformerPreview(!gates);
+        gates = "gates".equals(mode) || "save".equals(mode);
+        saves = "save".equals(mode) ? new DesktopSaveStore(Paths.get(output, "qa-platformer.json")) : null;
+        game = GearsmithGame.platformerPreview(!gates, saves);
     }
 
     public static void main(String[] args) {
@@ -40,13 +47,13 @@ public final class ReviewControls532 extends ApplicationAdapter {
         config.useVsync(false);
         config.setForegroundFPS(0);
         config.setPreferencesConfig(args[0] + "/prefs/", Files.FileType.Local);
-        new Lwjgl3Application(new ReviewControls532(args[0], args.length > 2 && "gates".equals(args[2])), config);
+        new Lwjgl3Application(new ReviewControls532(args[0], args.length > 2 ? args[2] : ""), config);
     }
 
     @Override public void create() {
         game.create();
         if (gates) {
-            ((gearsmith.game.scene.PlatformerView) ReviewBench.get(game, "platformerRoom")).selectHero("hero.rogue");
+            ((PlatformerView) ReviewBench.get(game, "platformerRoom")).selectHero("hero.rogue");
         }
         Input input = Gdx.input;
         Graphics graphics = Gdx.graphics;
@@ -65,6 +72,10 @@ public final class ReviewControls532 extends ApplicationAdapter {
 
     @Override public void render() {
         key = click = button = -1;
+        if (saveStep > 0) {
+            replaySave();
+            return;
+        }
         if (gates) {
             replayGates();
             return;
@@ -136,7 +147,8 @@ public final class ReviewControls532 extends ApplicationAdapter {
                     && java.util.Arrays.equals(session.progression().rewardedSources(), new String[] {dungeonEnemies[0].spawnId}),
                     "Giữ EXP và sổ thưởng");
                 System.out.println("PASS Camp -> Dungeon -> Camp -> Dungeon qua F, tọa độ và fixture bảo toàn phiên");
-                Gdx.app.exit();
+                if (saves == null) Gdx.app.exit();
+                else saveStep = 1;
             }
             return;
         }
@@ -163,6 +175,82 @@ public final class ReviewControls532 extends ApplicationAdapter {
             }
         }
         game.render();
+    }
+
+    private void replaySave() {
+        switch (saveStep++) {
+            case 1: key = Input.Keys.ESCAPE; break;
+            case 2:
+                require("PAUSE".equals(ReviewBench.get(game, "screen").toString()), "Mở Pause trong Hầm");
+                key = Input.Keys.DOWN;
+                break;
+            case 3: key = Input.Keys.DOWN; break;
+            case 4: key = Input.Keys.ENTER; break;
+            case 5:
+                require("MENU".equals(ReviewBench.get(game, "screen").toString()), "Lưu và về menu");
+                PlatformSave saved = PlatformSave.parse(saves.read());
+                require("dungeon_entry".equals(saved.scene) && "camp.exit.0".equals(saved.spawn),
+                    "Lưu scene và điểm đến theo cổng");
+                require(saved.experience == 18 && saved.health == healthBefore && saved.ammunition == ammoBefore,
+                    "Lưu XP, HP và đạn");
+                restart();
+                key = Input.Keys.DOWN;
+                break;
+            case 6: key = Input.Keys.ENTER; break;
+            case 7:
+                PlatformerView view = (PlatformerView) ReviewBench.get(game, "platformerRoom");
+                require(view != null && "hero.rogue".equals(view.heroId()), "Continue khôi phục đúng lớp");
+                PlatformSession resumed = (PlatformSession) ReviewBench.get(view, "session");
+                require(resumed.encounter().health() == healthBefore && resumed.encounter().ammunition() == ammoBefore,
+                    "Continue giữ HP và đạn");
+                require(resumed.encounter().rats()[0].hp == 0 && resumed.encounter().rats()[1].hp == 19
+                    && resumed.progression().experience() == 18, "Continue giữ trạng thái quái và EXP");
+                require(!resumed.progression().awardOnce(resumed.encounter().rats()[0].spawnId, 18), "Continue giữ sổ thưởng");
+                capture("continue-dungeon");
+                resumed.encounter().restorePools(0, resumed.encounter().ammunition());
+                break;
+            case 8: key = Input.Keys.ESCAPE; break;
+            case 9:
+            case 10: key = Input.Keys.DOWN; break;
+            case 11: key = Input.Keys.ENTER; break;
+            case 12:
+                require(PlatformSave.parse(saves.read()).health == 0, "Lưu trạng thái tử trận");
+                restart();
+                key = Input.Keys.DOWN;
+                break;
+            case 13: key = Input.Keys.ENTER; break;
+            case 14:
+                PlatformerView defeated = (PlatformerView) ReviewBench.get(game, "platformerRoom");
+                require(defeated != null && defeated.snapshot().health == 0, "Continue giữ trạng thái tử trận");
+                if (!defeated.canRespawn()) saveStep--;
+                else key = Input.Keys.F;
+                break;
+            case 15:
+                PlatformerView camp = (PlatformerView) ReviewBench.get(game, "platformerRoom");
+                PlatformSave recovered = camp.snapshot();
+                require("camp".equals(recovered.scene) && recovered.health == 95 && recovered.ammunition == ammoBefore,
+                    "Hồi sinh ở Trại và giữ đạn");
+                require(recovered.experience == 18 && recovered.enemies.size() == 3,
+                    "Hồi sinh giữ EXP và trạng thái địch ở Hầm");
+                capture("respawn-camp");
+                saves.write("{\"format\":\"ironbound-platformer\",\"version\":25}");
+                restart();
+                require("MENU".equals(ReviewBench.get(game, "screen").toString())
+                    && ReviewBench.get(game, "previewSaved") == null && saves.read().contains("\"version\":25"),
+                    "Từ chối bản lưu không hợp lệ và giữ nguyên tệp");
+                System.out.println("PASS đóng/mở phiên, Continue, khôi phục tử trận, hồi sinh ở Trại và giữ bản lưu lỗi");
+                Gdx.app.exit();
+                return;
+            default: throw new AssertionError("Bước kiểm bản lưu không hợp lệ");
+        }
+        game.render();
+    }
+
+    private void restart() {
+        game.dispose();
+        game = GearsmithGame.platformerPreview(false, saves);
+        game.create();
+        game.resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
     }
 
     private void capture(String name) {

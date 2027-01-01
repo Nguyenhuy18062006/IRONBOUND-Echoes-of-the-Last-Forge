@@ -33,7 +33,8 @@ public final class DesktopLauncher {
         config.useVsync(true);
         config.setForegroundFPS(60);
         if (preview) {
-            new Lwjgl3Application(GearsmithGame.platformerPreview(developer), config);
+            DesktopSaveStore saves = new DesktopSaveStore(Paths.get(System.getProperty("user.home"), ".ironbound", "platformer-r532.json"));
+            new Lwjgl3Application(GearsmithGame.platformerPreview(developer, saves), config);
             return;
         }
         DesktopSaveStore saves = new DesktopSaveStore(Paths.get(System.getProperty("user.home"), ".ironbound", "campaign-r5.json"));

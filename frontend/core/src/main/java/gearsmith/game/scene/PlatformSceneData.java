@@ -22,6 +22,18 @@ public final class PlatformSceneData {
         return new Arrival(scene, "playerSpawn", layout(scene).require("playerSpawn"));
     }
 
+    Arrival arrival(String scene, String spawnId) {
+        if ("playerSpawn".equals(spawnId)) return start(scene);
+        for (JsonValue source : scenes) {
+            if (!source.getBoolean("previewPlayable", false)) continue;
+            for (Gate gate : gates(source.name)) {
+                Arrival arrival = gate.arrival;
+                if (scene.equals(arrival.scene) && spawnId.equals(arrival.spawnId)) return arrival;
+            }
+        }
+        throw new IllegalArgumentException("Điểm đến platformer chưa khả dụng: " + scene + "/" + spawnId);
+    }
+
     Gate[] gates(String scene) {
         JsonValue exits = layout(scene).require("exits");
         Gate[] gates = new Gate[exits.size];
