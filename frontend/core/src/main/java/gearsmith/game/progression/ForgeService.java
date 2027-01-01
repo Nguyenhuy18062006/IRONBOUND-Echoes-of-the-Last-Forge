@@ -2,15 +2,18 @@ package gearsmith.game.progression;
 
 import com.badlogic.gdx.utils.JsonValue;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Predicate;
 
 public final class ForgeService {
     public enum Action { CRAFT, REFINE, REPAIR, WARD, SOCKET }
 
     private final JsonValue rules, catalog;
+    private final JsonValue ranks;
     private final Map<String, Integer> stock;
     private final GearLedger gear;
     private final Predicate<String> hasFlag;
@@ -19,6 +22,7 @@ public final class ForgeService {
     public ForgeService(JsonValue rules, Map<String, Integer> stock, GearLedger gear, Predicate<String> hasFlag, String hero) {
         this.rules = rules;
         catalog = rules.require("items");
+        ranks = rules.require("forgeRisk").require("refinement").require("statsPerCompletedRank");
         this.stock = stock;
         this.gear = gear;
         this.hasFlag = hasFlag;
@@ -37,7 +41,9 @@ public final class ForgeService {
                 JsonValue runeRules = rules.require("runes");
                 Offer offer = new Offer(action, definition, weapon, "socket/" + definition.name,
                     runeRules.getInt(remove ? "removeAndSwapCost" : "socketCost"));
-                if (!bossOpen(runeRules.getString("unlockedByFlag"))) offer.error = "Cần ấn rèn Cai ngục.";
+                String flag = runeRules.getString("unlockedByFlag");
+                offer.requiredSeal = sealFor(flag);
+                if (!bossOpen(flag)) offer.error = "Cần ấn rèn Cai ngục.";
                 else if (weapon == null) offer.error = "Hãy trang bị vũ khí trước.";
                 else if (remove) offer.label = "Tháo Rune";
                 list.add(costChecks(offer, gold));
@@ -57,16 +63,19 @@ public final class ForgeService {
         JsonValue item = catalog.require(output.getString("itemId"));
         String predecessor = recipe.getString("upgradeFrom", null);
         Offer offer = new Offer(Action.CRAFT, item, predecessor, recipe.getString("id"), recipe.getInt("coinCost"));
+        offer.requiredChapter = recipe.getInt("requiredChapter");
+        String bossFlag = recipe.getString("requiredBossFlag", null);
+        offer.requiredSeal = sealFor(bossFlag);
         offer.quantity = output.getInt("quantity");
         for (JsonValue ingredient : recipe.require("ingredients")) {
             offer.costs.put(ingredient.getString("itemId"), ingredient.getInt("quantity"));
         }
         String required = recipe.getString("requiresHeroId", null);
         if (required != null && !required.equals(hero)) offer.error = "Dành cho lớp nhân vật khác.";
-        else if (chapter < recipe.getInt("requiredChapter") || !bossOpen(recipe.getString("requiredBossFlag", null))) {
+        else if (chapter < offer.requiredChapter || !bossOpen(bossFlag)) {
             offer.error = "Chưa mở ấn rèn hoặc chương yêu cầu.";
         } else if (owned(item.name) + gear.stored(item.name) + offer.quantity > item.getInt("maxStack")) offer.error = "Đã đạt giới hạn sở hữu.";
-        else if (predecessor != null && (owned(predecessor) <= 0 || gear.item(catalog.require(predecessor)).durability <= 0)) {
+        else if (predecessor != null && (owned(predecessor) <= 0 || gear.copyCondition(catalog.require(predecessor)).durability <= 0)) {
             offer.error = "Cần vũ khí tiền thân còn độ bền.";
         }
         String riskId = recipe.getString("forgeRiskTableId", "guaranteed_crafting");
@@ -77,7 +86,7 @@ public final class ForgeService {
     }
 
     private Offer gearOffer(Action action, JsonValue definition, int wallet) {
-        GearLedger.Item state = gear.item(definition);
+        GearLedger.Item state = gear.copyCondition(definition);
         int maximum = GearLedger.maxDurability(definition);
         String rarity = definition.getString("rarity");
         Offer offer;
@@ -85,8 +94,11 @@ public final class ForgeService {
             JsonValue rule = refineRule(state.rank + 1);
             offer = new Offer(action, definition, definition.name, "refine/" + definition.name + "/" + (state.rank + 1),
                 rule == null ? 0 : rule.getInt("coinCost"));
+            offer.rankLimit = rankCap(definition);
             String kind = definition.getString("kind");
-            if (rule == null || state.rank >= rankCap(definition) || (!"weapon".equals(kind) && !"equipment".equals(kind))) {
+            if (!"weapon".equals(kind) && !"equipment".equals(kind)) {
+                offer.error = "Chỉ cường hóa vũ khí và trang bị.";
+            } else if (rule == null || state.rank >= offer.rankLimit) {
                 offer.error = "Đã đạt trần cường hóa hiện tại.";
             } else if (state.durability <= 0) offer.error = "Cần sửa trang bị trước khi cường hóa.";
             if (rule != null) {
@@ -104,10 +116,12 @@ public final class ForgeService {
             JsonValue policy = rules.require("durability").require("protection");
             offer = new Offer(action, definition, definition.name, "ward/" + definition.name, 0);
             offer.costs.put(policy.getString("itemId"), 1);
-            if (!bossOpen(policy.getString("requiredBossFlag"))) offer.error = "Chưa mở công thức Ấn Bảo Hộ.";
-            else if (!definition.getBoolean("acceptsDurabilityWard", false) || state.durability <= 0 || state.ward != 0) {
-                offer.error = "Vật phẩm không đủ điều kiện gắn ấn.";
-            }
+            String flag = policy.getString("requiredBossFlag");
+            offer.requiredSeal = sealFor(flag);
+            if (!bossOpen(flag)) offer.error = "Chưa mở công thức Ấn Bảo Hộ.";
+            else if (!definition.getBoolean("acceptsDurabilityWard", false)) offer.error = "Vật phẩm này không nhận ấn.";
+            else if (state.durability <= 0) offer.error = "Cần sửa trang bị trước khi gắn ấn.";
+            else if (state.ward != 0) offer.error = "Trang bị đã có ấn bảo hộ.";
         }
         return costChecks(offer, wallet);
     }
@@ -132,16 +146,25 @@ public final class ForgeService {
     private boolean bossOpen(String flag) {
         if (flag == null) return true;
         if (!hasFlag.test(flag)) return false;
+        String seal = sealFor(flag);
+        return seal == null || owned(seal) > 0;
+    }
+
+    private String sealFor(String flag) {
+        if (flag == null) return null;
         for (JsonValue stage : rules.require("forgeBoss").require("stages")) {
-            if (flag.equals(stage.getString("requiredBossFlag", null))) return owned(stage.getString("rewardSealId")) > 0;
+            if (flag.equals(stage.getString("requiredBossFlag", null))) return stage.getString("rewardSealId");
         }
-        return true;
+        return null;
     }
 
     private Offer costChecks(Offer offer, int wallet) {
+        project(offer);
         if (offer.risk != null) {
             offer.success = gear.success(offer.key, offer.risk);
             offer.destruction = offer.success == 10_000 ? 0 : offer.risk.getInt("destroyBasisPoints");
+            offer.pityThreshold = offer.risk.getInt("pityAfterFailures");
+            offer.pityFailures = gear.failures(offer.key);
         }
         if (offer.error != null) return offer;
         if (wallet < offer.coin) offer.error = "Không đủ xu.";
@@ -149,6 +172,54 @@ public final class ForgeService {
             if (owned(material.getKey()) < material.getValue()) offer.error = "Thiếu nguyên liệu.";
         }
         return offer;
+    }
+
+    private void project(Offer offer) {
+        String previousId = offer.predecessor;
+        JsonValue previous = previousId == null || owned(previousId) == 0 ? null : catalog.require(previousId);
+        GearLedger.Item initial = previous == null ? null : gear.copyCondition(previous);
+        String rune = previous == null ? null : gear.rune(previousId);
+        boolean equipped = previous != null && gear.isEquipped(previousId);
+        if (previous != null) offer.before = new ItemView(previous, initial, rune, equipped, ranks);
+        JsonValue output = offer.action == Action.SOCKET && previous != null ? previous : offer.output;
+        GearLedger.Item projected = gear.copyCondition(output);
+        switch (offer.action) {
+            case CRAFT:
+                if (previous != null) inherit(projected, initial, previous, output);
+                break;
+            case REFINE:
+                if (offer.error == null) projected.rank++;
+                break;
+            case REPAIR:
+                projected.durability = GearLedger.maxDurability(output);
+                break;
+            case WARD:
+                if (output.getBoolean("acceptsDurabilityWard", false) && projected.durability > 0) projected.ward = 1;
+                break;
+            case SOCKET:
+                if (previous != null) rune = offer.output.name.equals(rune) ? null : offer.output.name;
+                JsonValue effects = offer.output.get("effectIds");
+                if (effects != null && effects.size > 0) offer.runeEffect = rules.require("itemEffects").require(effects.getString(0));
+                break;
+            default: throw new IllegalArgumentException("Thao tác rèn không hợp lệ");
+        }
+        offer.after = new ItemView(output, projected, rune, equipped, ranks);
+    }
+
+    private void inherit(GearLedger.Item forged, GearLedger.Item previous, JsonValue from, JsonValue to) {
+        forged.durability = forged.durability * previous.durability / GearLedger.maxDurability(from);
+        forged.rank = Math.min(previous.rank, rankCap(to));
+        forged.ward = Math.max(forged.ward, previous.ward);
+    }
+
+    public Offer recheck(Offer chosen, int wallet, int chapter) {
+        for (Offer current : offers(chosen.action, wallet, chapter)) {
+            if (current.valid() && current.key.equals(chosen.key) && current.coin == chosen.coin
+                && current.success == chosen.success && current.destruction == chosen.destruction
+                && current.pityFailures == chosen.pityFailures && current.costs.equals(chosen.costs)
+                && ItemView.sameState(current.before, chosen.before) && ItemView.sameState(current.after, chosen.after)) return current;
+        }
+        return null;
     }
 
     public int execute(Offer offer) {
@@ -168,10 +239,7 @@ public final class ForgeService {
                 stock.put(offer.output.name, owned(offer.output.name) + offer.quantity);
                 if (predecessor != null) {
                     GearLedger.Item forged = gear.item(offer.output);
-                    int previousMaximum = GearLedger.maxDurability(catalog.require(offer.predecessor));
-                    forged.durability = forged.durability * predecessor.durability / previousMaximum;
-                    forged.rank = Math.min(predecessor.rank, rankCap(offer.output));
-                    forged.ward = Math.max(forged.ward, predecessor.ward);
+                    inherit(forged, predecessor, catalog.require(offer.predecessor), offer.output);
                     if (equipped) gear.equip(offer.output.getString("equipSlot"), offer.output.name);
                     if (carriedRune != null) gear.socket(offer.output.name, carriedRune);
                 }
@@ -224,6 +292,10 @@ public final class ForgeService {
         public final Map<String, Integer> costs = new LinkedHashMap<>();
         public String error, label;
         public int quantity, success = 10_000, destruction;
+        public int rankLimit = -1, requiredChapter, pityFailures, pityThreshold;
+        public String requiredSeal;
+        public JsonValue runeEffect;
+        public ItemView before, after;
         private JsonValue risk;
 
         Offer(Action action, JsonValue output, String predecessor, String key, int coin) {
@@ -235,5 +307,37 @@ public final class ForgeService {
         }
 
         public boolean valid() { return error == null; }
+    }
+
+    public static final class ItemView {
+        public final JsonValue definition;
+        public final int durability, maxDurability, rank, ward;
+        public final String rune;
+        public final boolean equipped;
+        public final Map<String, Float> stats;
+
+        private ItemView(JsonValue definition, GearLedger.Item item, String rune, boolean equipped, JsonValue ranks) {
+            this.definition = definition;
+            this.durability = item.durability;
+            this.maxDurability = GearLedger.maxDurability(definition);
+            this.rank = item.rank;
+            this.ward = item.ward;
+            this.rune = rune;
+            this.equipped = equipped;
+            Map<String, Float> values = new LinkedHashMap<>();
+            for (JsonValue entry : definition.require("stats")) values.put(entry.name, GearLedger.adjustedStat(entry.name, definition, ranks, item));
+            JsonValue perRank = ranks.get(definition.getString("kind"));
+            if (perRank != null) for (JsonValue entry : perRank) {
+                values.put(entry.name, GearLedger.adjustedStat(entry.name, definition, ranks, item));
+            }
+            stats = Collections.unmodifiableMap(values);
+        }
+
+        private static boolean sameState(ItemView left, ItemView right) {
+            if (left == null || right == null) return left == right;
+            return left.definition.name.equals(right.definition.name) && left.durability == right.durability
+                && left.rank == right.rank && left.ward == right.ward && left.equipped == right.equipped
+                && Objects.equals(left.rune, right.rune);
+        }
     }
 }

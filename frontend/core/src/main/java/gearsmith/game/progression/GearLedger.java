@@ -198,10 +198,22 @@ public final class GearLedger {
     public Item item(JsonValue definition) {
         Item stored = gear.get(definition.name);
         if (stored == null) {
-            stored = new Item(maxDurability(definition), definition.getInt("initialIntrinsicWardCharges", 0));
+            stored = initialCondition(definition);
             gear.put(definition.name, stored);
         }
         return stored;
+    }
+
+    Item copyCondition(JsonValue definition) {
+        Item stored = gear.get(definition.name);
+        if (stored == null) return initialCondition(definition);
+        Item copy = new Item(stored.durability, stored.ward);
+        copy.rank = stored.rank;
+        return copy;
+    }
+
+    private static Item initialCondition(JsonValue definition) {
+        return new Item(maxDurability(definition), definition.getInt("initialIntrinsicWardCharges", 0));
     }
 
     public float statBonus(String stat, JsonValue campaign, Map<String, Integer> inventory) {
@@ -211,12 +223,15 @@ public final class GearLedger {
         for (String id : equippedItems()) {
             if (!inventory.containsKey(id)) continue;
             JsonValue definition = catalog.require(id);
-            Item state = item(definition);
-            JsonValue perRank = ranks.get(definition.getString("kind"));
-            float upgrading = perRank == null ? 0 : perRank.getInt(stat, 0) * state.rank;
-            bonus += (definition.require("stats").getFloat(stat, 0) + upgrading) * state.statFactor(maxDurability(definition));
+            bonus += adjustedStat(stat, definition, ranks, item(definition));
         }
         return bonus;
+    }
+
+    public static float adjustedStat(String stat, JsonValue definition, JsonValue ranks, Item state) {
+        JsonValue perRank = ranks.get(definition.getString("kind"));
+        float upgrading = perRank == null ? 0 : perRank.getInt(stat, 0) * state.rank;
+        return (definition.require("stats").getFloat(stat, 0) + upgrading) * state.statFactor(maxDurability(definition));
     }
 
     public boolean wear(String slot, int every, boolean receivedHit, JsonValue catalog, Map<String, Integer> inventory) {
@@ -325,8 +340,10 @@ public final class GearLedger {
 
     public int success(String target, JsonValue risk) {
         int threshold = risk.getInt("pityAfterFailures");
-        return threshold > 0 && pity.getOrDefault(target, 0) >= threshold ? 10_000 : risk.getInt("successBasisPoints");
+        return threshold > 0 && failures(target) >= threshold ? 10_000 : risk.getInt("successBasisPoints");
     }
+
+    int failures(String target) { return pity.getOrDefault(target, 0); }
 
     public static final class Item {
         public int durability, rank, ward, uses, hits;

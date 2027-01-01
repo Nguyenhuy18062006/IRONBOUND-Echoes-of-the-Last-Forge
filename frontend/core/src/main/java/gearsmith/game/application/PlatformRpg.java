@@ -232,15 +232,14 @@ public final class PlatformRpg implements CampaignPanels.Inventory, CampaignPane
     }
 
     public Integer executeForge(ForgeService.Offer selection) {
-        for (ForgeService.Offer offer : forgeOffers(selection.action)) {
-            if (!offer.valid() || !offer.key.equals(selection.key) || offer.coin != selection.coin
-                || !offer.costs.equals(selection.costs) || !java.util.Objects.equals(offer.predecessor, selection.predecessor)) continue;
-            int result = forge().execute(offer);
-            gold -= offer.coin;
-            applyEquipment();
-            return result;
-        }
-        return null;
+        if (!camp()) return null;
+        ForgeService service = forge();
+        ForgeService.Offer current = service.recheck(selection, gold, chapter());
+        if (current == null) return null;
+        int result = service.execute(current);
+        gold -= current.coin;
+        applyEquipment();
+        return result;
     }
 
     private boolean grant(String id, int amount) {

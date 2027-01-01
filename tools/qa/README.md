@@ -78,8 +78,10 @@ $libs = 'frontend/lwjgl3/build/install/lwjgl3/lib/*'
 New-Item -ItemType Directory -Force $review | Out-Null
 javac -encoding UTF-8 -cp $libs -d $review tools/qa/ReviewBench.java tools/qa/R531ReviewCapture.java tools/qa/ReviewControls532.java
 java --enable-native-access=ALL-UNNAMED -cp "$review;$libs" ReviewControls532 "$review/desktop" 960 rpg
-python -X utf8 tools/qa/run_web_smoke.py --save --output "$review/web"
+python -X utf8 tools/qa/run_web_smoke.py --forge --width 960 --output "$review/web"
 ```
+
+Replay Desktop bố trí độ bền, nguyên liệu và seed trong ô QA để kiểm cường hóa, sửa chữa và hủy xác nhận qua giao diện. Dùng `1280` hoặc `1920` cho chiều rộng khác, mỗi lượt dùng thư mục mới. Bài Chrome thử năm tab và cuộn qua HTTP. Canvas game dùng 960×540 trong các viewport trình duyệt đã kiểm.
 
 ## Frame nhả Bow/Magic mặt đất
 

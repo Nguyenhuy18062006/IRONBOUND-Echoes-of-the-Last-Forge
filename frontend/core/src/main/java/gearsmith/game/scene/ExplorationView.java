@@ -597,9 +597,13 @@ public final class ExplorationView implements CampaignPanels.Inventory, Campaign
         return forge().offers(action, gold, storyChapter());
     }
 
-    public int executeForge(ForgeService.Offer offer) {
-        int outcome = forge().execute(offer);
-        gold -= offer.coin;
+    public Integer executeForge(ForgeService.Offer offer) {
+        if (!"camp".equals(currentScene()) || dead()) return null;
+        ForgeService service = forge();
+        ForgeService.Offer current = service.recheck(offer, gold, storyChapter());
+        if (current == null) return null;
+        int outcome = service.execute(current);
+        gold -= current.coin;
         applyEquipment();
         return outcome;
     }
@@ -636,10 +640,7 @@ public final class ExplorationView implements CampaignPanels.Inventory, Campaign
         for (String id : gear.equippedItems()) {
             if (!items.containsKey(id)) continue;
             JsonValue definition = campaign.require("items").require(id);
-            GearLedger.Item item = gear.item(definition);
-            JsonValue perRank = ranks.get(definition.getString("kind"));
-            float upgrading = perRank == null ? 0 : perRank.getInt(stat, 0) * item.rank;
-            value += (definition.require("stats").getFloat(stat, 0) + upgrading) * item.statFactor(GearLedger.maxDurability(definition));
+            value += GearLedger.adjustedStat(stat, definition, ranks, gear.item(definition));
         }
         return value;
     }

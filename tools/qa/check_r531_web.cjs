@@ -8,6 +8,8 @@ const dashReview = process.argv[5] === "dash-b";
 const idleReview = process.argv[5] === "r532";
 const gateReview = process.argv[5] === "gates";
 const saveReview = process.argv[5] === "save";
+const forgeReview = process.argv[5] === "forge";
+const browserWidth = Number(process.argv[6] ?? 960);
 const airWeapon = {"air-magic": "magic", "air-bow": "bow"}[process.argv[5]];
 const delay = run => new Promise(resolve => setTimeout(resolve, run));
 
@@ -58,8 +60,11 @@ const delay = run => new Promise(resolve => setTimeout(resolve, run));
     await call("Runtime.enable");
     await call("Network.enable");
     await call("Log.enable");
-    if (dashReview || idleReview || gateReview || saveReview || airWeapon) {
-        await call("Emulation.setDeviceMetricsOverride", {width: 960, height: 690, deviceScaleFactor: 1, mobile: false});
+    if (dashReview || idleReview || gateReview || saveReview || airWeapon || forgeReview) {
+        await call("Emulation.setDeviceMetricsOverride", {
+            width: browserWidth, height: Math.round(browserWidth * 9 / 16) + 150,
+            deviceScaleFactor: 1, mobile: false
+        });
     }
     await call("Page.navigate", {url: page});
     for (let i = 0; i < 160; ++i) {
@@ -151,6 +156,59 @@ with Image.open(sys.argv[1]) as screen:
         assert.ok(received.some(url => url.includes("/r521/enemy-bodies-")), "Có dữ liệu thân địch trong Web");
         assert.notDeepEqual(fs.readFileSync(output + "/" + airWeapon + "-air.png"), fs.readFileSync(output + "/" + airWeapon + "-ground.png"));
         console.log("PASS WebGL chọn " + airWeapon + ", nhảy và nhả chuột");
+    } else if (forgeReview && page.endsWith("dev.html")) {
+        const readSave = async () => {
+            const result = await call("Runtime.evaluate", {
+                expression: "Object.values(localStorage).find(value => value.includes('ironbound-platformer')) || ''",
+                returnByValue: true
+            });
+            return result.result.value;
+        };
+        const bounds = await call("Runtime.evaluate", {
+            expression: "(() => { const c = document.querySelector('#game canvas'); return {box:c.getBoundingClientRect().toJSON(),width:c.width,height:c.height}; })()",
+            returnByValue: true
+        });
+        const {box, width, height} = bounds.result.value;
+        const mouseAt = (type, x, y, extra) => call("Input.dispatchMouseEvent", {
+            type, x: box.x + x * box.width / 960, y: box.y + (540 - y) * box.height / 540, ...extra
+        });
+        const clickAt = async (x, y) => {
+            await mouseAt("mouseMoved", x, y, {});
+            await mouseAt("mousePressed", x, y, {button:"left", buttons:1, clickCount:1});
+            await delay(105);
+            await mouseAt("mouseReleased", x, y, {button:"left", buttons:0, clickCount:1});
+            await delay(220);
+        };
+        await key("Enter", "Enter", 13);
+        await delay(500);
+        await key("Enter", "Enter", 13);
+        for (let count = 0; count < 20 && !(await label("forge-camp")).includes("1"); count++) await delay(400);
+        await key("d", "KeyD", 68, 400);
+        await delay(230);
+        await key("f", "KeyF", 70);
+        await delay(430);
+        const saved = await readSave();
+        assert.ok(saved && JSON.parse(saved).economy.visitedForge, "F phải mở lò rèn và ghi cờ ghé lò");
+        await shot("craft");
+        await mouseAt("mouseMoved", 182, 323, {});
+        await delay(160);
+        await mouseAt("mouseWheel", 182, 323, {deltaY:290, deltaX:0});
+        await delay(390);
+        await shot("craft-scroll");
+        assert.ok(!fs.readFileSync(output + "/craft.png").equals(fs.readFileSync(output + "/craft-scroll.png")),
+            "Cuộn phải thay đổi mục đã chọn trong danh sách công thức");
+        for (const [i, name] of ["refine", "repair", "ward", "rune"].entries()) {
+            await clickAt(296 + i * 184, 464);
+            await shot(name);
+        }
+        await clickAt(296, 464);
+        await key("Enter", "Enter", 13);
+        assert.equal(await readSave(), saved, "Xem và thử xác nhận công thức thiếu nguyên liệu không sửa bản lưu");
+        await clickAt(95, 32);
+        await key("Tab", "Tab", 9);
+        await shot("bag-after-forge");
+        assert.notDeepEqual(fs.readFileSync(output + "/rune.png"), fs.readFileSync(output + "/bag-after-forge.png"));
+        console.log(`PASS WebGL Forge, chuột và cuộn, browser ${browserWidth}px, canvas ${width}×${height}`);
     } else if (saveReview && page.endsWith("dev.html")) {
         const readSave = async () => {
             const value = await call("Runtime.evaluate", {

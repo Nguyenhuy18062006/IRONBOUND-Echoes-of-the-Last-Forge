@@ -4,6 +4,7 @@ import com.badlogic.gdx.Application;
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
+import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
@@ -80,6 +81,7 @@ public final class GearsmithGame extends ApplicationAdapter {
     private Screen pauseReturn = Screen.CAMPAIGN;
     private Screen journalReturn = Screen.CAMPAIGN;
     private Screen panelReturn = Screen.CAMPAIGN;
+    private float forgeScroll;
     private R5Audio audio;
     private CinematicView cinematic;
     private R5ClassSelection classes;
@@ -151,6 +153,15 @@ public final class GearsmithGame extends ApplicationAdapter {
         font = uiFonts.body();
         settings = new GameSettings();
         controls = new PlatformerBindings();
+        Gdx.input.setInputProcessor(new InputAdapter() {
+            @Override public boolean scrolled(float amountX, float amountY) {
+                if (screen != Screen.FORGE || forge.confirming()) return false;
+                viewport.unproject(pointer.set(Gdx.input.getX(), Gdx.input.getY()));
+                if (!forge.overList(pointer)) return false;
+                forgeScroll += amountY;
+                return true;
+            }
+        });
         assets = new R5Assets();
         menuArt = new R5MenuArt(assets, uiFonts, WIDTH, HEIGHT);
         if (!platformerPreview) {
@@ -245,7 +256,7 @@ public final class GearsmithGame extends ApplicationAdapter {
             return;
         }
         if (screen == Screen.FORGE) {
-            updateForge();
+            updateForge(dt);
             if (screen == Screen.FORGE) drawForge();
             return;
         }
@@ -515,7 +526,8 @@ public final class GearsmithGame extends ApplicationAdapter {
 
     private void openForge() {
         panelReturn = screen;
-        if (forge == null) forge = new R5ForgeView(assets, menuArt);
+        if (forge == null) forge = new R5ForgeView(assets, menuArt, pixel);
+        forgeScroll = 0;
         forge.open(forgeState());
         if (panelReturn == Screen.CAMPAIGN && exploration.previewTutorialForge()) saveCampaign();
         show(Screen.FORGE);
@@ -624,20 +636,22 @@ public final class GearsmithGame extends ApplicationAdapter {
         batch.end();
     }
 
-    private void updateForge() {
+    private void updateForge(float dt) {
         viewport.unproject(pointer.set(Gdx.input.getX(), Gdx.input.getY()));
         boolean click = Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
+        boolean enter = Gdx.input.isKeyJustPressed(Input.Keys.ENTER);
+        forge.advance(dt, Gdx.input.isKeyPressed(Input.Keys.ENTER) || Gdx.input.isButtonPressed(Input.Buttons.LEFT));
         if (controls.pressed(Action.PAUSE) || (click && forge.overBack(pointer))) {
             if (!forge.cancel()) show(panelReturn);
-        } else if (Gdx.input.isKeyJustPressed(Input.Keys.TAB) || (click && forge.overTab(pointer))) {
-            forge.nextTab(forgeState());
-            notice = "";
-        } else if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER) || (click && forge.overAction(pointer))) {
+            forgeScroll = 0;
+            return;
+        }
+        if (enter || (click && forge.overAction(pointer))) {
             ForgeService.Offer offer = forge.confirm();
             if (offer != null) {
                 Runnable rollback = panelRollback();
                 Integer result = panelReturn == Screen.PLATFORMER_ROOM
-                    ? platformerRoom.rpg().executeForge(offer) : Integer.valueOf(exploration.executeForge(offer));
+                    ? platformerRoom.rpg().executeForge(offer) : exploration.executeForge(offer);
                 if (result == null) notice = "Công thức chưa đủ điều kiện.";
                 else if (savePanelChange(rollback)) {
                     notice = result == 1 ? "Thành công" : result == 0 ? "Thất bại · Trang bị còn nguyên" : "Thất bại · Trang bị đã bị phá hủy";
@@ -647,9 +661,29 @@ public final class GearsmithGame extends ApplicationAdapter {
                 }
                 forge.refresh(forgeState());
             }
-        } else if (click) forge.select(pointer);
+            forgeScroll = 0;
+            return;
+        }
+        if (forge.confirming()) {
+            forgeScroll = 0;
+            return;
+        }
+        if (controls.pressed(Action.CHARACTER)) {
+            forge.nextTab(forgeState());
+            notice = "";
+        } else if (click) {
+            if (forge.clickTab(forgeState(), pointer)) notice = "";
+            else forge.select(pointer);
+        }
+        int scroll = (int) forgeScroll;
+        if (scroll != 0) {
+            forge.move(scroll);
+            forgeScroll -= scroll;
+        }
         if (Gdx.input.isKeyJustPressed(Input.Keys.UP)) forge.move(-1);
         if (Gdx.input.isKeyJustPressed(Input.Keys.DOWN)) forge.move(1);
+        if (Gdx.input.isKeyJustPressed(Input.Keys.PAGE_UP)) forge.move(-5);
+        if (Gdx.input.isKeyJustPressed(Input.Keys.PAGE_DOWN)) forge.move(5);
     }
 
     private void drawForge() {

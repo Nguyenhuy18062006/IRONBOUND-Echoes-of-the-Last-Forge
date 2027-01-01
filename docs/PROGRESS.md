@@ -1,5 +1,18 @@
 # Tiến độ thực tế
 
+## R5.3.2 · M4, Lò Rèn Tro Tàn
+
+- Giao diện ba cột theo concept, dùng nền, icon, khung và hai font runtime. Năm tab độc lập gồm Rèn mới, Cường hóa, Sửa chữa, Bảo hộ và Khảm Rune. Số lượng nguyên liệu, giá, trang bị, cấp yêu cầu nếu có, độ bền và xác suất lấy từ model hiện hành.
+- Bản xem trước dùng cùng công thức chỉ số với trang bị. Hiển thị kết quả dự kiến khi thành công, xác suất tới 0,01%, số lần hụt và nguy cơ mất đồ. Khung xác nhận chặn nhấn lặp và kiểm lại công thức trước khi trừ tiền. Nút Hủy giữ nguyên save và RNG.
+- **PASS mô phỏng** `:core:forgeSmoke :core:r521CombatSmoke`. Kiểm cả năm nghiệp vụ, kết quả an toàn/phá hủy/pity, dữ liệu xem trước, phiếu xác nhận cũ, khóa chương/lớp, túi rỗng, giới hạn hạng, sửa đồ còn giữ ở 0 độ bền và sáu cấu hình vũ khí. Ca này dùng dữ liệu thử có kiểm soát.
+- **PASS Desktop** 960×540, 1280×720 và 1920×1080. Replay kiểm chuột, cuộn, xác nhận, hủy, cường hóa và sửa chữa qua màn chơi thật, sau đó đọc file save riêng để so kết quả. [Bằng chứng](../build/qa/r532-final/m4-forge) · [Cách chạy](../tools/qa/README.md#rpg-trại-tro-tàn).
+- **PASS WebGL** ở cửa sổ trình duyệt rộng 960, 1280 và 1920 px. Canvas giữ 960×540. Chrome qua HTTP kiểm bấm trực tiếp năm tab, cuộn danh sách và từ chối cường hóa thiếu nguyên liệu, bản lưu giữ nguyên. [960](../build/qa/r532-final/m4-forge/web-final-960/result.log) · [1280](../build/qa/r532-final/m4-forge/web-final-1280/result.log) · [1920](../build/qa/r532-final/m4-forge/web-final-1920/result.log).
+- **PASS build Desktop/Web** `.\gradlew.bat --offline :core:r521Regression :lwjgl3:installDist :html:standalone`. [Build](../build/qa/r532-final/m4-forge/build-final.log). Dọn 9.679.360 byte gồm ảnh trùng của hai lượt Web sơ bộ và class của công cụ QA. Đóng gói EXE mới **NOT RUN** theo thứ tự phát hành đã điều chỉnh.
+
+Theo điều chỉnh của chủ dự án, chốt Forge và lỗi gameplay nghiêm trọng còn lại của M4. Khi bốn lớp hoạt động ổn định, tiếp tục chiến dịch M5 theo từng chương. Các lỗi thẩm mỹ và tinh chỉnh hiệu ứng được ghi backlog để rà tập trung sau khi tuyến truyện hoàn chỉnh. Đóng gói EXE/Web và nghiệm thu toàn diện ở mốc phát hành.
+
+Bước tiếp theo là nối điểm nhả thực vào mô phỏng và cho đạn hướng xuống quái thấp cùng tầng trước mặt theo lựa chọn của chủ dự án. Chỉ chạy lại các case bị ảnh hưởng và hồi quy lõi bốn lớp. Gói `IRONBOUND_CHAPTERS_LOADING.zip` chưa tìm thấy ở đường dẫn Downloads được chỉ định hoặc trong Drive đã kết nối. Đối chiếu lại nguồn khi đến phần loading M5. Sáu chỉnh sửa riêng và hai file chỉ thị vẫn nằm ngoài commit.
+
 ## R5.3.2 · M4, frame nhả mặt đất và đòn địch
 
 - **PASS 32/32 replay Desktop.** Bốn lớp dùng Bow và Magic, bắn thường và tích lực ở hai hướng. VFX nằm đúng điểm nhả đã đo trên các frame 10/14 của Bow và 26/30 của Magic. [Lệnh](../tools/qa/README.md#frame-nhả-bowmagic-mặt-đất) · [Frame và trace](../build/qa/r532-final/m4-ground).

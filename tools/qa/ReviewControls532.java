@@ -29,6 +29,8 @@ public final class ReviewControls532 extends ApplicationAdapter {
     private final boolean rpg;
     private final DesktopSaveStore saves;
     private int frame, key, click, button;
+    private int pointerX = -1, pointerY = -1, forgeWait;
+    private String beforeForge;
     private int crossings;
     private boolean triedLockedGate;
     private PlatformSession beforeCrossing;
@@ -69,6 +71,8 @@ public final class ReviewControls532 extends ApplicationAdapter {
             if (name.equals("isKeyJustPressed") || name.equals("isKeyPressed")) return (int) args[0] == key;
             if (name.equals("isButtonJustPressed")) return (int) args[0] == click;
             if (name.equals("isButtonPressed")) return (int) args[0] == button;
+            if (name.equals("getX") && pointerX >= 0) return pointerX;
+            if (name.equals("getY") && pointerY >= 0) return pointerY;
             return m.invoke(input, args);
         });
         Gdx.graphics = (Graphics) Proxy.newProxyInstance(Graphics.class.getClassLoader(), new Class<?>[] {Graphics.class},
@@ -393,30 +397,123 @@ public final class ReviewControls532 extends ApplicationAdapter {
                 key = Input.Keys.ESCAPE;
                 break;
             case 14:
+                prepareForge(room);
                 positionAtService(room, 234);
                 key = Input.Keys.F;
                 break;
             case 15:
                 require("FORGE".equals(screen), "F mở lò rèn");
+                beforeForge = saves.read();
                 screenshot = "forge";
                 break;
             case 16:
+                forgePointer(180, 317);
+                Gdx.input.getInputProcessor().scrolled(0, 7);
+                break;
+            case 17: {
+                Object forge = ReviewBench.get(game, "forge");
+                require((int) ReviewBench.get(forge, "index") == 7 && beforeForge.equals(saves.read()),
+                    "Cuộn danh sách dài không sửa bản lưu");
+                forgeClick(296, 464);
+                break;
+            }
+            case 18:
+                capture("refine-before");
+                key = Input.Keys.ENTER;
+                break;
+            case 19:
+                screenshot = "refine-confirm";
+                require((boolean) ReviewBench.get(ReviewBench.get(game, "forge"), "confirming"), "Cường hóa mở xác nhận");
+                key = Input.Keys.ENTER;
+                break;
+            case 20:
+                require(beforeForge.equals(saves.read()), "Xác nhận nhanh không trừ phí");
                 key = Input.Keys.ESCAPE;
                 break;
-            case 17:
+            case 21:
+                require(beforeForge.equals(saves.read()), "Hủy xác nhận không trừ phí");
+                key = Input.Keys.ENTER;
+                break;
+            case 22:
+            case 27:
+                if (++forgeWait <= 19) frame--;
+                else forgeWait = 0;
+                break;
+            case 23: key = Input.Keys.ENTER; break;
+            case 24: {
+                PlatformSave refined = PlatformSave.parse(saves.read());
+                JsonValue gear = new JsonReader().parse(refined.economy.gear);
+                JsonValue hammer = gear.require("conditions").require("forge_hammer");
+                require(hammer.getInt(1) == 1 && hammer.getInt(0) == 56 && refined.economy.gold == 65
+                    && refined.economy.items.get("coal") == 1 && refined.economy.items.get("scrap") == 3,
+                    "Cường hóa qua giao diện giữ độ bền và chỉ tính chi phí một lần");
+                screenshot = "refine-after";
+                break;
+            }
+            case 25: forgeClick(480, 464); break;
+            case 26:
+                capture("repair-before");
+                key = Input.Keys.ENTER;
+                break;
+            case 28: key = Input.Keys.ENTER; break;
+            case 29: {
+                PlatformSave repaired = PlatformSave.parse(saves.read());
+                JsonValue hammer = new JsonReader().parse(repaired.economy.gear).require("conditions").require("forge_hammer");
+                require(hammer.getInt(0) == 80 && hammer.getInt(1) == 1 && repaired.economy.gold == 62
+                    && repaired.economy.items.get("scrap") == 2, "Sửa chữa qua giao diện trả đúng giá và giữ hạng");
+                screenshot = "repair-after";
+                break;
+            }
+            case 30: forgeClick(664, 464); break;
+            case 31:
+                screenshot = "ward-locked";
+                require((int) ReviewBench.get(ReviewBench.get(game, "forge"), "mode") == 3, "Bấm tab Bảo hộ");
+                break;
+            case 32: forgeClick(848, 464); break;
+            case 33:
+                screenshot = "socket-empty";
+                require((int) ReviewBench.get(ReviewBench.get(game, "forge"), "mode") == 4, "Bấm tab Khảm Rune");
+                break;
+            case 34: key = Input.Keys.ESCAPE; break;
+            case 35:
                 require("PLATFORMER_ROOM".equals(screen), "Thoát lò rèn đúng Trại");
                 PlatformSave finalSave = PlatformSave.parse(saves.read());
                 require(finalSave.economy.visitedForge && finalSave.economy.visitedShop
                     && finalSave.economy.items.get("health_potion") == 3
                     && new JsonReader().parse(finalSave.economy.gear).require("storage").getInt("health_potion") == 1,
                     "Bản lưu giữ giao dịch và hai mục tiêu phụ");
-                System.out.println("PASS Desktop Tab/F, trang bi, thuong nhan, kho, lo ren va luu RPG");
+                System.out.println("PASS Desktop RPG + Forge tabs, scroll, cancel, refine, repair and persisted equipment");
                 Gdx.app.exit();
                 return;
             default: throw new AssertionError("Bước replay RPG không hợp lệ");
         }
         game.render();
         if (screenshot != null) capture(screenshot);
+    }
+
+    private void prepareForge(PlatformerView room) {
+        // Bố trí tài nguyên thật và một lần rèn tất định trong ô QA riêng.
+        JsonValue snapshot = new JsonReader().parse(room.snapshot().toJson());
+        JsonValue economy = snapshot.require("economy");
+        economy.require("gold").set(80L, null);
+        economy.require("items").addChild("coal", new JsonValue(2L));
+        economy.require("items").require("scrap").set(5L, null);
+        JsonValue gear = economy.require("gear");
+        gear.require("conditions").require("forge_hammer").get(0).set(56L, null);
+        long seed = 0;
+        while (new java.util.Random(seed).nextInt(10_000) >= 9000) seed++;
+        gear.require("seed").set(seed, null);
+        room.rpg().restoreEconomy(PlatformSave.parse(snapshot.toJson(JsonWriter.OutputType.json)));
+    }
+
+    private void forgePointer(int x, int y) {
+        pointerX = x * Gdx.graphics.getWidth() / 960;
+        pointerY = (540 - y) * Gdx.graphics.getHeight() / 540;
+    }
+
+    private void forgeClick(int x, int y) {
+        forgePointer(x, y);
+        click = button = Input.Buttons.LEFT;
     }
 
     private void positionAtService(PlatformerView room, float x) {
