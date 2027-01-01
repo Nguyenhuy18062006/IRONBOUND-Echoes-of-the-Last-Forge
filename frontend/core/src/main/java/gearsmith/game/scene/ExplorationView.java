@@ -645,21 +645,7 @@ public final class ExplorationView implements CampaignPanels.Inventory, Campaign
     }
 
     private boolean wear(String slot, int every, boolean receivedHit) {
-        String id = gear.equipped(slot);
-        if (id == null || !items.containsKey(id)) return false;
-        JsonValue definition = campaign.require("items").require(id);
-        GearLedger.Item item = gear.item(definition);
-        if (item.durability <= 0) return false;
-        int count = receivedHit ? ++item.hits : ++item.uses;
-        if (every > 1 && count % every != 0) return false;
-        if (--item.durability == 0) {
-            if (item.ward > 0) item.ward--;
-            else if (!"rune".equals(definition.getString("kind"))) {
-                items.remove(id);
-                gear.remove(id);
-            }
-        }
-        return true;
+        return gear.wear(slot, every, receivedHit, campaign.require("items"), items);
     }
 
     public void restoreEconomy(CampaignSave before) {

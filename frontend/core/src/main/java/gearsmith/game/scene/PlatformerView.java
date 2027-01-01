@@ -15,6 +15,7 @@ import com.badlogic.gdx.utils.JsonValue;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import gearsmith.game.application.CampaignPanels;
 import gearsmith.game.application.PlatformSession;
+import gearsmith.game.application.PlatformRpg;
 import gearsmith.game.application.PlatformTutorial;
 import gearsmith.game.application.PlatformTutorial.Lesson;
 import gearsmith.game.assets.R521Assets;
@@ -119,6 +120,7 @@ public final class PlatformerView implements Disposable {
     private boolean controlHints = true;
     private boolean developerMenu, developerToggleConsumed, telemetry;
     private PlatformSceneData.Arrival roomRequested;
+    private String serviceRequested;
     private int developerSelection;
     private final com.badlogic.gdx.math.Matrix4 hudTransform = new com.badlogic.gdx.math.Matrix4();
     private final com.badlogic.gdx.math.Matrix4 normalTransform = new com.badlogic.gdx.math.Matrix4();
@@ -289,6 +291,7 @@ public final class PlatformerView implements Disposable {
         session = new PlatformSession(motion, dodge, encounter, combatInputs, progression,
             R5GameplayData.readRewards(baseArt.manifest().require("campaign").require("enemyXp")), weaponSchool,
             speedScale, baseEmber, scene, camp);
+        session.useRpg(new PlatformRpg(baseArt.manifest().require("campaign"), heroData, FAMILIES[family]));
         if (save != null) session.restore(save, world);
         else if (!camp && developer) session.acceptQuest();
         bindSession();
@@ -328,6 +331,7 @@ public final class PlatformerView implements Disposable {
         progression = session.progression();
         combatInputs = session.combat();
         encounter.useProjectileOrigin(this::airWeaponOrigin);
+        syncWeaponPresentation();
     }
 
     private boolean airWeaponOrigin(float x, float y, int facing, float[] worldPoint) {
@@ -386,13 +390,30 @@ public final class PlatformerView implements Disposable {
     }
 
     public PlatformSave snapshot() {
-        return session.snapshot(scene, spawn.spawnId, heroId(), FAMILIES[family]);
+        return session.snapshot(scene, spawn.spawnId, heroId(), session.rpg().family());
     }
 
     public boolean canSave() { return !qaShortcuts && enemyType == 0 && testLevel == 1; }
 
     public boolean canOpenJournal() { return encounter.health() > 0 && !controlsOpen() && !developerMenu; }
     public CampaignPanels.Journal journal() { return session; }
+    public boolean canOpenInventory() { return canOpenJournal() && !encounter.charging(); }
+    public PlatformRpg rpg() { return session.rpg(); }
+
+    public void syncWeaponPresentation() {
+        String currentSchool = session.rpg().school();
+        if (currentSchool.equals(weaponSchool)) return;
+        family = indexOf(FAMILIES, session.rpg().family());
+        weaponSchool = currentSchool;
+    }
+
+    public void play(String cue) { audio.play(cue); }
+
+    public String takeServiceRequest() {
+        String pending = serviceRequested;
+        serviceRequested = null;
+        return pending;
+    }
     public void replayTutorial() { session.tutorial().restart(); }
 
     public boolean canRespawn() { return encounter.health() == 0 && defeatTime >= 0.64f; }
@@ -603,6 +624,8 @@ public final class PlatformerView implements Disposable {
     private void advance(float dt) {
         visualTime += dt;
         if (encounter.health() > 0 && controls.pressed(Action.TUTORIAL)) session.tutorial().skip();
+        if (controls.pressed(Action.QUICK_ONE)) rpg().requestConsumable("health_potion");
+        if (controls.pressed(Action.QUICK_TWO)) rpg().requestConsumable("energy_potion");
         if (controls.pressed(Action.INTERACT) && !encounter.actionLocked() && !dodge.active()) {
             Exploration.Prop prop = nearbyOpeningProp();
             if (prop != null) {
@@ -610,6 +633,10 @@ public final class PlatformerView implements Disposable {
                     case "talk_blacksmith": session.acceptQuest(); break;
                     case "collect_journal": session.collectJournal(); break;
                     case "rest": session.restAtCamp(); break;
+                    default:
+                        rpg().visitService(prop.interaction);
+                        serviceRequested = prop.interaction;
+                        break;
                 }
                 clearPendingInput();
                 return;
@@ -656,14 +683,21 @@ public final class PlatformerView implements Disposable {
 
     private Exploration.Prop nearbyOpeningProp() {
         if (!motion.grounded() || encounter.health() == 0) return null;
+        Exploration.Prop nearest = null;
+        float reach = INTERACTION_REACH;
         for (Exploration.Prop prop : props) {
             boolean available = camp ? "talk_blacksmith".equals(prop.interaction) && !session.questStarted()
                 || "rest".equals(prop.interaction) && session.canRestAtCamp()
+                || "open_forge".equals(prop.interaction) || "open_shop".equals(prop.interaction)
+                || "talk_merchant".equals(prop.interaction) || "open_storage".equals(prop.interaction)
                 : "collect_journal".equals(prop.interaction) && !session.journalCollected();
-            if (available && Math.abs(prop.x - motion.x()) <= INTERACTION_REACH
-                && Math.abs(prop.y - motion.y()) < 4) return prop;
+            float distance = Math.abs(prop.x - motion.x());
+            if (available && distance <= reach && Math.abs(prop.y - motion.y()) < 4) {
+                nearest = prop;
+                reach = distance;
+            }
         }
-        return null;
+        return nearest;
     }
 
     private void tick(int horizontal, int climb, boolean jumpHeld, boolean secondaryHeld, boolean guard) {
@@ -694,7 +728,11 @@ public final class PlatformerView implements Disposable {
             dashEffects.sample(binding, frame, motion.x(), world.height - motion.y(), motion.facing());
         }
         if (!camp) updateCombat(secondaryHeld, guard);
-        else primaryPending = secondaryPending = reloadPending = false;
+        else {
+            session.resolveCombat(false, false, false, false, false);
+            primaryPending = secondaryPending = reloadPending = false;
+        }
+        syncWeaponPresentation();
         String next = motionPose();
         if ("idle".equals(next)) {
             if (!next.equals(pose)) idleBreathing.restart();
@@ -1273,8 +1311,16 @@ public final class PlatformerView implements Disposable {
         if (encounter.health() == 0) return canRespawn() ? controls.label(Action.INTERACT) + " · Hồi sinh tại Trại" : "";
         Exploration.Prop prop = nearbyOpeningProp();
         if (prop != null) {
-            String action = "rest".equals(prop.interaction) ? "Nghỉ bên lửa trại"
-                : camp ? "Nói chuyện với thợ trưởng" : "Thu nhật ký";
+            String action;
+            switch (prop.interaction) {
+                case "rest": action = "Nghỉ bên lửa trại"; break;
+                case "talk_blacksmith": action = "Nói chuyện với thợ trưởng"; break;
+                case "open_forge": action = "Xem lò rèn"; break;
+                case "open_shop":
+                case "talk_merchant": action = "Giao dịch với thương nhân"; break;
+                case "open_storage": action = "Mở kho đồ"; break;
+                default: action = "Thu nhật ký";
+            }
             return controls.label(Action.INTERACT) + " · " + action;
         }
         PlatformSceneData.Gate gate = nearbyGate();
@@ -1444,8 +1490,9 @@ public final class PlatformerView implements Disposable {
         }
 
         public PlatformSceneData.Arrival resume(PlatformSave save) {
-            heroIndex(save.hero);
+            int hero = heroIndex(save.hero);
             indexOf(FAMILIES, save.family);
+            PlatformRpg.validateSave(baseArt.manifest().require("campaign"), baseArt.manifest().require("heroes").get(hero), save);
             return scenes.arrival(save.scene, save.spawn);
         }
 

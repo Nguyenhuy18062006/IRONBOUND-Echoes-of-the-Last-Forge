@@ -12,7 +12,7 @@ import java.util.TreeMap;
 
 /** Điểm nghỉ và tiến trình của lát cắt platformer. */
 public final class PlatformSave {
-    private static final int VERSION = 3;
+    private static final int VERSION = 4;
     private static final String FORMAT = "ironbound-platformer";
     public final String scene, spawn, hero, family;
     public final int health, ammunition, experience;
@@ -22,11 +22,21 @@ public final class PlatformSave {
     public final float[] skillPools;
     public final String[] rewarded;
     public final Map<String, EnemyState> enemies;
+    public final Economy economy;
 
     public PlatformSave(String scene, String spawn, String hero, String family, int health, int ammunition,
                         int experience, float stamina, float dashRecovery, float attackRecovery,
                         float[] skillPools, String[] rewarded, Map<String, EnemyState> enemies,
                         boolean questStarted, boolean journalCollected, int tutorialProgress) {
+        this(scene, spawn, hero, family, health, ammunition, experience, stamina, dashRecovery, attackRecovery,
+            skillPools, rewarded, enemies, questStarted, journalCollected, tutorialProgress, null);
+    }
+
+    public PlatformSave(String scene, String spawn, String hero, String family, int health, int ammunition,
+                        int experience, float stamina, float dashRecovery, float attackRecovery,
+                        float[] skillPools, String[] rewarded, Map<String, EnemyState> enemies,
+                        boolean questStarted, boolean journalCollected, int tutorialProgress, Economy economy) {
+        this.economy = economy;
         this.scene = scene;
         this.spawn = spawn;
         this.hero = hero;
@@ -82,13 +92,13 @@ public final class PlatformSave {
             identifier(data.require("hero")), identifier(data.require("family")), integer(data.require("health")),
             integer(data.require("ammunition")), integer(data.require("experience")), nonnegative(data.require("stamina")),
             nonnegative(data.require("dashRecovery")), nonnegative(data.require("attackRecovery")), pools, rewarded, enemies,
-            questStarted, journalCollected, tutorialProgress);
+            questStarted, journalCollected, tutorialProgress, version >= 4 ? Economy.parse(data.require("economy")) : null);
     }
 
     public String toJson() {
         JsonValue data = new JsonValue(JsonValue.ValueType.object);
         data.addChild("format", new JsonValue(FORMAT));
-        data.addChild("version", new JsonValue(VERSION));
+        data.addChild("version", new JsonValue(economy == null ? 3 : VERSION));
         data.addChild("scene", new JsonValue(scene));
         data.addChild("spawn", new JsonValue(spawn));
         data.addChild("hero", new JsonValue(hero));
@@ -116,6 +126,7 @@ public final class PlatformSave {
             states.addChild(entry.getKey(), state);
         }
         data.addChild("enemies", states);
+        if (economy != null) data.addChild("economy", economy.encode());
         return data.toJson(JsonWriter.OutputType.json);
     }
 
@@ -150,6 +161,55 @@ public final class PlatformSave {
             throw new IllegalArgumentException("Chỉ số bản lưu không hợp lệ");
         }
         return number;
+    }
+
+    public static final class Economy {
+        public final int gold, healUses;
+        public final boolean visitedForge, visitedShop;
+        public final Map<String, Integer> items;
+        public final String gear;
+
+        public Economy(int gold, Map<String, Integer> items, String gear,
+                       boolean visitedForge, boolean visitedShop, int healUses) {
+            this.gold = gold;
+            this.items = Collections.unmodifiableMap(new TreeMap<>(items));
+            this.gear = gear;
+            this.visitedForge = visitedForge;
+            this.visitedShop = visitedShop;
+            this.healUses = healUses;
+        }
+
+        private static Economy parse(JsonValue data) {
+            if (!data.isObject() || !data.require("items").isObject() || !data.require("gear").isObject()) {
+                throw new IllegalArgumentException("Dữ liệu RPG platformer không hợp lệ");
+            }
+            Map<String, Integer> items = new TreeMap<>();
+            for (JsonValue item : data.require("items")) {
+                int count = integer(item);
+                if (count == 0 || item.name.isEmpty() || items.put(item.name, count) != null) {
+                    throw new IllegalArgumentException("Số lượng vật phẩm không hợp lệ");
+                }
+            }
+            int healUses = integer(data.require("healUses"));
+            if (healUses > 3) throw new IllegalArgumentException("Số lần hồi máu không hợp lệ");
+            return new Economy(integer(data.require("gold")), items, data.require("gear").toJson(JsonWriter.OutputType.json),
+                flag(data, "visitedForge"), flag(data, "visitedShop"), healUses);
+        }
+
+        private JsonValue encode() {
+            JsonValue data = new JsonValue(JsonValue.ValueType.object);
+            data.addChild("gold", new JsonValue(gold));
+            data.addChild("visitedForge", new JsonValue(visitedForge));
+            data.addChild("visitedShop", new JsonValue(visitedShop));
+            data.addChild("healUses", new JsonValue(healUses));
+            JsonValue inventory = new JsonValue(JsonValue.ValueType.object);
+            for (Map.Entry<String, Integer> item : items.entrySet()) {
+                inventory.addChild(item.getKey(), new JsonValue(item.getValue().longValue()));
+            }
+            data.addChild("items", inventory);
+            data.addChild("gear", new JsonReader().parse(gear));
+            return data;
+        }
     }
 
     public static final class EnemyState {

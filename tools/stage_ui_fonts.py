@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "frontend/assets/fonts"
 PUNCTUATION = "•…‘’“”–—−←→↑↓"
-VIETNAMESE = "ĂăÂâÊêÔôƠơƯưĐđ" + "".join(map(chr, range(0x1EA0, 0x1EFA)))
+VIETNAMESE = "ĂăÂâÊêĨĩÔôƠơŨũƯưĐđ" + "".join(map(chr, range(0x1EA0, 0x1EFA)))
 
 
 def stage(source, name, size, weight):

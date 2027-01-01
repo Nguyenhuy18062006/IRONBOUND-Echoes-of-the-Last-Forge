@@ -1,5 +1,22 @@
 # Tiến độ thực tế
 
+## R5.3.2 · M4, RPG tại Trại Tro Tàn và lối vào Hầm
+
+Kế thừa `c38c7f9` trên `r521/architecture-refactor`. Tab mở túi đồ và trang bị. F tại lò rèn, quầy hoặc NPC thương nhân và kho mở các bảng dùng chung với chiến dịch. `PlatformRpg` dùng danh mục, công thức, độ bền và kinh tế R5. Ba loại trang bị vũ khí đổi bộ đòn theo họ. Cờ ghé lò rèn và cửa hàng hiện trong nhật ký. Thu nhật ký Hầm nhận một vật phẩm `journal` theo manifest và giữ nguyên luật thưởng 54 EXP của ba địch.
+
+| Phạm vi | Kết quả |
+| --- | --- |
+| Mô phỏng RPG | **PASS** trang bị, chuyển đồ, giá mua/bán, rèn thành công, xác nhận lặp, nguyên liệu trong kho, dùng bình nhanh, giới hạn sở hữu và thưởng nhật ký một lần. `:core:r521Regression` chạy thêm ca RPG trong `R521CombatSmoke`. |
+| Bản lưu v4 | **PASS** giữ xu, túi, trang bị, kho, độ bền, dữ liệu rèn và hồi chiêu vật phẩm. Bản v1–v3 nhận túi khởi đầu theo lớp/họ đã lưu và bù vật phẩm nhật ký nếu cờ thu đã bật. Kiểm sai phiên bản và giới hạn túi. |
+| Build Desktop và Web | **PASS** `.\gradlew.bat --offline :core:r521Regression :lwjgl3:installDist :html:standalone`. [Log](../build/qa/r532-final/m4-rpg/build.log). |
+| Desktop, render và thao tác | **PASS** Tab, trang bị lại búa, mua bình, cất bình, F mở lò rèn và ghi save. Replay lưu riêng kiểm Continue từ v1, luồng tử trận/hồi sinh và giữ tệp lỗi. [Cách chạy](../tools/qa/README.md#rpg-trại-tro-tàn) · [RPG và ảnh](../build/qa/r532-final/m4-rpg/desktop-rpg-final) · [Continue](../build/qa/r532-final/m4-rpg/desktop-save). |
+| Desktop, lượt chơi ở chỉ số gốc | **PASS** Rogue dùng Bow, đi Trại → Hầm → Trại, hạ ba địch ở HP gốc và nhận 54 EXP. Nghỉ hồi 77 → 95 HP. [Replay đại diện](../build/qa/r532-final/m4-rpg/rogue-bow). |
+| Chrome WebGL | **PASS** Tab mở túi, tháo và trang bị lại búa bằng Enter, lưu v4, tải lại ở Hầm và về Trại nghỉ. Khởi chạy qua HTTP, gửi phím qua CDP. [Log và ảnh](../build/qa/r532-final/m4-rpg/web-final). |
+
+Đối chiếu hình ảnh túi đồ phát hiện atlas thiếu bốn glyph Ĩ/ĩ/Ũ/ũ. Đã thêm vào hai atlas hiện hành, giữ hai mặt chữ, mật độ và cỡ HUD. Bảng túi/cửa hàng/kho hiện nhãn của nhóm đang chọn. Thử lò rèn qua bảng Desktop và giao dịch rèn qua mô phỏng. Thi triển Rune, thưởng các chương và chuyển bản lưu chiến dịch thuộc M5.
+
+M4 còn mở cho socket projectile mặt đất, tích lực và nghiệm thu hình ảnh/âm thanh, kỹ năng, địch cùng các ca hiệu năng còn thiếu. M5–M7 tiếp tục chờ cổng M4. Sáu chỉnh sửa có sẵn và hai file chỉ thị nằm ngoài commit này.
+
 ## R5.3.2 · Điểm bàn giao sang phiên tiếp theo
 
 Tiếp tục theo `IRONBOUND_R532_CODEX_MASTER_CLEANUP.md` ở gốc workspace. Mốc kỹ thuật `bb52b3fe9214902ad37d604a7f92668ce539bcb6` đã push và xác minh trên `r521/architecture-refactor`. Các sửa đổi riêng trong `docs/CLEANUP_R53.md`, `docs/PROGRESS_R521.md`, `tools/R4Smoke.java`, `tools/import_r4.py`, `tools/qa/ReviewCharge.java` và `tools/qa/run_r531.py` vẫn nằm ngoài commit. Hai file chỉ thị vẫn ở workspace.

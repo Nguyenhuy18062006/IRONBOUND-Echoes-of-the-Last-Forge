@@ -68,6 +68,19 @@ java --enable-native-access=ALL-UNNAMED -cp "$review;$libs" ReviewOpeningPlay he
 
 Tham số lần lượt là ID lớp, thư mục đầu ra, chiều rộng và họ Native/Bow/Magic theo mã 0/1/2. Bài thử dùng menu Developer để chọn Bow/Magic ở Trại sau đó dùng các thao tác chơi bình thường. Lượt đạt khi nhặt nhật ký, leo hai thang, hạ cả ba chuột ở HP gốc, về Trại với đúng 54 XP và nghỉ để hồi HP. Mỗi lượt lưu các frame đại diện trong thư mục đầu ra.
 
+## RPG Trại Tro Tàn
+
+Dùng một thư mục mới cho từng lượt để QA khởi tạo túi đồ gốc. Bài Desktop bố trí tọa độ cạnh quầy, kho và lò rèn. Input Tab/F, giao dịch trong bảng và ghi bản lưu chạy qua vòng render LWJGL3.
+
+```powershell
+$review = 'build/qa/rpg-camp'
+$libs = 'frontend/lwjgl3/build/install/lwjgl3/lib/*'
+New-Item -ItemType Directory -Force $review | Out-Null
+javac -encoding UTF-8 -cp $libs -d $review tools/qa/ReviewBench.java tools/qa/R531ReviewCapture.java tools/qa/ReviewControls532.java
+java --enable-native-access=ALL-UNNAMED -cp "$review;$libs" ReviewControls532 "$review/desktop" 960 rpg
+python -X utf8 tools/qa/run_web_smoke.py --save --output "$review/web"
+```
+
 ## WebGL
 
 Máy chủ HTTP cục bộ phục vụ `frontend/html/build/standalone` cùng `dev.html` cho Developer Mode. Mở Chrome với hồ sơ kiểm thử riêng, `--window-size=960,540` và `--remote-debugging-port=19491`. Chạy bằng Node có WebSocket tích hợp và Python có Pillow.

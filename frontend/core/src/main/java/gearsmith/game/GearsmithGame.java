@@ -27,6 +27,7 @@ import gearsmith.game.scene.ExplorationView;
 import gearsmith.game.scene.PlatformerBindings;
 import gearsmith.game.scene.PlatformerBindings.Action;
 import gearsmith.game.scene.PlatformerView;
+import gearsmith.game.application.CampaignPanels;
 import gearsmith.game.scene.PlatformSceneData;
 import gearsmith.game.ui.GameSettings;
 import gearsmith.game.ui.CinematicView;
@@ -78,6 +79,7 @@ public final class GearsmithGame extends ApplicationAdapter {
     private PlatformerBindings controls;
     private Screen pauseReturn = Screen.CAMPAIGN;
     private Screen journalReturn = Screen.CAMPAIGN;
+    private Screen panelReturn = Screen.CAMPAIGN;
     private R5Audio audio;
     private CinematicView cinematic;
     private R5ClassSelection classes;
@@ -230,7 +232,9 @@ public final class GearsmithGame extends ApplicationAdapter {
             if (screen == Screen.JOURNAL) drawJournal();
             return;
         }
-        if (screen == Screen.CAMPAIGN && !developerMode && !exploration.dead() && controls.pressed(Action.CHARACTER)) {
+        boolean bagAvailable = screen == Screen.CAMPAIGN && !developerMode && !exploration.dead()
+            || screen == Screen.PLATFORMER_ROOM && platformerRoom.canOpenInventory();
+        if (bagAvailable && controls.pressed(Action.CHARACTER)) {
             openInventory(R5InventoryView.Mode.BAG);
             drawInventory();
             return;
@@ -298,6 +302,7 @@ public final class GearsmithGame extends ApplicationAdapter {
                     savePreview();
                 } else if (arrival != null) openPlatformerRoom(arrival, true, null);
                 drawPlatformer(dt);
+                handlePlatformerService();
                 return;
             }
             pauseFrom(Screen.PLATFORMER_ROOM);
@@ -497,53 +502,91 @@ public final class GearsmithGame extends ApplicationAdapter {
             exploration.rest();
             saveCampaign();
         }
-        else if ("open_forge".equals(request)) {
-            if (forge == null) forge = new R5ForgeView(assets, menuArt);
-            forge.open(exploration);
-            if (exploration.previewTutorialForge()) saveCampaign();
-            show(Screen.FORGE);
+        else if ("open_forge".equals(request)) openForge();
+    }
+
+    private void handlePlatformerService() {
+        if (platformerRoom.rpg().takeSaveDirty()) savePreview();
+        String request = platformerRoom.takeServiceRequest();
+        if ("open_forge".equals(request)) openForge();
+        else if ("open_shop".equals(request) || "talk_merchant".equals(request)) openInventory(R5InventoryView.Mode.SHOP);
+        else if ("open_storage".equals(request)) openInventory(R5InventoryView.Mode.STORAGE);
+    }
+
+    private void openForge() {
+        panelReturn = screen;
+        if (forge == null) forge = new R5ForgeView(assets, menuArt);
+        forge.open(forgeState());
+        if (panelReturn == Screen.CAMPAIGN && exploration.previewTutorialForge()) saveCampaign();
+        show(Screen.FORGE);
+    }
+
+    private CampaignPanels.Forge forgeState() {
+        return panelReturn == Screen.PLATFORMER_ROOM ? platformerRoom.rpg() : exploration;
+    }
+
+    private CampaignPanels.Inventory inventoryState() {
+        return panelReturn == Screen.PLATFORMER_ROOM ? platformerRoom.rpg() : exploration;
+    }
+
+    private Runnable panelRollback() {
+        if (panelReturn == Screen.PLATFORMER_ROOM) {
+            PlatformSave before = platformerRoom.snapshot();
+            return () -> platformerRoom.rpg().restoreEconomy(before);
         }
+        CampaignSave before = exploration.snapshot();
+        return () -> exploration.restoreEconomy(before);
+    }
+
+    private boolean savePanelChange(Runnable rollback) {
+        boolean saved = panelReturn == Screen.PLATFORMER_ROOM ? savePreview() : saveCampaign();
+        if (!saved) rollback.run();
+        if (panelReturn == Screen.PLATFORMER_ROOM) platformerRoom.syncWeaponPresentation();
+        return saved;
     }
 
     private void openInventory(R5InventoryView.Mode mode) {
+        panelReturn = screen;
         if (inventory == null) inventory = new R5InventoryView(assets, menuArt);
-        inventory.open(exploration, mode);
+        inventory.open(inventoryState(), mode);
         show(Screen.INVENTORY);
     }
 
     private void updateInventory() {
+        CampaignPanels.Inventory state = inventoryState();
         viewport.unproject(pointer.set(Gdx.input.getX(), Gdx.input.getY()));
         boolean click = Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
         if (controls.pressed(Action.PAUSE) || controls.pressed(Action.CHARACTER)
             || (click && inventory.overBack(pointer))) {
-            show(Screen.CAMPAIGN);
+            show(panelReturn);
             return;
         }
-        if (click && inventory.overTab(pointer)) inventory.tab(exploration);
+        if (click && inventory.overTab(pointer)) inventory.tab(state);
         else if (Gdx.input.isKeyJustPressed(Input.Keys.T) || (click && inventory.overRepair(pointer))) {
-            CampaignSave before = exploration.snapshot();
-            if (inventory.repairSelected(exploration)) {
-                if (!saveCampaign()) exploration.restoreEconomy(before);
-                else notice = "Đã sửa bằng bộ sửa chữa.";
-                inventory.refresh(exploration);
+            Runnable rollback = panelRollback();
+            if (inventory.repairSelected(state)) {
+                if (savePanelChange(rollback)) notice = "Đã sửa bằng bộ sửa chữa.";
+                inventory.refresh(state);
             }
         }
         else if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER) || (click && inventory.overAction(pointer))) {
-            CampaignSave before = exploration.snapshot();
-            if (!inventory.activate(exploration)) notice = "Chưa thể thực hiện thao tác này.";
+            Runnable rollback = panelRollback();
+            if (!inventory.activate(state)) notice = "Chưa thể thực hiện thao tác này.";
             else if (inventory.staysOpenAfterAction()) {
-                if (!saveCampaign()) exploration.restoreEconomy(before);
-                else if (inventory.mode() == R5InventoryView.Mode.SHOP) notice = "Đã giao dịch.";
-                else if (inventory.mode() == R5InventoryView.Mode.STORAGE) notice = "Đã chuyển vật phẩm.";
-                else notice = "Đã cập nhật trang bị.";
-                inventory.refresh(exploration);
-            } else show(Screen.CAMPAIGN);
+                if (savePanelChange(rollback)) {
+                    if (inventory.mode() == R5InventoryView.Mode.SHOP) notice = "Đã giao dịch.";
+                    else if (inventory.mode() == R5InventoryView.Mode.STORAGE) notice = "Đã chuyển vật phẩm.";
+                    else notice = "Đã cập nhật trang bị.";
+                }
+                inventory.refresh(state);
+            } else show(panelReturn);
         } else if (click) inventory.select(pointer);
         if (Gdx.input.isKeyJustPressed(Input.Keys.LEFT)) inventory.move(-1);
         if (Gdx.input.isKeyJustPressed(Input.Keys.RIGHT)) inventory.move(1);
         if (Gdx.input.isKeyJustPressed(Input.Keys.UP)) inventory.move(-5);
         if (Gdx.input.isKeyJustPressed(Input.Keys.DOWN)) inventory.move(5);
-        if (inventory.mode() == R5InventoryView.Mode.BAG && exploration.inspectTutorialWeapon(inventory.selectedItem())) saveCampaign();
+        if (panelReturn == Screen.CAMPAIGN && inventory.mode() == R5InventoryView.Mode.BAG
+            && exploration.inspectTutorialWeapon(inventory.selectedItem())) saveCampaign();
     }
 
     private void drawInventory() {
@@ -551,7 +594,7 @@ public final class GearsmithGame extends ApplicationAdapter {
         ScreenUtils.clear(0.03f, 0.02f, 0.02f, 1);
         batch.setProjectionMatrix(viewport.getCamera().combined);
         batch.begin();
-        inventory.draw(batch, font, exploration, pointer, saveNotice.isEmpty() ? notice : saveNotice);
+        inventory.draw(batch, font, inventoryState(), pointer, saveNotice.isEmpty() ? notice : saveNotice);
         batch.end();
     }
 
@@ -584,22 +627,25 @@ public final class GearsmithGame extends ApplicationAdapter {
     private void updateForge() {
         viewport.unproject(pointer.set(Gdx.input.getX(), Gdx.input.getY()));
         boolean click = Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
-        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE) || (click && forge.overBack(pointer))) {
-            if (!forge.cancel()) show(Screen.CAMPAIGN);
+        if (controls.pressed(Action.PAUSE) || (click && forge.overBack(pointer))) {
+            if (!forge.cancel()) show(panelReturn);
         } else if (Gdx.input.isKeyJustPressed(Input.Keys.TAB) || (click && forge.overTab(pointer))) {
-            forge.nextTab(exploration);
+            forge.nextTab(forgeState());
             notice = "";
         } else if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER) || (click && forge.overAction(pointer))) {
             ForgeService.Offer offer = forge.confirm();
             if (offer != null) {
-                CampaignSave before = exploration.snapshot();
-                int result = exploration.executeForge(offer);
-                if (!saveCampaign()) exploration.restoreEconomy(before);
-                else {
+                Runnable rollback = panelRollback();
+                Integer result = panelReturn == Screen.PLATFORMER_ROOM
+                    ? platformerRoom.rpg().executeForge(offer) : Integer.valueOf(exploration.executeForge(offer));
+                if (result == null) notice = "Công thức chưa đủ điều kiện.";
+                else if (savePanelChange(rollback)) {
                     notice = result == 1 ? "Thành công" : result == 0 ? "Thất bại · Trang bị còn nguyên" : "Thất bại · Trang bị đã bị phá hủy";
-                    audio.play(result == 1 ? "forge.success" : "forge.fail_safe");
+                    String cue = result == 1 ? "forge.success" : "forge.fail_safe";
+                    if (panelReturn == Screen.PLATFORMER_ROOM) platformerRoom.play(cue);
+                    else audio.play(cue);
                 }
-                forge.refresh(exploration);
+                forge.refresh(forgeState());
             }
         } else if (click) forge.select(pointer);
         if (Gdx.input.isKeyJustPressed(Input.Keys.UP)) forge.move(-1);
@@ -611,7 +657,7 @@ public final class GearsmithGame extends ApplicationAdapter {
         ScreenUtils.clear(0.03f, 0.02f, 0.02f, 1);
         batch.setProjectionMatrix(viewport.getCamera().combined);
         batch.begin();
-        forge.draw(batch, font, exploration, pointer, saveNotice.isEmpty() ? notice : saveNotice);
+        forge.draw(batch, font, forgeState(), pointer, saveNotice.isEmpty() ? notice : saveNotice);
         batch.end();
     }
 

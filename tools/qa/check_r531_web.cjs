@@ -176,6 +176,19 @@ with Image.open(sys.argv[1]) as screen:
             camp = await label("save-camp");
         }
         assert.ok(camp.includes("1"), "Nhãn Trại phải hiển thị. " + errors.join(" | "));
+        await key("Tab", "Tab", 9);
+        await shot("platformer-bag");
+        // Mở túi tại Trại, thay đổi ô trang bị qua Enter và đối chiếu save tự động.
+        await key("ArrowRight", "ArrowRight", 39);
+        await key("ArrowRight", "ArrowRight", 39);
+        await key("Enter", "Enter", 13);
+        const gearChange = await readSave();
+        assert.equal(gearChange.scene, "camp");
+        assert.equal(gearChange.version, 4);
+        assert.equal(gearChange.economy.gear.equipped.weapon, undefined);
+        await key("Enter", "Enter", 13);
+        assert.equal((await readSave()).economy.gear.equipped.weapon, "forge_hammer");
+        await key("Escape", "Escape", 27);
         await key(" ", "Space", 32, 200);
         await delay(700);
         await key("d", "KeyD", 68, 960);
@@ -207,7 +220,9 @@ with Image.open(sys.argv[1]) as screen:
         const before = await saveToMenu();
         assert.equal(before.scene, "dungeon_entry");
         assert.equal(before.spawn, "camp.exit.0");
-        assert.equal(before.version, 3);
+        assert.equal(before.version, 4);
+        assert.equal(before.economy.gold, 30);
+        assert.equal(before.economy.items.health_potion, 3);
         assert.equal(before.quest_ember_started, true);
         assert.equal(before.tutorialProgress & 3, 3, "Save giữ hai bài di chuyển và nhảy đã thực hiện");
         // Bố trí riêng HP trong hồ sơ Chrome của ca kiểm phục hồi.

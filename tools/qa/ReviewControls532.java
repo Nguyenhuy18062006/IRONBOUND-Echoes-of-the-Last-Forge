@@ -26,6 +26,7 @@ public final class ReviewControls532 extends ApplicationAdapter {
     private GearsmithGame game;
     private final String output;
     private final boolean gates;
+    private final boolean rpg;
     private final DesktopSaveStore saves;
     private int frame, key, click, button;
     private int crossings;
@@ -40,8 +41,9 @@ public final class ReviewControls532 extends ApplicationAdapter {
     private ReviewControls532(String output, String mode) {
         this.output = output;
         gates = "gates".equals(mode) || "save".equals(mode);
-        saves = "save".equals(mode) ? new DesktopSaveStore(Paths.get(output, "qa-platformer.json")) : null;
-        game = GearsmithGame.platformerPreview(!gates, saves);
+        rpg = "rpg".equals(mode);
+        saves = "save".equals(mode) || rpg ? new DesktopSaveStore(Paths.get(output, "qa-platformer.json")) : null;
+        game = GearsmithGame.platformerPreview(!gates && !rpg, saves);
     }
 
     public static void main(String[] args) {
@@ -77,6 +79,10 @@ public final class ReviewControls532 extends ApplicationAdapter {
 
     @Override public void render() {
         key = click = button = -1;
+        if (rpg) {
+            replayRpg();
+            return;
+        }
         if (saveStep > 0) {
             replaySave();
             return;
@@ -331,6 +337,92 @@ public final class ReviewControls532 extends ApplicationAdapter {
             default: throw new AssertionError("Bước kiểm bản lưu không hợp lệ");
         }
         game.render();
+    }
+
+    private void replayRpg() {
+        PlatformerView room = (PlatformerView) ReviewBench.get(game, "platformerRoom");
+        String screen = ReviewBench.get(game, "screen").toString();
+        String screenshot = null;
+        switch (frame++) {
+            case 0: key = Input.Keys.TAB; break;
+            case 1:
+                require("INVENTORY".equals(screen), "Tab mở túi đồ trong Trại");
+                screenshot = "bag";
+                key = Input.Keys.RIGHT;
+                break;
+            case 2: break;
+            case 3: key = Input.Keys.RIGHT; break;
+            case 4: key = Input.Keys.ENTER; break;
+            case 5:
+                require(room.rpg().equipped("weapon") == null, "Enter tháo đúng búa sắt");
+                require(!new JsonReader().parse(PlatformSave.parse(saves.read()).economy.gear)
+                    .require("equipped").has("weapon"), "Thao tác trang bị ghi bản lưu");
+                break;
+            case 6: key = Input.Keys.ENTER; break;
+            case 7:
+                require("forge_hammer".equals(room.rpg().equipped("weapon")), "Enter trang bị lại");
+                key = Input.Keys.ESCAPE;
+                break;
+            case 8:
+                require("PLATFORMER_ROOM".equals(screen), "Thoát túi đúng Trại");
+                positionAtService(room, 621);
+                key = Input.Keys.F;
+                break;
+            case 9:
+                require("INVENTORY".equals(screen), "F mở cửa hàng");
+                screenshot = "shop";
+                key = Input.Keys.ENTER;
+                break;
+            case 10:
+                PlatformSave bought = PlatformSave.parse(saves.read());
+                require(bought.economy.gold == 15 && bought.economy.items.get("health_potion") == 4,
+                    "Mua bình qua cửa hàng cập nhật túi và xu");
+                key = Input.Keys.ESCAPE;
+                break;
+            case 11:
+                positionAtService(room, 1314);
+                key = Input.Keys.F;
+                break;
+            case 12:
+                require("INVENTORY".equals(screen), "F mở kho");
+                screenshot = "storage";
+                key = Input.Keys.ENTER;
+                break;
+            case 13:
+                require(Integer.valueOf(1).equals(room.rpg().storage().get("health_potion")), "Cất bình hồi phục vào kho qua Enter");
+                key = Input.Keys.ESCAPE;
+                break;
+            case 14:
+                positionAtService(room, 234);
+                key = Input.Keys.F;
+                break;
+            case 15:
+                require("FORGE".equals(screen), "F mở lò rèn");
+                screenshot = "forge";
+                break;
+            case 16:
+                key = Input.Keys.ESCAPE;
+                break;
+            case 17:
+                require("PLATFORMER_ROOM".equals(screen), "Thoát lò rèn đúng Trại");
+                PlatformSave finalSave = PlatformSave.parse(saves.read());
+                require(finalSave.economy.visitedForge && finalSave.economy.visitedShop
+                    && finalSave.economy.items.get("health_potion") == 3
+                    && new JsonReader().parse(finalSave.economy.gear).require("storage").getInt("health_potion") == 1,
+                    "Bản lưu giữ giao dịch và hai mục tiêu phụ");
+                System.out.println("PASS Desktop Tab/F, trang bi, thuong nhan, kho, lo ren va luu RPG");
+                Gdx.app.exit();
+                return;
+            default: throw new AssertionError("Bước replay RPG không hợp lệ");
+        }
+        game.render();
+        if (screenshot != null) capture(screenshot);
+    }
+
+    private void positionAtService(PlatformerView room, float x) {
+        PlatformSession session = (PlatformSession) ReviewBench.get(room, "session");
+        ReviewBench.setFloat(session.motion(), "x", x);
+        ReviewBench.setFloat(session.motion(), "previousX", x);
     }
 
     private void restart() {

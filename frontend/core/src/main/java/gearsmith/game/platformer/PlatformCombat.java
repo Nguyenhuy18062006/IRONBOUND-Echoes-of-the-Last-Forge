@@ -13,7 +13,7 @@ public final class PlatformCombat {
     private final DungeonEncounter.Walkable space;
     private final ClassActions skills;
     private float buffered, linkRemaining;
-    private int combo;
+    private int combo, thermalResistance;
     private boolean linkedInput, airborne, descending;
 
     public PlatformCombat(PlatformWorld world, PlatformMotion motion, DungeonEncounter encounter, DodgeAction dodge,
@@ -87,7 +87,7 @@ public final class PlatformCombat {
         linkRemaining = Math.max(0, linkRemaining - dt);
         buffered = Math.max(0, buffered - dt);
         int previousHealth = encounter.health();
-        encounter.thermalResistance(skills.currentThermalResistance());
+        encounter.thermalResistance(thermalResistance + skills.currentThermalResistance());
         encounter.step(dt, motion.x(), motion.y(), dodge, space);
         skills.finishTick(dt, previousHealth);
         if (encounter.hurt() && !encounter.guarding()) {
@@ -95,6 +95,8 @@ public final class PlatformCombat {
             if (!encounter.swinging()) combo = 0;
         }
     }
+
+    public void thermalResistance(int value) { thermalResistance = value; }
 
     public int combo() { return combo; }
     public void clearInput() {

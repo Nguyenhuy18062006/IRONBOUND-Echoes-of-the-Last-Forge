@@ -2,6 +2,7 @@ package gearsmith.game.scene;
 
 import com.badlogic.gdx.files.FileHandle;
 import gearsmith.game.application.PlatformSession;
+import gearsmith.game.application.PlatformRpg;
 import gearsmith.game.application.PlatformTutorial.Lesson;
 import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
@@ -16,6 +17,8 @@ import gearsmith.game.platformer.AttackPress;
 import gearsmith.game.platformer.PlatformMotion;
 import gearsmith.game.platformer.PlatformWorld;
 import gearsmith.game.progression.LevelProgression;
+import gearsmith.game.progression.ForgeService;
+import gearsmith.game.save.PlatformSave;
 
 public final class R521CombatSmoke {
     private static final JsonValue BASE = new JsonReader().parse(new FileHandle("frontend/assets/exploration/scenes.json"));
@@ -43,8 +46,114 @@ public final class R521CombatSmoke {
         airSocketTargets();
         repeatedEnemyAttack();
         platformTutorial();
+        platformRpg();
         attackGesture();
         System.out.println("PASS: chuỗi ba đòn của bốn lớp, tám kỹ năng, giới hạn tầng và tuần tra.");
+    }
+
+    private static void platformRpg() {
+        JsonValue campaign = MANIFEST.require("campaign"), hero = HEROES.get(2);
+        JsonValue catalog = campaign.require("items");
+        JsonValue ammoWeapon = catalog.require("steam_pistols"), cap = catalog.require("leather_cap");
+        JsonValue scrap = catalog.require("scrap"), iron = catalog.require("iron_gear");
+        JsonValue potion = catalog.require("health_potion");
+        PlatformSession camp = rpgCamp(hero, "native");
+        PlatformRpg rpg = camp.rpg();
+        require(rpg.gold() == 30 && rpg.ownedCount("scrap") == 2 && rpg.ownedCount("health_potion") == 3,
+            "Túi đồ khởi đầu dùng bảng R5");
+        require(!rpg.buy(iron) && !rpg.transferStorage(cap, false) && !rpg.sell(ammoWeapon),
+            "Thương nhân và kho từ chối nguyên liệu khóa, trang bị đang mặc và vũ khí khóa bán");
+        int fullHealth = camp.encounter().maxHealth();
+        require(rpg.equip(cap) && rpg.transferStorage(cap, false) && !rpg.canEquip(cap), "Có thể cất mũ đã tháo");
+        require(rpg.transferStorage(cap, true) && rpg.equip(cap) && camp.encounter().maxHealth() == fullHealth,
+            "Rút kho và trang bị lại áp dụng chỉ số");
+        require(rpg.transferStorage(scrap, false) && rpg.items().get("scrap") == 1 && rpg.ownedCount("scrap") == 2,
+            "Cất nguyên liệu giữ tổng sở hữu");
+        camp.acceptQuest();
+        require(rpg.buy(iron), "Mở giao dịch nguyên liệu Chương I khi nhận nhiệm vụ");
+        ForgeService.Offer wrench = forgeOffer(rpg, "recipe.forge_wrench");
+        require(!wrench.valid() && rpg.executeForge(wrench) == null, "Lò rèn chỉ lấy nguyên liệu trong túi");
+        require(rpg.transferStorage(scrap, true), "Rút nguyên liệu khỏi kho");
+        wrench = forgeOffer(rpg, "recipe.forge_wrench");
+        int wallet = rpg.gold();
+        require(Integer.valueOf(1).equals(rpg.executeForge(wrench)) && rpg.gold() == wallet - wrench.coin
+            && !rpg.items().containsKey("scrap") && !rpg.items().containsKey("iron_gear") && rpg.ownedCount("forge_wrench") == 1,
+            "Rèn thành công trừ đúng nguyên liệu và xu");
+        require(rpg.executeForge(wrench) == null && rpg.gold() == wallet - wrench.coin, "Từ chối xác nhận công thức lần hai");
+        int sale = rpg.salePrice(potion);
+        require(rpg.sell(potion) && rpg.gold() == wallet - wrench.coin + sale, "Bán theo giá gốc");
+        camp.encounter().restorePools(fullHealth - 50, 4);
+        require(rpg.requestConsumable("health_potion") && camp.encounter().health() == fullHealth - 15
+            && rpg.ownedCount("health_potion") == 1 && !rpg.requestConsumable("health_potion"),
+            "Vật phẩm nhanh chỉ trừ khi có hiệu lực và giữ hồi chiêu");
+        rpg.visitService("open_forge");
+        rpg.visitService("talk_merchant");
+        require(camp.objectiveComplete(campaign.require("missions").require("camp"),
+                new JsonReader().parse("{kind:prop_interaction,interaction:open_shop}")), "Ghé thương nhân cập nhật nhật ký");
+        PlatformWorld world = rpgWorld();
+        PlatformSession dungeon = camp.enterRoom(world, "dungeon_entry", 160, 610, false,
+            () -> new DungeonEncounter.Rat[0]);
+        dungeon.collectJournal();
+        dungeon.collectJournal();
+        require(dungeon.rpg() == rpg && rpg.ownedCount("journal") == 1 && !rpg.canStore(potion) && !rpg.sell(potion),
+            "RPG đi theo phiên, nhật ký chỉ nhận một lần và Hầm không giao dịch");
+        PlatformSave save = dungeon.snapshot("dungeon_entry", "camp.exit.0", hero.getString("id"), rpg.family());
+        PlatformSave persisted = PlatformSave.parse(save.toJson());
+        PlatformRpg.validateSave(campaign, hero, persisted);
+        PlatformSession resumed = rpgCamp(hero, persisted.family);
+        resumed.restore(persisted, world);
+        resumed.collectJournal();
+        require(resumed.rpg().gold() == rpg.gold() && resumed.rpg().ownedCount("journal") == 1
+            && resumed.rpg().ownedCount("forge_wrench") == 1 && !resumed.rpg().canUseConsumable("health_potion")
+            && resumed.encounter().ammunition() == 4, "Continue giữ RPG, nhật ký, đạn và hồi chiêu");
+        JsonValue legacy = new JsonReader().parse(save.toJson());
+        legacy.remove("economy");
+        for (int version = 3; version >= 1; version--) {
+            legacy.require("version").set(version, null);
+            if (version < 3) legacy.remove("tutorialProgress");
+            if (version < 2) { legacy.remove("journalCollected"); legacy.remove("quest_ember_started"); }
+            PlatformSave migrated = PlatformSave.parse(legacy.toJson(com.badlogic.gdx.utils.JsonWriter.OutputType.json));
+            resumed = rpgCamp(hero, migrated.family);
+            resumed.restore(migrated, world);
+            require(resumed.questStarted() && resumed.rpg().gold() == 30 && resumed.rpg().ownedCount("journal") == (version == 1 ? 0 : 1),
+                "Bản lưu platformer v" + version + " nhận tài sản khởi đầu và nhật ký đã thu");
+        }
+        JsonValue broken = new JsonReader().parse(save.toJson());
+        broken.require("economy").require("items").require("health_potion").set(99L, null);
+        try {
+            PlatformRpg.validateSave(campaign, hero, PlatformSave.parse(broken.toJson(com.badlogic.gdx.utils.JsonWriter.OutputType.json)));
+            throw new AssertionError("Đã chấp nhận túi vượt giới hạn");
+        } catch (IllegalArgumentException expected) {
+            System.out.println("PASS RPG: giới hạn túi, trang bị, kho, cửa hàng, Forge, dùng vật phẩm, nhật ký và save v1–v4");
+        }
+    }
+
+    private static ForgeService.Offer forgeOffer(PlatformRpg rpg, String key) {
+        for (ForgeService.Offer offer : rpg.forgeOffers(ForgeService.Action.CRAFT)) {
+            if (key.equals(offer.key)) return offer;
+        }
+        throw new AssertionError(key);
+    }
+
+    private static PlatformWorld rpgWorld() {
+        return new PlatformWorld(1200, 720,
+            new PlatformWorld.Surface[] {new PlatformWorld.Surface(0, 610, 1200, 110, false)}, new PlatformWorld.Ladder[0]);
+    }
+
+    private static PlatformSession rpgCamp(JsonValue hero, String family) {
+        Fixture fixture = new Fixture(hero, 160, 610);
+        PlatformWorld world = rpgWorld();
+        fixture.combat.activateEnemies(new DungeonEncounter.Rat[0]);
+        PlatformMotion motion = new PlatformMotion(world, fixture.dodge, 160, 610);
+        float ember = hero.require("stats").getFloat("maxEmber");
+        PlatformCombat input = new PlatformCombat(world, motion, fixture.combat, fixture.dodge,
+            fixture.input.skills().definitions(), ember);
+        LevelProgression levels = R5GameplayData.readProgression(BASE.require("progression").require("levels"));
+        JsonValue campaign = MANIFEST.require("campaign");
+        PlatformSession camp = new PlatformSession(motion, fixture.dodge, fixture.combat, input, levels,
+            R5GameplayData.readRewards(campaign.require("enemyXp")), fixture.school, 1, ember, "camp", true);
+        camp.useRpg(new PlatformRpg(campaign, hero, family));
+        return camp;
     }
 
     private static void platformTutorial() {

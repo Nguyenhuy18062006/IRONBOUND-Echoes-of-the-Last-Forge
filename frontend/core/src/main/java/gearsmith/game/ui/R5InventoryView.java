@@ -131,8 +131,8 @@ public final class R5InventoryView {
         menu.panel(batch, 618, 45, 310, 428);
         String title = mode == Mode.STORAGE ? "Kho của Trại" : mode == Mode.SHOP ? "Thương nhân" : "Túi đồ";
         title(batch, menu.heading(), title, 245, 459);
-        String tabLabel = mode == Mode.STORAGE ? (alternate ? "Tab · Trong kho" : "Tab · Trong túi")
-            : mode == Mode.SHOP ? (alternate ? "Tab · Bán" : "Tab · Mua") : "Tab · " + GROUP_LABELS[group];
+        String tabLabel = mode == Mode.STORAGE ? (alternate ? "Trong kho" : "Trong túi")
+            : mode == Mode.SHOP ? (alternate ? "Bán" : "Mua") : "Nhóm · " + GROUP_LABELS[group];
         menu.button(batch, font, tab, tabLabel, true, false, overTab(pointer), false);
         drawLoadout(batch, font, state);
         int first = (choice / PAGE) * PAGE;

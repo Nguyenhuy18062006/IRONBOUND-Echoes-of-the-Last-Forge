@@ -204,6 +204,39 @@ public final class GearLedger {
         return stored;
     }
 
+    public float statBonus(String stat, JsonValue campaign, Map<String, Integer> inventory) {
+        JsonValue ranks = campaign.require("forgeRisk").require("refinement").require("statsPerCompletedRank");
+        JsonValue catalog = campaign.require("items");
+        float bonus = 0;
+        for (String id : equippedItems()) {
+            if (!inventory.containsKey(id)) continue;
+            JsonValue definition = catalog.require(id);
+            Item state = item(definition);
+            JsonValue perRank = ranks.get(definition.getString("kind"));
+            float upgrading = perRank == null ? 0 : perRank.getInt(stat, 0) * state.rank;
+            bonus += (definition.require("stats").getFloat(stat, 0) + upgrading) * state.statFactor(maxDurability(definition));
+        }
+        return bonus;
+    }
+
+    public boolean wear(String slot, int every, boolean receivedHit, JsonValue catalog, Map<String, Integer> inventory) {
+        String id = equipped(slot);
+        if (id == null || !inventory.containsKey(id)) return false;
+        JsonValue definition = catalog.require(id);
+        Item state = item(definition);
+        if (state.durability <= 0) return false;
+        int count = receivedHit ? ++state.hits : ++state.uses;
+        if (every > 1 && count % every != 0) return false;
+        if (--state.durability == 0) {
+            if (state.ward > 0) state.ward--;
+            else if (!"rune".equals(definition.getString("kind"))) {
+                inventory.remove(id);
+                remove(id);
+            }
+        }
+        return true;
+    }
+
     public static int maxDurability(JsonValue definition) {
         return definition.getInt("maxDurability", 0);
     }

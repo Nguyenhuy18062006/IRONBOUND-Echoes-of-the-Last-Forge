@@ -64,3 +64,4 @@ Công nghệ backend và deployment theo [ROADMAP.md](ROADMAP.md).
 - [x] Ghi đủ ba nhịp trúng trên Clockwork Guard HP chuẩn cho Rogue Native, Rogue Magic và Gadgeteer Magic. Xem [clip và trace](PROGRESS_R532.md#checkpoint-sau-cleanup-và-replay-ba-combo).
 - [x] Kiểm cổng platformer Trại/Hầm theo layout bằng phím tương tác trên Desktop và Web. Ghi kết quả và phần Save/Continue còn mở trong [tiến độ hiện hành](PROGRESS.md).
 - [x] Lưu và tiếp tục hai phòng platformer bằng ô thử riêng trên Desktop và Web. Giữ save chiến dịch hiện có, kiểm hồi sinh và giữ sổ thưởng.
+- [x] Nối túi đồ, trang bị, giao dịch, kho, Forge và phần thưởng nhật ký vào hai phòng. Kiểm chuyển bản lưu v1–v3 sang v4 và thao tác trên Desktop/Web.

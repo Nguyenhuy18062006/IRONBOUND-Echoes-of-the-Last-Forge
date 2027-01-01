@@ -32,6 +32,7 @@ public final class PlatformSession implements CampaignPanels.Journal {
     private final PlatformTutorial tutorial;
     private int healthBefore, healthAfterCombat;
     private boolean questStarted, journalCollected;
+    private PlatformRpg rpg;
 
     public PlatformSession(PlatformMotion motion, DodgeAction dodge, DungeonEncounter encounter, PlatformCombat combat,
                            LevelProgression progression, Map<String, Integer> enemyXp, String weaponSchool,
@@ -83,6 +84,10 @@ public final class PlatformSession implements CampaignPanels.Journal {
             moveScale, baseEmber, id, safe, roomEnemies, savedEnemies, tutorial);
         next.questStarted = questStarted;
         next.journalCollected = journalCollected;
+        if (rpg != null) {
+            rpg.leaveRoom();
+            next.useRpg(rpg);
+        }
         return next;
     }
 
@@ -93,9 +98,10 @@ public final class PlatformSession implements CampaignPanels.Journal {
                 enemies.put(enemy.spawnId, new PlatformSave.EnemyState(enemy.hp, enemy.x));
             }
         }
-        return new PlatformSave(scene, spawn, hero, family, encounter.health(), encounter.ammunition(),
+        return new PlatformSave(scene, spawn, hero, family, encounter.health(), encounter.savedAmmo(),
             progression.experience(), dodge.stamina(), dodge.cooldownRemaining(), encounter.primaryCooldownRemaining(),
-            combat.skills().snapshot(), progression.rewardedSources(), enemies, questStarted, journalCollected, tutorial.snapshot());
+            combat.skills().snapshot(), progression.rewardedSources(), enemies, questStarted, journalCollected, tutorial.snapshot(),
+            rpg == null ? null : rpg.snapshot());
     }
 
     public void restore(PlatformSave save, PlatformWorld world) {
@@ -104,12 +110,13 @@ public final class PlatformSession implements CampaignPanels.Journal {
         tutorial.restore(save.tutorialProgress);
         progression.restore(save.experience, save.rewarded);
         LevelProgression.Level level = progression.current();
-        encounter.applyLevelBonuses(level.hpBonus, level.attackBonus, level.defenseBonus);
+        if (rpg == null) encounter.applyLevelBonuses(level.hpBonus, level.attackBonus, level.defenseBonus);
+        else rpg.restore(save);
         encounter.restorePools(save.health, save.ammunition);
         encounter.restorePrimaryCooldown(save.attackRecovery);
         dodge.restoreStamina(save.stamina, level.staminaBonus);
         dodge.restoreCooldown(save.dashRecovery);
-        combat.skills().capacity(baseEmber + level.emberBonus, false);
+        if (rpg == null) combat.skills().capacity(baseEmber + level.emberBonus, false);
         combat.skills().restore(save.skillPools);
         savedEnemies.clear();
         savedEnemies.putAll(save.enemies);
@@ -127,7 +134,7 @@ public final class PlatformSession implements CampaignPanels.Journal {
 
     public void recoverAtCamp() {
         encounter.leaveRoom();
-        encounter.restorePools(encounter.maxHealth(), encounter.ammunition());
+        encounter.restorePools(encounter.maxHealth(), encounter.savedAmmo());
         encounter.restorePrimaryCooldown(0);
         restAtCamp();
     }
@@ -152,7 +159,20 @@ public final class PlatformSession implements CampaignPanels.Journal {
     public boolean journalCollected() { return journalCollected; }
     public PlatformTutorial tutorial() { return tutorial; }
     public void acceptQuest() { questStarted = true; }
-    public void collectJournal() { journalCollected = true; }
+    public void collectJournal() {
+        if (journalCollected) return;
+        if (rpg != null) rpg.grantJournal();
+        journalCollected = true;
+    }
+
+    public void useRpg(PlatformRpg model) {
+        rpg = model;
+        rpg.attach(this);
+        rpg.applyEquipment();
+    }
+
+    public PlatformRpg rpg() { return rpg; }
+    boolean safeArea() { return safeArea; }
 
     public boolean meetsGateRequirement(String requirement) {
         return requirement == null || hasFlag(requirement);
@@ -196,22 +216,28 @@ public final class PlatformSession implements CampaignPanels.Journal {
         if ("canonical_flag".equals(goal.getString("kind"))) return hasFlag(goal.getString("flag"));
         if (!"prop_interaction".equals(goal.getString("kind"))) return false;
         String scene = mission.getString("sceneId"), interaction = goal.getString("interaction");
-        if ("camp".equals(scene)) return "talk_blacksmith".equals(interaction) && questStarted;
+        if ("camp".equals(scene)) {
+            return ("talk_blacksmith".equals(interaction) && questStarted) || (rpg != null && rpg.visitedService(interaction));
+        }
         return "dungeon_entry".equals(scene) && "collect_journal".equals(interaction) && journalCollected;
     }
 
     public void move(int horizontal, int climb, boolean jump, boolean jumpHeld, boolean drop, boolean dash,
                      boolean guard, int skillSlot, int testLevel) {
         if (encounter.health() == 0) return;
+        if (rpg != null && rpg.healing()) {
+            motion.step(0, 0, false, false, false, false, rpg.moveScale());
+            return;
+        }
         if (!safeArea && skillSlot >= 0 && !motion.climbing()) {
-            combat.skills().request(skillSlot, Math.max(progression.current().number, testLevel), weaponSchool);
+            combat.skills().request(skillSlot, Math.max(progression.current().number, testLevel), rpg == null ? weaponSchool : rpg.school());
         }
         boolean casting = combat.skills().casting() != null;
         boolean locked = encounter.actionLocked() || casting;
         float moveFactor = guard ? 0.36f : locked ? 0.63f : 1;
         float x = motion.x(), y = motion.y();
         motion.step(casting ? 0 : horizontal, casting ? 0 : climb, jump && !casting, jumpHeld, drop && !casting,
-            dash && !locked, moveScale * encounter.movementFactor() * moveFactor);
+            dash && !locked, (rpg == null ? moveScale : rpg.moveScale()) * encounter.movementFactor() * moveFactor);
         if (tutorial.complete()) return;
         if (horizontal != 0 && motion.grounded() && !dodge.active()) tutorial.walk(Math.abs(motion.x() - x));
         if (motion.launched()) tutorial.record(Lesson.JUMP);
@@ -222,11 +248,16 @@ public final class PlatformSession implements CampaignPanels.Journal {
 
     public void resolveCombat(boolean primary, boolean secondary, boolean secondaryHeld, boolean guard, boolean reload) {
         healthBefore = healthAfterCombat = encounter.health();
-        if (safeArea) return;
+        if (safeArea) {
+            if (rpg != null) rpg.tick(PlatformMotion.STEP, healthBefore);
+            return;
+        }
         DungeonEncounter.Rat[] enemies = encounter.rats();
         for (int i = 0; i < enemies.length; i++) enemyHealthBefore[i] = enemies[i].hp;
         boolean onLadder = motion.climbing();
-        combat.step(motion, dodge, primary && !onLadder, secondary && !onLadder, secondaryHeld, guard && !onLadder, reload);
+        boolean available = !onLadder && (rpg == null || !rpg.healing());
+        combat.step(motion, dodge, primary && available, secondary && available, secondaryHeld && available,
+            guard && available, reload && (rpg == null || !rpg.healing()));
         if (!tutorial.complete()) {
             if (encounter.attackCommitted() && !encounter.counterSwing()) {
                 tutorial.record(encounter.heavySwing() ? Lesson.CHARGE : Lesson.ATTACK);
@@ -238,6 +269,7 @@ public final class PlatformSession implements CampaignPanels.Journal {
             DungeonEncounter.Rat enemy = enemies[i];
             if (enemy.hp == 0 && enemyHealthBefore[i] > 0) awardEnemyXp(enemy);
         }
+        if (rpg != null) rpg.tick(PlatformMotion.STEP, healthBefore);
     }
 
     public int healthBeforeCombat() { return healthBefore; }
@@ -251,6 +283,6 @@ public final class PlatformSession implements CampaignPanels.Journal {
         if (before == after) return;
         encounter.applyLevelBonuses(after.hpBonus, after.attackBonus, after.defenseBonus);
         dodge.applyLevelBonus(after.staminaBonus);
-        combat.skills().capacity(baseEmber + after.emberBonus, true);
+        combat.skills().capacity(rpg == null ? baseEmber + after.emberBonus : rpg.emberCapacity(), true);
     }
 }
