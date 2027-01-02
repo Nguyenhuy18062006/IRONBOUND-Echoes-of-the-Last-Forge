@@ -70,4 +70,5 @@ Công nghệ backend và deployment theo [ROADMAP.md](ROADMAP.md).
 - [x] Chuyển bốn cảnh Chương II và kiểm cổng, trạm dẫn, nhánh nhà kính và phần thưởng bằng fixture Desktop. Xem [tiến độ](PROGRESS.md).
 - [x] Kiểm tuyến Chương II ở chỉ số gốc với nhánh Nhà kính, Sentinel và hợp đồng Rừng Câm, đạt ngưỡng mở mỏ.
 - [x] Chuyển bốn cảnh Chương III. Kiểm bẫy, làm nguội, thưởng và ký ức bằng fixture Desktop, kiểm cổng và Continue trên Web.
-- [ ] Chơi toàn Chương III ở chỉ số gốc, kiểm hợp đồng Mỏ Tro Đỏ và cổng Chương IV.
+- [x] Replay Chương III từ save cấp 9, hạ Giám quản đủ 700 HP, đi nhánh làm nguội và đạt cấp 13 qua hai hợp đồng Tro Đỏ.
+- [ ] Mở cổng cấp 13 từ save của lượt chơi Chương III và kiểm ba cảnh Chương IV.

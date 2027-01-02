@@ -1,5 +1,9 @@
 # Tiến độ thực tế
 
+## Chương III theo input
+
+Kế thừa checkpoint local `e1f3cbb`. Replay Rogue Native tiếp tục từ save Trại cấp 9 của tuyến Rừng Câm, sửa súng bằng giao diện Forge và đi qua bốn cảnh mỏ. Đã lấy ký ức ở Hành lang áp suất, làm nguội nhánh phụ, lấy Rune Băng cùng bộ sửa chữa, hạ Giám quản Lò Nung từ 700 HP, lấy chìa và nhận thưởng khi về Trại. XP từ 1.658 lên 2.565 qua tuyến mỏ, rồi 2.992 và 3.419 sau hai lượt hợp đồng Tro Đỏ (427 XP mỗi lượt). Save kết thúc ở Trại, cấp 13, đủ cờ và ngưỡng 3.270 XP đi Chương IV. **PASS input LWJGL3**, dùng save từ lượt chơi trước và thao tác game, không bố trí HP hay dịch chuyển. [Log và save](../build/qa/f8bfc58-mine-play) · [Lệnh replay](../tools/qa/README.md#chương-iii-platformer).
+
 ## Chương II theo input và lát cắt Chương III
 
 Kế thừa `9ad33de9c51be7b517c557253ca433ae9fb9654a` đã xác minh trên GitHub. Platformer mở 13/19 cảnh, thêm `mine_entry`, `mine_pressure_hall`, `mine_cooling_station` và `mine_boss`. Cổng mỏ dùng cờ Grove Sentinel và cấp 9. Van làm nguội tắt cả hai bẫy của nhánh phụ qua cờ `coolant_flow_restored`. Thông số bẫy nhiệt dùng vùng va chạm và thời gian báo chiêu cùng chuẩn với hơi nóng Chương I. Bẫy ở hành lang tắt sau khi điều áp và dọn phòng.

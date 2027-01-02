@@ -147,6 +147,12 @@ java --enable-native-access=ALL-UNNAMED -cp "$review/classes;$libs" ReviewChapte
 python -X utf8 tools/qa/run_web_smoke.py --chapter-three-save "$review/forest-play/route.json" --output "$review/mine-web"
 ```
 
+Replay ở chỉ số gốc dùng save Trại sau Chương II. Rogue Native sửa súng ở lò rèn bằng input, đi nhánh Trạm làm nguội, hạ Giám quản Lò Nung đủ 700 HP và làm hợp đồng Tro Đỏ đến cấp 13. `route.json` đầu ra dùng để Continue vào Chương IV.
+
+```powershell
+java --enable-native-access=ALL-UNNAMED -cp "$review/classes;$libs" ReviewOpeningPlay hero.rogue "$review/mine-play" 960 0 --mine "$review/forest-play/route.json"
+```
+
 ## WebGL
 
 Máy chủ HTTP cục bộ phục vụ `frontend/html/build/standalone` cùng `dev.html` cho Developer Mode. Mở Chrome với hồ sơ kiểm thử riêng, `--window-size=960,540` và `--remote-debugging-port=19491`. Chạy bằng Node có WebSocket tích hợp và Python có Pillow.

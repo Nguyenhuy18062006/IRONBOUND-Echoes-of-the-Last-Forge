@@ -14,6 +14,7 @@ import gearsmith.game.combat.DungeonEncounter;
 import gearsmith.game.scene.PlatformerView;
 import gearsmith.game.platformer.PlatformMotion;
 import gearsmith.game.platformer.PlatformWorld;
+import gearsmith.game.progression.ForgeService;
 import gearsmith.desktop.DesktopSaveStore;
 import java.io.IOException;
 import java.lang.reflect.Proxy;
@@ -28,14 +29,17 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
     private final String hero, output;
     private final int family;
     private final boolean chapter, secret;
-    private final Path forestSave;
+    private final Path resumeSave;
+    private final boolean mine;
     private final DesktopSaveStore routeSave;
     private ChapterStep chapterStep = ChapterStep.HALL_ENTRANCE;
     private ForestStep forestStep = ForestStep.REST;
+    private MineStep mineStep = MineStep.REPAIR;
     private final Set<Integer> held = new HashSet<>();
     private int pressed = -1, jump, stage, tick, lastHp, lastXp, ammoBeforeRest, healthBeforeRest;
     private boolean mouse, lastMouse, guard;
     private boolean capturedDamage;
+    private int mineEntryXp, bountyXp, mineBounties;
 
     private enum ChapterStep {
         HALL_ENTRANCE, SECRET_LEVER, HALL_GUARD, MID_LADDER, HALL_RAT, UPPER_LADDER,
@@ -49,14 +53,21 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
         BOSS_GATE, SENTINEL, COORDINATES, RETURN, HUNT_REST, BOARD, CONTRACT, VARIANT, WAVES
     }
 
-    private ReviewOpeningPlay(String hero, String output, int family, boolean chapter, boolean secret, Path forestSave) {
+    private enum MineStep {
+        REPAIR, REST, GUIDE, ENTER, ORE_CART, CLEAR_ENTRY, ORE, HALL_GATE, CLEAR_HALL, VALVE, MEMORY,
+        COOLING_LEVER, COOLING_GATE, CLEAR_COOLING, COOLANT, ICE, REPAIR_KIT, COOLING_EXIT, BOSS_GATE, OVERSEER,
+        ENERGY_KEY, RECORD, RETURN, HUNT_REST, BOARD, CONTRACT, VARIANT, WAVES
+    }
+
+    private ReviewOpeningPlay(String hero, String output, int family, boolean chapter, boolean secret, Path resumeSave, boolean mine) {
         this.hero = hero;
         this.output = output;
         this.family = family;
         this.chapter = chapter;
         this.secret = secret;
-        this.forestSave = forestSave;
-        routeSave = chapter || forestSave != null ? new DesktopSaveStore(Paths.get(output, "route.json")) : null;
+        this.resumeSave = resumeSave;
+        this.mine = mine;
+        routeSave = chapter || resumeSave != null ? new DesktopSaveStore(Paths.get(output, "route.json")) : null;
         game = routeSave == null ? GearsmithGame.platformerPreview(family != 0) : GearsmithGame.platformerPreview(false, routeSave);
     }
 
@@ -73,20 +84,23 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
         if (family < 0 || family > 2) throw new IllegalArgumentException("Họ vũ khí phải từ 0 đến 2");
         boolean secret = args.length > 4 && "--chapter-lore".equals(args[4]);
         boolean chapter = secret || args.length > 4 && "--chapter".equals(args[4]);
-        Path forestSave = args.length > 5 && "--forest".equals(args[4]) ? Paths.get(args[5]) : null;
-        if ((chapter || forestSave != null) && (!"hero.rogue".equals(args[0]) || family != 0)) {
+        boolean mine = args.length > 4 && "--mine".equals(args[4]);
+        boolean forest = args.length > 4 && "--forest".equals(args[4]);
+        if ((mine || forest) && args.length < 6) throw new IllegalArgumentException("Cần đường dẫn save để Continue");
+        Path resumeSave = mine || forest ? Paths.get(args[5]) : null;
+        if ((chapter || resumeSave != null) && (!"hero.rogue".equals(args[0]) || family != 0)) {
             throw new IllegalArgumentException("Replay chiến dịch dùng Rogue Native");
         }
-        new Lwjgl3Application(new ReviewOpeningPlay(args[0], args[1], family, chapter, secret, forestSave), config);
+        new Lwjgl3Application(new ReviewOpeningPlay(args[0], args[1], family, chapter, secret, resumeSave, mine), config);
     }
 
     private PlatformerView view() { return (PlatformerView) ReviewBench.get(game, "platformerRoom"); }
 
     @Override public void create() {
-        if (forestSave != null) {
-            if (routeSave.read() != null) throw new IllegalArgumentException("Chọn thư mục QA mới cho lượt Rừng");
-            try { routeSave.write(java.nio.file.Files.readString(forestSave)); }
-            catch (IOException error) { throw new IllegalArgumentException("Không đọc được save đã qua Chương I", error); }
+        if (resumeSave != null) {
+            if (routeSave.read() != null) throw new IllegalArgumentException("Chọn thư mục QA mới cho lượt Continue");
+            try { routeSave.write(java.nio.file.Files.readString(resumeSave)); }
+            catch (IOException error) { throw new IllegalArgumentException("Không đọc được save từ lượt trước", error); }
         }
         game.create();
         if (routeSave == null) view().selectHero(hero);
@@ -105,14 +119,20 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
             (proxy, method, args) -> method.getName().equals("getDeltaTime") ? PlatformMotion.STEP
                 : method.invoke(graphics, args));
         if (chapter) startChapter();
-        if (forestSave != null) {
+        if (resumeSave != null) {
             tap(Input.Keys.DOWN);
             tap(Input.Keys.ENTER);
             if (!hero.equals(view().heroId()) || !"PLATFORMER_ROOM".equals(screen())) {
                 throw new AssertionError("Continue phải dùng save Rogue Native ở Trại");
             }
             PlatformSession resumed = (PlatformSession) ReviewBench.get(view(), "session");
-            if ("forest_boss".equals(resumed.currentScene())) forestStep = ForestStep.SENTINEL;
+            if (mine) {
+                mineEntryXp = resumed.progression().experience();
+                if (!"camp".equals(resumed.currentScene()) || !resumed.meetsGateRequirement("mine_entry", null)
+                    || resumed.hasFlag("furnace_overseer_defeated_and_energy_key_collected")) {
+                    throw new AssertionError("Cần save ở Trại đã mở Mỏ Tro Đỏ trước khi hạ Giám quản");
+                }
+            } else if ("forest_boss".equals(resumed.currentScene())) forestStep = ForestStep.SENTINEL;
             else if (!"camp".equals(resumed.currentScene())) throw new AssertionError("Cần ô lưu tại Trại hoặc trước Sentinel");
         }
     }
@@ -387,7 +407,7 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
         }
     }
 
-    private void clearForestRoom(PlatformSession session) {
+    private void clearRoom(PlatformSession session) {
         DungeonEncounter.Rat[] enemies = session.encounter().rats();
         for (int i = 0; i < enemies.length; i++) {
             if (enemies[i].hp <= 0) continue;
@@ -417,7 +437,7 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
             }
             case CLEAR_ENTRY, CLEAR_RELAY, CLEAR_GREENHOUSE, SENTINEL -> {
                 if (encounter.cleared()) forestStep = ForestStep.values()[forestStep.ordinal() + 1];
-                else clearForestRoom(session);
+                else clearRoom(session);
             }
             case ROOTS -> {
                 if (session.hasFlag("forest_entry_clear_and_roots_cleared")) forestStep = ForestStep.RELAY_GATE;
@@ -501,7 +521,7 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
                         pressed = Input.Keys.ENTER;
                         forestStep = ForestStep.HUNT_REST;
                     }
-                } else clearForestRoom(session);
+                } else clearRoom(session);
             }
         }
         if (previous != forestStep || tick % 240 == 0 || encounter.health() != lastHp || session.progression().experience() != lastXp) {
@@ -510,6 +530,165 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
             if (forestStep == ForestStep.SENTINEL) {
                 DungeonEncounter.Rat boss = encounter.rats()[0];
                 System.out.printf("SENTINEL x=%.1f HP=%d ammo=%d/%d%n", boss.x, boss.hp, encounter.ammunition(), encounter.magazineCapacity());
+            }
+        }
+        lastHp = encounter.health();
+        lastXp = session.progression().experience();
+    }
+
+    private void repairMineWeapon(PlatformSession session) {
+        if (!"FORGE".equals(screen())) {
+            goTo(session.motion(), 234, 22);
+            return;
+        }
+        if (tick % 2 != 0) return;
+        Object forge = ReviewBench.get(game, "forge");
+        if ((int) ReviewBench.get(forge, "mode") != 2) {
+            pressed = Input.Keys.TAB;
+            return;
+        }
+        String weapon = session.rpg().equipped("weapon");
+        var offers = session.rpg().forgeOffers(ForgeService.Action.REPAIR);
+        int target = 0;
+        while (target < offers.size() && !weapon.equals(offers.get(target).output.name)) target++;
+        if (target == offers.size() || offers.get(target).before.durability == offers.get(target).before.maxDurability) {
+            pressed = Input.Keys.ESCAPE;
+            mineStep = session.hasFlag("furnace_overseer_defeated_and_energy_key_collected") ? MineStep.HUNT_REST : MineStep.REST;
+            return;
+        }
+        if (!offers.get(target).valid()) throw new AssertionError("Không thể sửa " + weapon + ": " + offers.get(target).error);
+        int selected = (int) ReviewBench.get(forge, "index");
+        pressed = selected == target ? Input.Keys.ENTER : selected < target ? Input.Keys.DOWN : Input.Keys.UP;
+    }
+
+    private void playMine(PlatformSession session) {
+        PlatformMotion motion = session.motion();
+        DungeonEncounter encounter = session.encounter();
+        MineStep previous = mineStep;
+        switch (mineStep) {
+            case REPAIR -> repairMineWeapon(session);
+            case REST, HUNT_REST -> {
+                if (encounter.health() == encounter.maxHealth()) mineStep = mineStep == MineStep.REST ? MineStep.GUIDE : MineStep.BOARD;
+                else goTo(motion, 949, 18);
+            }
+            case GUIDE -> {
+                if ("ROUTES".equals(screen())) {
+                    pressed = Input.Keys.DOWN;
+                    mineStep = MineStep.ENTER;
+                } else goTo(motion, 1578, 25);
+            }
+            case ENTER -> {
+                if ("mine_entry".equals(session.currentScene())) mineStep = MineStep.ORE_CART;
+                else pressed = Input.Keys.ENTER;
+            }
+            case ORE_CART -> {
+                if (session.claimed("ore_cart")) mineStep = MineStep.CLEAR_ENTRY;
+                else floorAction(motion, 447, 610);
+            }
+            case CLEAR_ENTRY, CLEAR_HALL, CLEAR_COOLING, OVERSEER -> {
+                if (encounter.cleared()) mineStep = MineStep.values()[mineStep.ordinal() + 1];
+                else clearRoom(session);
+            }
+            case ORE -> {
+                if (session.claimed("ore")) mineStep = MineStep.HALL_GATE;
+                else floorAction(motion, 1248, 610);
+            }
+            case HALL_GATE -> {
+                if ("mine_pressure_hall".equals(session.currentScene())) mineStep = MineStep.CLEAR_HALL;
+                else floorAction(motion, 1596, 610);
+            }
+            case VALVE -> {
+                if (session.hasFlag("pressure_regulated_and_hall_clear")) mineStep = MineStep.MEMORY;
+                else floorAction(motion, 825, 610);
+            }
+            case MEMORY -> {
+                if (session.hasFlag("mine_memory_collected")) mineStep = MineStep.COOLING_LEVER;
+                else floorAction(motion, 1060, 410);
+            }
+            case COOLING_LEVER -> {
+                if (session.hasFlag("cooling_route_open")) mineStep = MineStep.COOLING_GATE;
+                else floorAction(motion, 1011, 610);
+            }
+            case COOLING_GATE -> {
+                if ("mine_cooling_station".equals(session.currentScene())) mineStep = MineStep.CLEAR_COOLING;
+                else floorAction(motion, 1014, 210);
+            }
+            case COOLANT -> {
+                if (session.hasFlag("coolant_flow_restored")) mineStep = MineStep.ICE;
+                else floorAction(motion, 980, 610);
+            }
+            case ICE -> {
+                if (session.claimed("ice_rune_reward")) mineStep = MineStep.REPAIR_KIT;
+                else floorAction(motion, 1030, 610);
+            }
+            case REPAIR_KIT -> {
+                if (session.claimed("repair_reward")) mineStep = MineStep.COOLING_EXIT;
+                else floorAction(motion, 680, 410);
+            }
+            case COOLING_EXIT -> {
+                if ("mine_pressure_hall".equals(session.currentScene())) mineStep = MineStep.BOSS_GATE;
+                else floorAction(motion, 65, 610);
+            }
+            case BOSS_GATE -> {
+                if ("mine_boss".equals(session.currentScene())) {
+                    if (encounter.rats()[0].hp != 700) throw new AssertionError("Giám quản phải bắt đầu với 700 HP");
+                    mineStep = MineStep.OVERSEER;
+                } else if (!reloadBetweenFights(encounter)) floorAction(motion, 1718, 210);
+            }
+            case ENERGY_KEY -> {
+                if (session.hasFlag("furnace_overseer_defeated_and_energy_key_collected")) mineStep = MineStep.RECORD;
+                else goTo(motion, 1110, 23);
+            }
+            case RECORD -> {
+                if ("MEMORY".equals(screen())) pressed = Input.Keys.SPACE;
+                else if (session.claimed("mine_record")) mineStep = MineStep.RETURN;
+                else goTo(motion, 1240, 24);
+            }
+            case RETURN -> {
+                if ("camp".equals(session.currentScene())) {
+                    if (!session.hasFlag("memory_3_seen") || !session.hasFlag("mine_memory_collected")
+                        || session.rpg().ownedCount("furnace_forge_seal") != 1 || session.rpg().ownedCount("ice_rune") != 1
+                        || session.rpg().ownedCount("mine_record") != 1) throw new AssertionError("Thiếu thưởng hoặc vật chứng Chương III");
+                    mineStep = MineStep.REPAIR;
+                } else goTo(motion, 1471, 22);
+            }
+            case BOARD -> {
+                if ("BOUNTIES".equals(screen())) mineStep = MineStep.CONTRACT;
+                else goTo(motion, 1008, 16);
+            }
+            case CONTRACT -> {
+                if ("BOUNTY_VARIANTS".equals(screen())) mineStep = MineStep.VARIANT;
+                else if (tick % 2 == 0) pressed = (int) ReviewBench.get(game, "selection") < 2 ? Input.Keys.DOWN : Input.Keys.ENTER;
+            }
+            case VARIANT -> {
+                if ("mine_pressure_hall".equals(session.currentScene())) {
+                    bountyXp = session.progression().experience();
+                    mineStep = MineStep.WAVES;
+                } else pressed = Input.Keys.ENTER;
+            }
+            case WAVES -> {
+                if ("BOUNTY_RESULT".equals(screen())) {
+                    int xp = session.progression().experience();
+                    if (xp - bountyXp != 427) throw new AssertionError("Sai thưởng EXP hợp đồng Mỏ Tro Đỏ: " + (xp - bountyXp));
+                    mineBounties++;
+                    if (session.meetsGateRequirement("city_street", null)) {
+                        capture("mine-bounty-result");
+                        System.out.printf("PASS Chương III theo input. XP=%d→%d, hợp đồng=%d, trước lượt cuối=%d, cấp=%d%n",
+                            mineEntryXp, xp, mineBounties, bountyXp, session.progression().current().number);
+                        Gdx.app.exit();
+                    } else {
+                        pressed = Input.Keys.ENTER;
+                        mineStep = MineStep.REPAIR;
+                    }
+                } else clearRoom(session);
+            }
+        }
+        if (previous != mineStep || tick % 240 == 0 || encounter.health() != lastHp || session.progression().experience() != lastXp) {
+            System.out.printf("MINE %d %s %s x=%.1f y=%.1f HP=%d XP=%d%n", tick, mineStep, session.currentScene(),
+                motion.x(), motion.y(), encounter.health(), session.progression().experience());
+            if (mineStep == MineStep.OVERSEER) {
+                DungeonEncounter.Rat boss = encounter.rats()[0];
+                System.out.printf("OVERSEER x=%.1f HP=%d ammo=%d/%d%n", boss.x, boss.hp, encounter.ammunition(), encounter.magazineCapacity());
             }
         }
         lastHp = encounter.health();
@@ -531,7 +710,13 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
         }
         if (family != 0 && tick == 7 && (int) ReviewBench.get(view(), "family") != family)
             throw new AssertionError("Developer Menu chưa chọn đúng họ vũ khí");
-        if (forestSave != null) {
+        if (mine) {
+            if (encounter.health() <= 0 || tick++ > 36_000) throw new AssertionError("Mỏ Tro Đỏ dừng tại " + mineStep);
+            playMine(session);
+            game.render();
+            return;
+        }
+        if (resumeSave != null) {
             if (encounter.health() <= 0 || tick++ > 27_000) throw new AssertionError("Rừng dừng tại " + forestStep);
             playForest(session);
             game.render();
