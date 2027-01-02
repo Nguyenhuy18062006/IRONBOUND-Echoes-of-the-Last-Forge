@@ -13,7 +13,9 @@ import gearsmith.game.application.PlatformTutorial.Lesson;
 import gearsmith.game.combat.DungeonEncounter;
 import gearsmith.game.scene.PlatformerView;
 import gearsmith.game.platformer.PlatformMotion;
+import gearsmith.desktop.DesktopSaveStore;
 import java.lang.reflect.Proxy;
+import java.nio.file.Paths;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -22,16 +24,27 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
     private final GearsmithGame game;
     private final String hero, output;
     private final int family;
+    private final boolean chapter, secret;
+    private ChapterStep chapterStep = ChapterStep.HALL_ENTRANCE;
     private final Set<Integer> held = new HashSet<>();
     private int pressed = -1, jump, stage, tick, lastHp, lastXp, ammoBeforeRest, healthBeforeRest;
     private boolean mouse, lastMouse, guard;
     private boolean capturedDamage;
 
-    private ReviewOpeningPlay(String hero, String output, int family) {
+    private enum ChapterStep {
+        HALL_ENTRANCE, SECRET_LEVER, HALL_GUARD, MID_LADDER, HALL_RAT, UPPER_LADDER,
+        SECRET_ENTRANCE, BLUEPRINT, CREST, SECRET_EXIT, HALL_GROUND, KEY, ARENA, JAILER, EMBER,
+        RETURN, REST, BOARD, CONTRACT, VARIANT, WAVES
+    }
+
+    private ReviewOpeningPlay(String hero, String output, int family, boolean chapter, boolean secret) {
         this.hero = hero;
         this.output = output;
         this.family = family;
-        game = GearsmithGame.platformerPreview(family != 0);
+        this.chapter = chapter;
+        this.secret = secret;
+        game = chapter ? GearsmithGame.platformerPreview(false, new DesktopSaveStore(Paths.get(output, "route.json")))
+            : GearsmithGame.platformerPreview(family != 0);
     }
 
     public static void main(String[] args) {
@@ -44,14 +57,19 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
         config.setPreferencesConfig(args[1] + "/prefs/", Files.FileType.Local);
         int family = args.length > 3 ? Integer.parseInt(args[3]) : 0;
         if (family < 0 || family > 2) throw new IllegalArgumentException("Họ vũ khí phải từ 0 đến 2");
-        new Lwjgl3Application(new ReviewOpeningPlay(args[0], args[1], family), config);
+        boolean secret = args.length > 4 && "--chapter-lore".equals(args[4]);
+        boolean chapter = secret || args.length > 4 && "--chapter".equals(args[4]);
+        if (chapter && (!"hero.rogue".equals(args[0]) || family != 0)) {
+            throw new IllegalArgumentException("Replay Chương I dùng Rogue Native");
+        }
+        new Lwjgl3Application(new ReviewOpeningPlay(args[0], args[1], family, chapter, secret), config);
     }
 
     private PlatformerView view() { return (PlatformerView) ReviewBench.get(game, "platformerRoom"); }
 
     @Override public void create() {
         game.create();
-        view().selectHero(hero);
+        if (!chapter) view().selectHero(hero);
         Input input = Gdx.input;
         Graphics graphics = Gdx.graphics;
         Gdx.input = (Input) Proxy.newProxyInstance(Input.class.getClassLoader(), new Class<?>[] {Input.class},
@@ -66,7 +84,34 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
         Gdx.graphics = (Graphics) Proxy.newProxyInstance(Graphics.class.getClassLoader(), new Class<?>[] {Graphics.class},
             (proxy, method, args) -> method.getName().equals("getDeltaTime") ? PlatformMotion.STEP
                 : method.invoke(graphics, args));
+        if (chapter) startChapter();
     }
+
+    private void startChapter() {
+        tap(Input.Keys.ESCAPE);
+        tap(Input.Keys.DOWN);
+        tap(Input.Keys.DOWN);
+        tap(Input.Keys.ENTER);
+        tap(Input.Keys.ENTER);
+        tap(Input.Keys.DOWN);
+        tap(Input.Keys.ENTER);
+        tap(Input.Keys.RIGHT);
+        tap(Input.Keys.RIGHT);
+        tap(Input.Keys.ENTER);
+        if (!hero.equals(view().heroId()) || !"PLATFORMER_ROOM".equals(screen())) {
+            throw new AssertionError("Phải chọn Rogue qua menu Chơi mới");
+        }
+        tap(Input.Keys.BACKSPACE);
+    }
+
+    private void tap(int key) {
+        pressed = key;
+        game.render();
+        pressed = -1;
+        game.render();
+    }
+
+    private String screen() { return ReviewBench.get(game, "screen").toString(); }
 
     @Override public void resize(int w, int h) { game.resize(w, h); }
     @Override public void dispose() { game.dispose(); }
@@ -111,6 +156,181 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
         return true;
     }
 
+    private void goTo(PlatformMotion motion, float x, float reach) {
+        if (motion.grounded() && Math.abs(motion.x() - x) <= reach) pressed = Input.Keys.F;
+        else walk(motion, x);
+    }
+
+    private void climbTo(PlatformMotion motion, float x) {
+        if (Math.abs(motion.x() - x) < 14) held.add(Input.Keys.W);
+        else walk(motion, x);
+    }
+
+    private void dropToGround(PlatformMotion motion) {
+        if (motion.grounded()) {
+            held.add(Input.Keys.S);
+            pressed = Input.Keys.SPACE;
+        }
+    }
+
+    private void fightChapter(PlatformSession session, int slot) {
+        DungeonEncounter encounter = session.encounter();
+        DungeonEncounter.Rat enemy = encounter.rats()[slot];
+        PlatformMotion motion = session.motion();
+        float delta = enemy.x - motion.x();
+        int facing = delta >= 0 ? 1 : -1;
+        if (encounter.ammunition() < 2) {
+            if (!encounter.reloading() && !encounter.actionLocked()) {
+                if (Math.abs(delta) < 85 && motion.x() > 130 && motion.x() < 1400) {
+                    held.add(facing > 0 ? Input.Keys.A : Input.Keys.D);
+                    if (enemy.windup > 0 && enemy.windup < 0.12f) pressed = Input.Keys.SHIFT_LEFT;
+                } else pressed = Input.Keys.R;
+            }
+            return;
+        }
+        if (enemy.windup > 0 && enemy.attack.hits(motion.x() - enemy.zoneX, motion.y() - enemy.zoneY, enemy.aimX, enemy.aimY)) {
+            if (enemy.attack.blockable && enemy.windup < 0.12f && motion.facing() == facing && !encounter.actionLocked()) {
+                guard = true;
+                return;
+            } else if (!enemy.attack.blockable) {
+                held.add(facing > 0 ? Input.Keys.A : Input.Keys.D);
+                if (enemy.windup < 0.13f) pressed = Input.Keys.SHIFT_LEFT;
+                return;
+            }
+        }
+        if (encounter.health() * 2 < encounter.maxHealth() && (enemy.recovery > 0.38f || Math.abs(delta) > 100)
+            && session.rpg().canUseConsumable("health_potion") && !encounter.actionLocked()) {
+            pressed = Input.Keys.NUM_1;
+            return;
+        }
+        if (encounter.ammunition() >= 2 && Math.abs(delta) < 131 && motion.facing() == facing && motion.grounded()) {
+            if (!lastMouse && !encounter.reloading() && encounter.primaryCooldownRemaining() <= 0.06f) mouse = true;
+        } else fight(session, slot);
+    }
+
+    private void playChapter(PlatformSession session) {
+        PlatformMotion motion = session.motion();
+        DungeonEncounter encounter = session.encounter();
+        ChapterStep previous = chapterStep;
+        switch (chapterStep) {
+            case HALL_ENTRANCE -> {
+                if ("holding_hall".equals(session.currentScene())) chapterStep = secret ? ChapterStep.SECRET_LEVER : ChapterStep.HALL_GUARD;
+                else goTo(motion, 1168, 20);
+            }
+            case SECRET_LEVER -> {
+                if (session.hasFlag("secret_lever_active")) chapterStep = ChapterStep.HALL_GUARD;
+                else goTo(motion, 499, 37);
+            }
+            case HALL_GUARD -> {
+                if (encounter.rats()[0].hp == 0) chapterStep = ChapterStep.MID_LADDER;
+                else fightChapter(session, 0);
+            }
+            case MID_LADDER -> {
+                if (motion.y() == 410 && motion.grounded()) chapterStep = ChapterStep.HALL_RAT;
+                else if (!reloadBetweenFights(encounter)) climbTo(motion, 490);
+            }
+            case HALL_RAT -> {
+                if (encounter.rats()[1].hp == 0) chapterStep = secret ? ChapterStep.UPPER_LADDER : ChapterStep.HALL_GROUND;
+                else fightChapter(session, 1);
+            }
+            case UPPER_LADDER -> {
+                if (motion.y() == 210 && motion.grounded()) chapterStep = ChapterStep.SECRET_ENTRANCE;
+                else climbTo(motion, 720);
+            }
+            case SECRET_ENTRANCE -> {
+                if ("secret_vault".equals(session.currentScene())) chapterStep = ChapterStep.BLUEPRINT;
+                else goTo(motion, 832, 20);
+            }
+            case BLUEPRINT -> {
+                if (session.hasFlag("blueprint_collected")) chapterStep = ChapterStep.CREST;
+                else goTo(motion, 640, 42);
+            }
+            case CREST -> {
+                if (session.hasFlag("crest_collected")) chapterStep = ChapterStep.SECRET_EXIT;
+                else goTo(motion, 781, 42);
+            }
+            case SECRET_EXIT -> {
+                if ("holding_hall".equals(session.currentScene())) chapterStep = ChapterStep.HALL_GROUND;
+                else if (Math.abs(motion.x() - 65) <= 22 && motion.y() < 610) dropToGround(motion);
+                else goTo(motion, 65, 20);
+            }
+            case HALL_GROUND -> {
+                if (motion.y() == 610 && motion.grounded()) chapterStep = ChapterStep.KEY;
+                else dropToGround(motion);
+            }
+            case KEY -> {
+                if (session.hasFlag("hall_clear_and_key")) chapterStep = ChapterStep.ARENA;
+                else goTo(motion, 1336, 46);
+            }
+            case ARENA -> {
+                if ("jailer_arena".equals(session.currentScene())) {
+                    if (encounter.rats()[0].hp != 330) throw new AssertionError("Cai Ngục phải bắt đầu đủ 330 HP");
+                    chapterStep = ChapterStep.JAILER;
+                } else if (!reloadBetweenFights(encounter)) goTo(motion, 1596, 20);
+            }
+            case JAILER -> {
+                if (encounter.cleared()) chapterStep = ChapterStep.EMBER;
+                else fightChapter(session, 0);
+            }
+            case EMBER -> {
+                if (session.hasFlag("jailer_defeated_and_ember_collected")) chapterStep = ChapterStep.RETURN;
+                else goTo(motion, 1120, 44);
+            }
+            case RETURN -> {
+                if ("MEMORY".equals(screen())) pressed = Input.Keys.SPACE;
+                else if ("camp".equals(session.currentScene())) {
+                    if (session.progression().experience() != (secret ? 382 : 337)) throw new AssertionError("XP Chương I không khớp");
+                    chapterStep = ChapterStep.REST;
+                } else goTo(motion, 1471, 22);
+            }
+            case REST -> {
+                if (encounter.health() == encounter.maxHealth()) chapterStep = ChapterStep.BOARD;
+                else goTo(motion, 949, 18);
+            }
+            case BOARD -> {
+                if ("BOUNTIES".equals(screen())) chapterStep = ChapterStep.CONTRACT;
+                else goTo(motion, 1008, 16);
+            }
+            case CONTRACT -> {
+                if ("BOUNTY_VARIANTS".equals(screen())) chapterStep = ChapterStep.VARIANT;
+                else pressed = Input.Keys.ENTER;
+            }
+            case VARIANT -> {
+                if ("holding_hall".equals(session.currentScene())) chapterStep = ChapterStep.WAVES;
+                else pressed = Input.Keys.ENTER;
+            }
+            case WAVES -> {
+                if ("BOUNTY_RESULT".equals(screen())) {
+                    int expected = secret ? 594 : 549;
+                    if (session.progression().experience() != expected || !session.meetsGateRequirement("forest_entry", null)
+                        || session.hasFlag("blueprint_collected") != secret) throw new AssertionError("Kiểm tra cổng cấp 5");
+                    capture("bounty-result");
+                    System.out.printf("PASS Chương I và hợp đồng bằng input, secret=%s, HP=%d, XP=%d%n",
+                        secret, encounter.health(), expected);
+                    Gdx.app.exit();
+                } else {
+                    for (int i = 0; i < encounter.rats().length; i++) {
+                        if (encounter.rats()[i].hp == 0) continue;
+                        fightChapter(session, i);
+                        break;
+                    }
+                }
+            }
+        }
+        if (previous != chapterStep || tick % 240 == 0 || encounter.health() != lastHp || session.progression().experience() != lastXp) {
+            System.out.printf("CHAPTER %d %s %s x=%.1f y=%.1f HP=%d XP=%d%n", tick, chapterStep, session.currentScene(),
+                motion.x(), motion.y(), encounter.health(), session.progression().experience());
+            for (DungeonEncounter.Rat opponent : encounter.rats()) {
+                if (opponent.hp <= 0) continue;
+                System.out.printf("CHAPTER_TARGET %s x=%.1f y=%.1f HP=%d windup=%.2f ammo=%d/%d reload=%s%n",
+                    opponent.assetId, opponent.x, opponent.y, opponent.hp, opponent.windup, encounter.ammunition(),
+                    encounter.magazineCapacity(), encounter.reloading());
+            }
+        }
+        lastHp = encounter.health();
+        lastXp = session.progression().experience();
+    }
+
     @Override public void render() {
         held.clear();
         pressed = -1;
@@ -126,8 +346,13 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
         }
         if (family != 0 && tick == 7 && (int) ReviewBench.get(view(), "family") != family)
             throw new AssertionError("Developer Menu chưa chọn đúng họ vũ khí");
-        if (encounter.health() <= 0 || tick++ > 4300) throw new AssertionError("stage=" + stage + " x=" + motion.x()
+        if (encounter.health() <= 0 || tick++ > (chapter ? 22_000 : 4300)) throw new AssertionError("stage=" + stage + "/" + chapterStep + " x=" + motion.x()
             + " y=" + motion.y() + " hp=" + encounter.health() + " xp=" + session.progression().experience());
+        if (chapter && stage == 8) {
+            playChapter(session);
+            game.render();
+            return;
+        }
         switch (stage) {
             case 0 -> {
                 if (session.questStarted()) stage++;

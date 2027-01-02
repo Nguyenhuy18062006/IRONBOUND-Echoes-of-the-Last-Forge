@@ -115,6 +115,23 @@ java --enable-native-access=ALL-UNNAMED -cp "$review/classes;$libs" ReviewChapte
 python -X utf8 tools/qa/run_web_smoke.py --chapter-one-save "$review/desktop/chapter-one.json" --output "$review/web"
 ```
 
+Để kiểm bằng input ở chỉ số gốc, biên dịch thêm `tools/qa/ReviewOpeningPlay.java` vào cùng classpath. Hai lệnh đi từ Chơi mới qua Cai Ngục đủ 330 HP, hợp đồng và cấp 5 với Rogue Native. Mỗi lượt dùng ô lưu riêng.
+
+```powershell
+javac -encoding UTF-8 -cp "$review/classes;$libs" -d "$review/classes" tools/qa/ReviewOpeningPlay.java
+java --enable-native-access=ALL-UNNAMED -cp "$review/classes;$libs" ReviewOpeningPlay hero.rogue "$review/main" 960 0 --chapter
+java --enable-native-access=ALL-UNNAMED -cp "$review/classes;$libs" ReviewOpeningPlay hero.rogue "$review/lore" 960 0 --chapter-lore
+```
+
+## Chương II platformer
+
+Dùng save cấp 5 từ một trong hai lượt trên. Desktop tiếp tục save đó rồi bố trí vị trí và HP địch để kiểm cổng, bào tử, trạm dẫn, nhà kính và ký ức. WebGL dùng bản sao trong hồ sơ Chrome riêng để kiểm mở tuyến và Continue ở lối vào rừng.
+
+```powershell
+java --enable-native-access=ALL-UNNAMED -cp "$review/classes;$libs" ReviewChapterOne "$review/forest" "$review/main/route.json"
+python -X utf8 tools/qa/run_web_smoke.py --chapter-two-save "$review/main/route.json" --output "$review/forest-web"
+```
+
 ## WebGL
 
 Máy chủ HTTP cục bộ phục vụ `frontend/html/build/standalone` cùng `dev.html` cho Developer Mode. Mở Chrome với hồ sơ kiểm thử riêng, `--window-size=960,540` và `--remote-debugging-port=19491`. Chạy bằng Node có WebSocket tích hợp và Python có Pillow.

@@ -66,4 +66,6 @@ Công nghệ backend và deployment theo [ROADMAP.md](ROADMAP.md).
 - [x] Lưu và tiếp tục hai phòng platformer bằng ô thử riêng trên Desktop và Web. Giữ save chiến dịch hiện có, kiểm hồi sinh và giữ sổ thưởng.
 - [x] Nối túi đồ, trang bị, giao dịch, kho, Forge và phần thưởng nhật ký vào hai phòng. Kiểm chuyển bản lưu v1–v3 sang v4 và thao tác trên Desktop/Web.
 - [x] Kiểm hồi sinh Cai Ngục và chốt trước đấu trường từ Continue. Nối hợp đồng Hầm Sắt, kiểm thưởng và ngưỡng cấp 5 theo hai nhánh XP.
-- [ ] Kiểm Chương I ở chỉ số gốc từ đầu đến Cai Ngục, qua hợp đồng và tới cổng Chương II. Xem cách chạy và các ca fixture trong [tiến độ](PROGRESS.md).
+- [x] Replay Rogue Native qua Chơi mới, Cai Ngục đủ HP và hợp đồng Hầm Sắt ở chỉ số gốc. Cả tuyến chính và nhánh phòng bí mật đạt cấp 5.
+- [x] Chuyển bốn cảnh Chương II và kiểm cổng, trạm dẫn, nhánh nhà kính và phần thưởng bằng fixture Desktop. Xem [tiến độ](PROGRESS.md).
+- [ ] Kiểm toàn tuyến Chương II ở chỉ số gốc và chuyển Chương III.

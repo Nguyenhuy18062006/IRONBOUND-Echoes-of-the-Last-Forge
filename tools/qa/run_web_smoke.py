@@ -17,6 +17,7 @@ mode.add_argument('--air-bow', action='store_true')
 mode.add_argument('--forge', action='store_true')
 mode.add_argument('--forge-save', type=Path, help='Bản lưu fixture từ ReviewControls532 forge-late')
 mode.add_argument('--chapter-one-save', type=Path, help='Bản lưu fixture từ ReviewChapterOne')
+mode.add_argument('--chapter-two-save', type=Path, help='Bản lưu đã đạt cấp mở Chương II')
 args = parser.parse_args()
 web, output, chrome = args.web.resolve(), args.output.resolve(), args.chrome.resolve()
 output.mkdir(parents=True, exist_ok=True)
@@ -77,10 +78,11 @@ with ExitStack() as stack:
         except OSError:
             time.sleep(.2)
     else: raise RuntimeError('Chrome CDP chưa sẵn sàng')
-    test = ('forge' if args.forge or args.forge_save else 'gates' if args.gates else 'save' if args.save or args.chapter_one_save else 'air-magic' if args.air_magic
+    test = ('forge' if args.forge or args.forge_save else 'gates' if args.gates else 'forest' if args.chapter_two_save
+            else 'save' if args.save or args.chapter_one_save else 'air-magic' if args.air_magic
             else 'air-bow' if args.air_bow else 'r532')
     command = [node,'tools/qa/check_r531_web.cjs',str(output),url,str(debug),test,str(args.width)]
-    fixture = args.chapter_one_save or args.forge_save
+    fixture = args.chapter_one_save or args.chapter_two_save or args.forge_save
     if fixture:
         command.append(str(fixture.resolve(strict=True)))
     result=subprocess.run(command,

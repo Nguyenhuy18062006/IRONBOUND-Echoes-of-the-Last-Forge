@@ -105,7 +105,7 @@ public final class PlatformerView implements Disposable {
     private final float[] hitTime;
     private final PlatformSceneData.Arrival spawn, bountyLauncher;
     private final BountyRun bounty;
-    private final String scene, terrain;
+    private final String scene, sceneTitle, terrain;
     private final Exploration.Prop[] props;
     private final PlatformHazard[] hazards;
     private PlatformMotion motion;
@@ -166,12 +166,14 @@ public final class PlatformerView implements Disposable {
         actions = baseData.require("actions");
         scene = arrival.scene;
         layout = scenes.layout(scene);
+        sceneTitle = bounty == null ? layout.getString("nameVi") : "Hợp đồng săn quái";
         gates = bounty == null ? scenes.gates(scene) : new PlatformSceneData.Gate[0];
         camp = "camp".equals(scene);
         terrain = layout.getString("terrainSet");
-        background = camp ? baseArt.picture("backgrounds", layout.getString("baseBackground"))
+        boolean separateBackdrop = camp || layout.getBoolean("separateBackdrop", false);
+        background = separateBackdrop ? baseArt.picture("backgrounds", layout.getString("baseBackground"))
             : art.background(layout.getString("background"));
-        String framePath = camp ? "r5/" + baseArt.manifest().require("backgrounds").getString(layout.getString("baseBackground")) : "";
+        String framePath = separateBackdrop ? "r5/" + baseArt.manifest().require("backgrounds").getString(layout.getString("baseBackground")) : "";
         backgroundLight = art.backgroundLight(framePath, background);
         JsonValue atmosphere = baseArt.manifest().require("scenes").require(scene).require("layerPlan").require("atmosphere");
         ambienceArt = baseArt.cell(atmosphere.getString("assetId"), atmosphere.getString("cell"));
@@ -1007,9 +1009,14 @@ public final class PlatformerView implements Disposable {
         }
         for (Exploration.Prop prop : props) {
             if (prop.afterClear && !encounter.cleared() || "collect_journal".equals(prop.interaction) && session.journalCollected()
-                || session.claimed(prop.id) && ("item.lore".equals(prop.asset) || "item.loot".equals(prop.asset))) continue;
+                || session.claimed(prop.id) && ("item.lore".equals(prop.asset) || "item.loot".equals(prop.asset)
+                    || "clear_roots".equals(prop.interaction))) continue;
             if (prop.asset.startsWith("npc.")) baseScene.shadow(batch, prop.x, prop.y, 41, 11, 0.82f);
+            boolean relayActive = session.claimed(prop.id) && ("activate_relay".equals(prop.interaction)
+                || "activate_glasshouse_relay".equals(prop.interaction));
+            if (relayActive) batch.setColor(0.72f, 1, 0.79f, 1);
             baseScene.prop(batch, prop, prop.cell, NPC_HEIGHT);
+            if (relayActive) batch.setColor(Color.WHITE);
         }
         batch.end();
         Gdx.gl.glEnable(GL20.GL_BLEND);
@@ -1424,8 +1431,8 @@ public final class PlatformerView implements Disposable {
         hudPanel.panel(batch, 789, 501, 159, 27, 55, 8);
         UiFonts.hudSize(heading, 0.86f);
         heading.setColor(HUD_GOLD);
-        if (bounty == null) heading.draw(batch, camp ? "Trại Tro Tàn" : "Lối vào Hầm", 789, 521, 159, com.badlogic.gdx.utils.Align.center, false);
-        else heading.draw(batch, "Hợp đồng săn quái", 789, 521, 159, com.badlogic.gdx.utils.Align.center, false);
+        UiFonts.fit(heading, hudText, sceneTitle, 145);
+        heading.draw(batch, hudText, 789 + (159 - hudText.width) / 2, 521);
         if (controlHints) {
             UiFonts.hudSize(font, 0.70f);
             font.setColor(Color.WHITE);
@@ -1466,6 +1473,11 @@ public final class PlatformerView implements Disposable {
                 case "collect_prison_key": action = "Lấy chìa khóa hầm ngục"; break;
                 case "activate_secret": action = "Gạt cần mở phòng ẩn"; break;
                 case "collect_ember": action = "Thu Mảnh Tàn Lửa"; break;
+                case "clear_roots": action = "Dọn rễ chắn đường"; break;
+                case "activate_relay": case "activate_glasshouse_relay": action = "Kích hoạt trạm dẫn"; break;
+                case "open_greenhouse_route": action = "Mở lối vào nhà kính"; break;
+                case "collect_relay_record": action = "Đọc ghi chép trạm dẫn"; break;
+                case "collect_core_coordinates": action = "Thu tọa độ Ember Core"; break;
                 default: action = "Tương tác";
             }
             return controls.label(Action.INTERACT) + " · " + action;

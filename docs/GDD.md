@@ -2,7 +2,7 @@
 
 ## Định hướng
 
-IRONBOUND là Action Adventure RPG phiêu lưu và khám phá theo cấu trúc dungeon roguelite. Góc nhìn belt-scrolling 2.5D cho phép đi ngang và di chuyển theo chiều sâu trên mặt sàn. Mỹ thuật là pixel art dark fantasy kết hợp steampunk.
+IRONBOUND là Action Adventure RPG chơi đơn với góc nhìn ngang 2D phân tầng. Người chơi đi ngang, nhảy, lướt và leo thang để khám phá cả Trại Tro Tàn lẫn các vùng chiến dịch. Mỹ thuật là pixel art dark fantasy kết hợp steampunk.
 
 Vòng chơi chính là **Thám hiểm → Chiến đấu → Thu thập → Chế tạo → Nâng cấp → Mở khóa khu vực mới**. Đường vòng, vật thể tương tác và manh mối môi trường giúp người chơi có lý do khám phá ngoài các trận đánh.
 
@@ -10,23 +10,21 @@ Vòng chơi chính là **Thám hiểm → Chiến đấu → Thu thập → Ch�
 
 **Trại Tro Tàn** có lò rèn, thương nhân, kho đồ, NPC nhiệm vụ và cổng hầm ngục. Đây là điểm trở về sau các chuyến thám hiểm.
 
-**Hầm ngục bị lãng quên** có lối vào, hành lang giam giữ, phòng bí mật và đấu trường Mechanical Jailer. Trại và lối vào hiện đi được theo manifest. Phòng hầm rèn riêng dùng để thử camera, va chạm và combat.
+**Hầm ngục bị lãng quên** có lối vào, hành lang giam giữ, phòng bí mật và đấu trường Cai Ngục. Sau khi thu Mảnh Tàn Lửa, người chơi có thể nhận hợp đồng Hầm Sắt tại Trại để đạt cấp 5 và mở đường vào rừng.
 
-Chương II–V lần lượt là **Rừng máy câm lặng**, **Mỏ tro đỏ**, **Thành phố không tiếng búa** và **Lò Rèn Cuối Cùng**. Phạm vi MVP dừng ở hub và Chương I.
+Chương II–V lần lượt là **Rừng Máy Câm Lặng**, **Mỏ Tro Đỏ**, **Thành Phố Không Tiếng Búa** và **Lò Rèn Cuối Cùng**. Mốc triển khai và nghiệm thu nằm trong [tiến độ](PROGRESS.md).
 
-## Điều khiển dự kiến
+## Điều khiển platformer mặc định
 
-| Input | Hành động | Trạng thái |
-| --- | --- | --- |
-| WASD | Di chuyển trên mặt sàn | Đã có |
-| Chuột trái | Tấn công thường | Đã có, thêm F để thao tác bằng bàn phím |
-| Chuột phải | Đòn đặc biệt | Dự kiến |
-| Space | Né | Đã có |
-| E | Tương tác | Thợ trưởng và cổng hai chiều |
-| I | Túi đồ | Dự kiến |
-| M | Bản đồ | Dự kiến |
-| J | Nhật ký nhiệm vụ | Dự kiến |
-| Esc | Menu | Trở về menu từ hai đường chơi. Pause menu thuộc giai đoạn giao diện |
+| Phím | Hành động |
+| --- | --- |
+| A/D | Đi ngang |
+| W/S | Leo lên hoặc xuống trong vùng thang |
+| Space, Shift, S + Space | Nhảy, lướt, rơi xuyên bục một chiều |
+| Chuột trái, chuột phải | Đánh hoặc giữ tích lực, đỡ hoặc parry |
+| F, R | Tương tác, nạp đạn |
+| Q/E, 1/2, 3 | Kỹ năng lớp, vật phẩm nhanh, Rune đã khảm |
+| Tab, M, J, Esc | Túi đồ, bản đồ, nhật ký nhiệm vụ, tạm dừng |
 
 ## Hệ thống
 

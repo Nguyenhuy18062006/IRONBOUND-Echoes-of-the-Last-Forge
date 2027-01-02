@@ -1,5 +1,18 @@
 # Tiến độ thực tế
 
+## Chương I theo input và lát cắt Chương II
+
+Kế thừa checkpoint `ccec8ae1753529c1ec2444f6ba24da9b3f3aa78f` đã xác minh trên GitHub. Platformer hiện chuyển được 9/19 cảnh. Chương II mở `forest_entry`, `forest_relay_path`, `forest_glasshouse` và `forest_boss` qua lính gác tại Trại. Lối nhà kính là nhánh tùy chọn. Đã nối vật chứng trạm dẫn, tọa độ sau Grove Sentinel, ký ức và thưởng khi về Trại. Dùng tranh nền đã đóng gói cho nhà kính và đấu trường. Bào tử dùng thông số mô phỏng trong layout và đèn cảnh báo. Trạng thái relay đã kích hoạt dùng biến đổi màu của sprite có sẵn.
+
+| Phạm vi | Kết quả |
+| --- | --- |
+| Chương I ở chỉ số gốc | **PASS replay input LWJGL3.** Hai lượt Rogue Native từ menu Chơi mới hạ Cai Ngục đủ 330 HP và hoàn thành hợp đồng Hầm Sắt. Tuyến chính 337 → 549 XP. Tuyến phòng bí mật 382 → 594 XP, lấy cả bản thiết kế và huy hiệu. Không dùng dịch chuyển, HP bố trí sẵn hay phím developer. [Tuyến chính](../build/qa/f8bfc58-playthrough/main-3.log) · [Tuyến bí mật](../build/qa/f8bfc58-chapter-two/lore.log). |
+| Chương II trên Desktop | **PASS fixture LWJGL3.** Dùng save cấp 5 từ lượt chơi thật để đi qua bảng lính gác. Bố trí vị trí và HP địch để kiểm bốn cảnh, bào tử, khóa cổng, Rune Đất tùy chọn, tọa độ, ký ức và ấn rèn. [Log](../build/qa/f8bfc58-chapter-two/desktop.log). |
+| Chương II trên Web | **PASS render và input Chrome.** Mở tuyến từ bảng lính gác bằng save cấp 5, lưu ở `forest_entry`, Continue và đi cổng về Trại. [Log và ảnh](../build/qa/f8bfc58-chapter-two/web). |
+| Hồi quy và build | **PASS** `:core:r521Regression :lwjgl3:installDist :html:standalone` và `git diff --check`. [Build](../build/qa/f8bfc58-chapter-two/build.log) · [Lệnh replay](../tools/qa/README.md#chương-ii-platformer). |
+
+**Tiếp theo.** Chơi toàn Chương II và hợp đồng Rừng Câm ở chỉ số gốc, đối chiếu cổng cấp 9, sau đó chuyển Chương III. Còn nghiệm thu mỹ thuật bào tử và relay, phối âm, 10 cảnh Chương III–V, ba kết thúc và đường chạy phát hành. Tra lại Google Drive đã kết nối không thấy `IRONBOUND_CHAPTERS_LOADING.zip`.
+
 ## Rà soát sau `f8bfc58` · Hồi sinh, hợp đồng Hầm Sắt và Rune
 
 Mốc nền tại `f8bfc583aa1952876c60cd0180af4258824a0edc`, nhánh `r521/architecture-refactor`. Đã đối chiếu SHA trên GitHub. Kế thừa bản vá hồi sinh đang có trong worktree và giữ sáu chỉnh sửa riêng trong hai tài liệu lịch sử cùng các công cụ R4 và tích lực. Ba chỉ thị cục bộ để ngoài commit.

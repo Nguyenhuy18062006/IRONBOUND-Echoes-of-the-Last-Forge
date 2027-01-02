@@ -14,26 +14,36 @@ import gearsmith.game.progression.ForgeService;
 import gearsmith.game.save.PlatformSave;
 import gearsmith.game.scene.PlatformerView;
 import java.lang.reflect.Proxy;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 
 /** Kiểm input cổng, phần thưởng và Continue ở Chương I với vị trí và HP địch bố trí riêng. */
 public final class ReviewChapterOne extends ApplicationAdapter {
     private final DesktopSaveStore saves;
+    private final Path chapterOneSave;
     private GearsmithGame game;
     private int pressed = -1;
 
-    private ReviewChapterOne(String path) { saves = new DesktopSaveStore(Paths.get(path, "chapter-one.json")); }
+    private ReviewChapterOne(String path, Path chapterOneSave) {
+        this.chapterOneSave = chapterOneSave;
+        saves = new DesktopSaveStore(Paths.get(path, chapterOneSave == null ? "chapter-one.json" : "chapter-two.json"));
+    }
 
     public static void main(String[] args) {
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
         config.setInitialVisible(false);
         config.setWindowedMode(960, 540);
         config.setPreferencesConfig(args[0] + "/prefs/", Files.FileType.Local);
-        new Lwjgl3Application(new ReviewChapterOne(args[0]), config);
+        new Lwjgl3Application(new ReviewChapterOne(args[0], args.length > 1 ? Paths.get(args[1]) : null), config);
     }
 
     @Override public void create() {
         require(saves.read() == null, "Chọn thư mục QA mới cho lượt chạy");
+        if (chapterOneSave != null) {
+            try { saves.write(java.nio.file.Files.readString(chapterOneSave)); }
+            catch (IOException error) { throw new IllegalArgumentException("Không đọc được bản lưu Chương I", error); }
+        }
         startGame();
         Input input = Gdx.input;
         Gdx.input = (Input) Proxy.newProxyInstance(Input.class.getClassLoader(), new Class<?>[] {Input.class},
@@ -91,6 +101,11 @@ public final class ReviewChapterOne extends ApplicationAdapter {
     private void defeatFixture() { for (DungeonEncounter.Rat enemy : session().encounter().rats()) enemy.hp = 0; }
 
     @Override public void render() {
+        if (chapterOneSave != null) {
+            forestChapter();
+            Gdx.app.exit();
+            return;
+        }
         scene("camp");
         interact(387, 610);
         interact(1734, 610);
@@ -238,6 +253,65 @@ public final class ReviewChapterOne extends ApplicationAdapter {
         if (secondVariant) input(Input.Keys.DOWN);
         input(Input.Keys.ENTER);
         scene("holding_hall");
+    }
+
+    private void forestChapter() {
+        input(Input.Keys.DOWN);
+        input(Input.Keys.ENTER);
+        scene("camp");
+        int gold = session().rpg().gold();
+        interact(1578, 610);
+        require("ROUTES".equals(ReviewBench.get(game, "screen").toString()), "Nói với lính gác bằng input");
+        input(Input.Keys.ENTER);
+        scene("forest_entry");
+        interact(1719, 610);
+        scene("forest_entry");
+        interact(1540, 610);
+        require(!session().hasFlag("forest_entry_clear_and_roots_cleared"), "Dọn rễ khi còn địch không mở cổng");
+        defeatFixture();
+        input(-1);
+        hazard(876, 610, "forest_entry/spore");
+        interact(1719, 610);
+        scene("forest_relay_path");
+        interact(1498, 210);
+        scene("forest_relay_path");
+        interact(1009, 610);
+        interact(1269, 610);
+        defeatFixture();
+        input(-1);
+        require(session().hasFlag("relay_record_collected") && session().hasFlag("relay_activated_and_path_clear"),
+            "Trạm dẫn mở lối và ghi nhận vật chứng Tái sinh");
+        interact(832, 610);
+        interact(832, 210);
+        scene("forest_glasshouse");
+        interact(948, 610);
+        require(!session().hasFlag("glasshouse_relay_active"), "Trạm nhà kính cần dọn địch");
+        defeatFixture();
+        input(-1);
+        interact(948, 610);
+        int xp = session().progression().experience();
+        interact(1006, 610);
+        interact(740, 410);
+        interact(948, 610);
+        require(session().hasFlag("glasshouse_relay_active") && session().rpg().ownedCount("earth_rune") == 1
+            && session().progression().experience() == xp, "Nhánh Nhà kính trao Rune Đất và XP đúng một lần");
+        interact(65, 610);
+        scene("forest_relay_path");
+        interact(1498, 210);
+        scene("forest_boss");
+        interact(1120, 610);
+        require(!session().hasFlag("grove_sentinel_defeated_and_coordinates_collected"), "Tọa độ khóa trước Grove Sentinel");
+        defeatFixture();
+        interact(1120, 610);
+        require("MEMORY".equals(ReviewBench.get(game, "screen").toString()), "Mở ký ức Chương II");
+        input(Input.Keys.SPACE);
+        interact(1471, 610);
+        scene("camp");
+        PlatformSave after = PlatformSave.parse(saves.read());
+        require(after.hasStoryFlag("relay_record_collected") && after.hasStoryFlag("memory_2_seen")
+            && after.experience == xp + 115 && session().rpg().ownedCount("grove_forge_seal") == 1
+            && after.economy.gold == gold + 80, "Về Trại nhận thưởng, save giữ ký ức, vật chứng và XP Chương II");
+        System.out.println("PASS Chapter II LWJGL3 fixture: unlocked route, spores, relay, optional greenhouse, boss reward and memory");
     }
 
     @Override public void dispose() { game.dispose(); }
