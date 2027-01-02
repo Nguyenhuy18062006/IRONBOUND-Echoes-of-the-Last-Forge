@@ -1,5 +1,15 @@
 # Tiến độ thực tế
 
+## Bàn giao khi hết hạn mức
+
+Phạm vi do chủ dự án chốt là `D:\project\GamePixel`. Chỉ thao tác tệp, tài nguyên, backup, công cụ và đầu ra build trong thư mục này. Giữ nguyên kho ngoài project. Dọn đúng phần dư đã xác minh ngay trong workspace. Quy định này thay thế các chỉ thị lưu kho ngoài trong tài liệu bàn giao cũ.
+
+- Mốc trước bàn giao `41fde3ba690f178c5511b9c8185ff751f7bf0a11` đã xác minh trên GitHub. Bốn lớp qua năm chương, 19 cảnh và ba ending bằng replay input. [Đối chiếu save và phase](../build/qa/final-candidate/campaign-saves.log).
+- **PASS ứng viên từ clone sạch** của runtime `a82768a`. Build core, Desktop, Web và backend qua. EXE có JVM qua smoke render. Web qua Chơi mới, Tiếp tục và âm thanh ở viewport 1920 px. Backend qua HTTP với H2 in-memory. [Build](../build/qa/final-candidate/build.log) · [EXE](../build/qa/final-candidate/windows/IRONBOUND-R53/IRONBOUND-R53.exe) · [Web](../build/qa/final-candidate/web/index.html) · [HTTP](../build/qa/final-candidate/backend-http.log).
+- Đã tìm thấy `IRONBOUND_CHAPTERS_LOADING.zip` tại gốc GamePixel. CRC đạt và SHA-256 là `31d3a037686625b69db8b4bba45361986f4ededca252879ad01793d8755f9ed6`. Có năm PNG 1672×941 và dữ liệu chương. **Chưa nhập.** Bước tiếp theo là đưa đúng năm tranh đã duyệt vào luồng chuyển chương hiện hành. Dùng ID và mô tả di vật từ manifest, giữ preview và lore nháp ngoài runtime.
+- Chưa chạy benchmark, chưa nghiệm thu phối âm bằng tai và chưa thử bàn phím trực tiếp trên EXE. Smoke EXE xác nhận vòng render. Input Desktop đã qua bootstrap LWJGL3 bằng replay.
+- Đã dọn clone QA M6 và hai hồ sơ Chrome thử riêng. Clone ứng viên còn đầu ra tạm bị khóa tại `backend/build/libs/backend.jar`. Giữ hai gói ứng viên đã xác minh. Sửa đổi và chỉ thị riêng của chủ dự án nằm ngoài staging. [Sổ dọn](../build/qa/final-candidate/checkouts-cleanup.csv).
+
 ## M7 · Bốn lớp qua đủ năm chương
 
 **PASS replay input Desktop.** Mỗi lớp bắt đầu từ Chơi mới, dùng vũ khí gốc và ghép các chặng Continue từ save của đúng lớp. Lượt chơi dùng chỉ số và phần thưởng trong game. Các retry tử trận dùng hồi sinh bình thường. Ba lớp bổ sung qua Chương V bằng runtime có nhạc theo chương, replay chạy tắt tiếng.
