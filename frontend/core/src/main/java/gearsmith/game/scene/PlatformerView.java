@@ -512,6 +512,22 @@ public final class PlatformerView implements Disposable {
     public boolean canChooseEnding(JsonValue choice) { return session.canChooseEnding(choice); }
     public boolean chooseEnding(String id, java.util.function.BooleanSupplier persist) { return session.chooseEnding(id, persist); }
 
+    public JsonValue readyCompanion(String interaction) {
+        if (interaction == null) return null;
+        Exploration.Prop prop = nearbyOpeningProp();
+        return prop == null ? null : session.readyCompanion(prop.id, interaction, heroId());
+    }
+
+    public boolean completeCompanion(JsonValue quest, JsonValue choice, java.util.function.BooleanSupplier persist) {
+        Exploration.Prop prop = nearbyOpeningProp();
+        if (prop == null) return false;
+        PlatformSave before = snapshot();
+        if (!session.completeCompanion(prop.id, prop.interaction, heroId(), quest, choice)) return false;
+        if (persist.getAsBoolean()) return true;
+        session.restore(before, world);
+        return false;
+    }
+
     public void syncWeaponPresentation() {
         String currentSchool = session.rpg().school();
         if (currentSchool.equals(weaponSchool)) return;

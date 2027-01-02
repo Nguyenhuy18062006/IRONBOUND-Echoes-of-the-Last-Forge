@@ -9,7 +9,8 @@ const idleReview = process.argv[5] === "r532";
 const gateReview = process.argv[5] === "gates";
 const chapterRoute = ["forest", "mine", "city"].includes(process.argv[5]) ? process.argv[5] : null;
 const endingReview = process.argv[5] === "ending";
-const saveReview = process.argv[5] === "save" || chapterRoute !== null || endingReview;
+const companionsReview = process.argv[5] === "companions";
+const saveReview = process.argv[5] === "save" || chapterRoute !== null || endingReview || companionsReview;
 const forgeReview = process.argv[5] === "forge";
 const browserWidth = Number(process.argv[6] ?? 960);
 const saveFixture = process.argv[7];
@@ -295,6 +296,7 @@ with Image.open(sys.argv[1]) as screen:
             assert.equal(initialized.scene, "camp");
             if (chapterRoute) await reviewChapterEntrance(chapterRoute);
             else if (endingReview) await reviewEnding();
+            else if (companionsReview) await reviewCompanions();
             else await reviewChapterFixture();
         } else await reviewPlatformerSave();
 
@@ -403,6 +405,12 @@ with Image.open(sys.argv[1]) as screen:
             await delay(850);
             await key("a", "KeyA", 65, walkMs);
             await key("f", "KeyF", 70);
+            if (route === "mine" && ["relay_activated_and_path_clear", "relay_record_collected", "glasshouse_clear"]
+                .every(flag => chapter.story.includes("flag/" + flag)) && !chapter.story.includes("flag/companion.warrior_oath")) {
+                await key("ArrowDown", "ArrowDown", 40);
+                await key("ArrowDown", "ArrowDown", 40);
+                await key("Enter", "Enter", 13);
+            }
             await shot(route + "-route-board");
             if (route === "mine") await key("ArrowDown", "ArrowDown", 40);
             await key("Enter", "Enter", 13);
@@ -422,6 +430,29 @@ with Image.open(sys.argv[1]) as screen:
             assert.equal(returned.spawn, expectedRoom + ".exit.0");
             assert.equal(returned.experience, chapter.experience);
             console.log(`PASS WebGL Chương ${number}: mở tuyến từ Trại, Continue và về Trại qua cổng`);
+        }
+
+        async function reviewCompanions() {
+            const fixture = JSON.parse(fs.readFileSync(saveFixture, "utf8"));
+            await replacePreviewSave({...fixture, scene: "camp", spawn: "dungeon_entry.exit.0"});
+            await call("Page.reload");
+            await delay(5000);
+            await key("ArrowDown", "ArrowDown", 40);
+            await key("Enter", "Enter", 13);
+            await delay(850);
+            await key("a", "KeyA", 65, 385);
+            await key("f", "KeyF", 70);
+            await shot("warrior-oath");
+            await key("Enter", "Enter", 13);
+            const completed = await readSave();
+            assert.equal(completed.experience, fixture.experience + 60);
+            assert.ok(completed.story.includes("flag/companion.warrior_oath/protect_survivors"));
+            assert.ok(completed.story.includes("flag/title.oathkeeper"));
+            await key("Enter", "Enter", 13);
+            await key("f", "KeyF", 70);
+            await shot("guard-routes-after-oath");
+            assert.equal((await readSave()).experience, completed.experience);
+            console.log("PASS WebGL nhiệm vụ cá nhân: lựa chọn, danh hiệu, thưởng một lần, quay lại dịch vụ lính gác");
         }
 
         async function reviewEnding() {

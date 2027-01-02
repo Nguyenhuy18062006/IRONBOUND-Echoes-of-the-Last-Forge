@@ -173,6 +173,15 @@ java --enable-native-access=ALL-UNNAMED -cp "$review/classes;$libs" ReviewOpenin
 python -X utf8 tools/qa/run_web_smoke.py --ending-save "$review/forge-rebirth/before-ending.json" --output "$review/ending-web"
 ```
 
+## Nhiệm vụ cá nhân
+
+Dùng `route.json` tại Trại từ lượt `--final-forge`. Fixture Desktop kiểm cả ba nhiệm vụ và hậu truyện. Chrome dùng bản sao trong hồ sơ riêng để trả nhiệm vụ Lời Thề Của Người Gác bằng input và đọc lại save.
+
+```powershell
+java --enable-native-access=ALL-UNNAMED -cp "$review/classes;$libs" ReviewChapterOne "$review/companions" "$review/forge-play/route.json" --companions
+python -X utf8 tools/qa/run_web_smoke.py --companions-save "$review/forge-play/route.json" --output "$review/companions-web"
+```
+
 ## WebGL
 
 Máy chủ HTTP cục bộ phục vụ `frontend/html/build/standalone` cùng `dev.html` cho Developer Mode. Mở Chrome với hồ sơ kiểm thử riêng, `--window-size=960,540` và `--remote-debugging-port=19491`. Chạy bằng Node có WebSocket tích hợp và Python có Pillow.

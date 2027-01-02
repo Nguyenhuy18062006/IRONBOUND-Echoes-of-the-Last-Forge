@@ -86,6 +86,7 @@ public final class GearsmithGame extends ApplicationAdapter {
     private CinematicView cinematic;
     private Screen memoryReturn = Screen.CAMPAIGN;
     private Screen endingReturn = Screen.CAMPAIGN;
+    private Screen companionReturn = Screen.CAMPAIGN;
     private Screen bountyReturn = Screen.CAMPAIGN;
     private Screen routeReturn = Screen.CAMPAIGN;
     private R5ClassSelection classes;
@@ -425,7 +426,7 @@ public final class GearsmithGame extends ApplicationAdapter {
             else if (screen == Screen.ROUTES) show(routeReturn);
             else if (screen == Screen.ENDINGS) show(endingReturn);
             else if (screen == Screen.CONFIRM_ENDING) show(Screen.ENDINGS);
-            else if (screen == Screen.COMPANION || screen == Screen.COMPANION_RESULT) show(Screen.CAMPAIGN);
+            else if (screen == Screen.COMPANION || screen == Screen.COMPANION_RESULT) show(companionReturn);
             else if (screen == Screen.BOUNTY_VARIANTS) openBountyBoard();
             else if (screen == Screen.CREDITS) finishCredits();
             else show(dialogReturn);
@@ -505,13 +506,18 @@ public final class GearsmithGame extends ApplicationAdapter {
         if (request == null) return;
         JsonValue ready = exploration.readyCompanion(request);
         if (ready != null) {
-            companion = ready;
-            companionOrigin = request;
-            show(Screen.COMPANION);
-            notice = ready.getString("storyVi");
+            openCompanion(ready, request, Screen.CAMPAIGN);
             return;
         }
         openInteraction(request);
+    }
+
+    private void openCompanion(JsonValue quest, String interaction, Screen from) {
+        companion = quest;
+        companionOrigin = interaction;
+        companionReturn = from;
+        show(Screen.COMPANION);
+        notice = quest.getString("storyVi");
     }
 
     private void openInteraction(String request) {
@@ -560,6 +566,12 @@ public final class GearsmithGame extends ApplicationAdapter {
             return;
         }
         String request = platformerRoom.takeServiceRequest();
+        JsonValue ready = platformerRoom.readyCompanion(request);
+        if (ready != null) openCompanion(ready, request, Screen.PLATFORMER_ROOM);
+        else openPlatformerInteraction(request);
+    }
+
+    private void openPlatformerInteraction(String request) {
         if ("open_forge".equals(request)) openForge();
         else if ("open_shop".equals(request) || "talk_merchant".equals(request)) openInventory(R5InventoryView.Mode.SHOP);
         else if ("open_storage".equals(request)) openInventory(R5InventoryView.Mode.STORAGE);
@@ -1064,18 +1076,26 @@ public final class GearsmithGame extends ApplicationAdapter {
             show(bountyReturn);
         } else if (screen == Screen.COMPANION) {
             JsonValue responses = companion.require("choices");
-            if (selection == responses.size + 1) show(Screen.CAMPAIGN);
-            else if (selection == responses.size) openInteraction(companionOrigin);
+            if (selection == responses.size + 1) show(companionReturn);
+            else if (selection == responses.size) {
+                if (companionReturn == Screen.PLATFORMER_ROOM) {
+                    show(companionReturn);
+                    openPlatformerInteraction(companionOrigin);
+                } else openInteraction(companionOrigin);
+            }
             else {
                 JsonValue choice = responses.get(selection);
-                if (exploration.completeCompanion(companion, choice)) {
-                    saveCampaign();
+                boolean completed = companionReturn == Screen.PLATFORMER_ROOM
+                    ? platformerRoom.completeCompanion(companion, choice, this::savePreview)
+                    : exploration.completeCompanion(companion, choice);
+                if (completed) {
+                    if (companionReturn == Screen.CAMPAIGN) saveCampaign();
                     show(Screen.COMPANION_RESULT);
                     notice = choice.getString("responseVi");
                 }
             }
         } else if (screen == Screen.COMPANION_RESULT) {
-            show(Screen.CAMPAIGN);
+            show(companionReturn);
         } else if (screen == Screen.CREDITS) {
             finishCredits();
         } else {
@@ -1100,10 +1120,10 @@ public final class GearsmithGame extends ApplicationAdapter {
         endingReturn = from;
         ending = choice;
         epilogueQuests.clear();
-        if (from == Screen.CAMPAIGN) {
-            for (JsonValue quest : assets.manifest().require("campaign").require("companionQuests")) {
-                if (exploration.companionComplete(quest)) epilogueQuests.add(quest);
-            }
+        for (JsonValue quest : assets.manifest().require("campaign").require("companionQuests")) {
+            boolean complete = from == Screen.PLATFORMER_ROOM ? platformerRoom.journal().hasFlag(quest.getString("id"))
+                : exploration.companionComplete(quest);
+            if (complete) epilogueQuests.add(quest);
         }
         epiloguePage = 0;
         show(Screen.EPILOGUE);

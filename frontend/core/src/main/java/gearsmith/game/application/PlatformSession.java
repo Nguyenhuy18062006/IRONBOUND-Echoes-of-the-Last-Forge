@@ -288,6 +288,33 @@ public final class PlatformSession implements CampaignPanels.Journal {
         return false;
     }
 
+    public JsonValue readyCompanion(String prop, String interaction, String hero) {
+        if (!safeArea || campaign == null || bounty != null || encounter.health() == 0) return null;
+        for (JsonValue quest : campaign.companions()) {
+            JsonValue turnIn = quest.require("turnIn");
+            if (!roomId.equals(turnIn.getString("sceneId")) || !prop.equals(turnIn.getString("propId"))
+                || !interaction.equals(turnIn.getString("interaction"))) continue;
+            String requiredHero = quest.getString("requiredActiveHeroId", null);
+            if ((requiredHero == null || hero.equals(requiredHero)) && !hasFlag(quest.getString("id"))
+                && hasFlag(quest.getString("unlockFlag")) && PlatformCampaign.hasFlags(quest.require("requiredCanonicalFlags"), this::hasFlag)) {
+                return quest;
+            }
+        }
+        return null;
+    }
+
+    public boolean completeCompanion(String prop, String interaction, String hero, JsonValue quest, JsonValue choice) {
+        if (rpg == null || readyCompanion(prop, interaction, hero) != quest || choice.parent != quest.require("choices")) return false;
+        String id = quest.getString("id");
+        JsonValue reward = quest.require("reward");
+        rememberFlag(id);
+        rememberFlag(id + "/" + choice.getString("id"));
+        rememberFlag(reward.getString("titleId"));
+        awardXp("xp." + id, reward.getInt("xp"));
+        rpg.grantCoins(choice.getInt("coins", 0));
+        return true;
+    }
+
     @Override public String currentScene() { return roomId; }
 
     @Override public boolean visited(String scene) {

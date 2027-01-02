@@ -38,7 +38,7 @@ public final class ReviewChapterOne extends ApplicationAdapter {
         this.route = route;
         this.endingIndex = endingIndex;
         output = Paths.get(path);
-        String name = "--forge".equals(route) ? "chapter-five" : "--city".equals(route) ? "chapter-four" : "--mine".equals(route) ? "chapter-three"
+        String name = "--companions".equals(route) ? "companions" : "--forge".equals(route) ? "chapter-five" : "--city".equals(route) ? "chapter-four" : "--mine".equals(route) ? "chapter-three"
             : previousChapterSave == null ? "chapter-one" : "chapter-two";
         saves = new DesktopSaveStore(Paths.get(path, name + ".json"));
     }
@@ -117,7 +117,8 @@ public final class ReviewChapterOne extends ApplicationAdapter {
 
     @Override public void render() {
         if (previousChapterSave != null) {
-            if ("--forge".equals(route)) forgeChapter();
+            if ("--companions".equals(route)) companions();
+            else if ("--forge".equals(route)) forgeChapter();
             else if ("--city".equals(route)) cityChapter();
             else if ("--mine".equals(route)) mineChapter();
             else forestChapter();
@@ -574,6 +575,51 @@ public final class ReviewChapterOne extends ApplicationAdapter {
         duplicate.require("story").addChild(new JsonValue("flag/ending_destroy"));
         requireInvalidEnding(campaign, hero, duplicate, "Có hai kết thúc");
         System.out.println("PASS save ending: bảy điều kiện Tái sinh và kết thúc loại trừ nhau");
+    }
+
+    private void companions() {
+        input(Input.Keys.DOWN);
+        input(Input.Keys.ENTER);
+        scene("camp");
+        interact(234, 610);
+        require("COMPANION".equals(ReviewBench.get(game, "screen").toString()), "Lò rèn mở nhiệm vụ cá nhân");
+        input(Input.Keys.DOWN);
+        input(Input.Keys.DOWN);
+        input(Input.Keys.ENTER);
+        require("FORGE".equals(ReviewBench.get(game, "screen").toString()) && !session().hasFlag("companion.gadgeteer_formula"),
+            "Tương tác thông thường vẫn mở lò rèn");
+        input(Input.Keys.ESCAPE);
+        verifyCompanion(1578, "companion.warrior_oath", "protect_survivors", "title.oathkeeper", 60, 0, "ROUTES");
+        verifyCompanion(762, "companion.gunner_debt", "share_salvage", "title.ash_debt", 80, 15, "INVENTORY");
+        verifyCompanion(234, "companion.gadgeteer_formula", "protect_memory", "title.memory_keeper", 100, 0, "FORGE");
+        enterForgeChapter();
+        interact(1596, 610);
+        interact(1738, 210);
+        scene("ember_core_arena");
+        interact(768, 610);
+        for (int page = 0; page < 4; page++) {
+            require("EPILOGUE".equals(ReviewBench.get(game, "screen").toString())
+                && (int) ReviewBench.get(game, "epiloguePage") == page, "Hậu truyện theo ba nhiệm vụ đã hoàn tất");
+            input(Input.Keys.ENTER);
+        }
+        require("CREDITS".equals(ReviewBench.get(game, "screen").toString()), "Hậu truyện đủ bốn trang mới vào credits");
+        System.out.println("PASS ba nhiệm vụ cá nhân, EXP và xu một lần, hậu truyện và tương tác thông thường");
+    }
+
+    private void verifyCompanion(float x, String id, String choice, String title, int rewardXp, int rewardGold, String ordinaryScreen) {
+        int xp = session().progression().experience(), gold = session().rpg().gold();
+        interact(x, 610);
+        require("COMPANION".equals(ReviewBench.get(game, "screen").toString()), "Mở nhiệm vụ " + id);
+        input(Input.Keys.ENTER);
+        require("COMPANION_RESULT".equals(ReviewBench.get(game, "screen").toString()), "Mở câu trả lời đã chọn");
+        PlatformSave saved = PlatformSave.parse(saves.read());
+        require(saved.hasStoryFlag(id) && saved.hasStoryFlag(id + "/" + choice) && saved.hasStoryFlag(title)
+            && saved.experience == xp + rewardXp && saved.economy.gold == gold + rewardGold, "Lưu nhánh và thưởng " + id);
+        input(Input.Keys.ENTER);
+        interact(x, 610);
+        require(ordinaryScreen.equals(ReviewBench.get(game, "screen").toString()) && session().progression().experience() == saved.experience,
+            "Đã hoàn tất nhiệm vụ thì dùng thao tác NPC bình thường");
+        input(Input.Keys.ESCAPE);
     }
 
     private static void requireInvalidEnding(JsonValue campaign, JsonValue hero, JsonValue saved, String scenario) {

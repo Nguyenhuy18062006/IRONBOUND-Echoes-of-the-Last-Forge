@@ -304,11 +304,13 @@ public final class PlatformRpg implements CampaignPanels.Inventory, CampaignPane
         grantItems(grants, 1);
     }
 
+    void grantCoins(int amount) { gold += Math.min(Integer.MAX_VALUE - gold, amount); }
+
     private void grantItems(JsonValue grants, float multiplier) {
         for (JsonValue grant : grants) {
             int amount = (int) (grant.asInt() * multiplier);
             if (amount == 0) continue;
-            if ("coin".equals(grant.name)) gold += Math.min(Integer.MAX_VALUE - gold, amount);
+            if ("coin".equals(grant.name)) grantCoins(amount);
             else {
                 int space = catalog.require(grant.name).getInt("maxStack") - ownedCount(grant.name);
                 if (space > 0) grant(grant.name, Math.min(space, amount));

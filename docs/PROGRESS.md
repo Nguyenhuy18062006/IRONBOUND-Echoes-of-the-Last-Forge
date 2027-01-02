@@ -1,5 +1,11 @@
 # Tiến độ thực tế
 
+## Ba nhiệm vụ cá nhân và hậu truyện
+
+Kế thừa `5543553`. Nối dữ liệu nhiệm vụ của Runebound, Rogue và Gadgeteer vào đúng lính gác, thương nhân và lò rèn ở Trại. Mỗi nhiệm vụ lưu lựa chọn, danh hiệu và thưởng một lần. Nút tương tác thông thường mở dịch vụ ngay cả khi nhiệm vụ đang chờ trả. Hậu truyện dùng các đoạn văn bản canon tương ứng với nhiệm vụ đã hoàn tất.
+
+**PASS Desktop fixture** từ save thắng Chương V, đi qua cả ba đối thoại, XP, xu, lựa chọn, dịch vụ NPC sau khi trả và bốn trang hậu truyện. **PASS WebGL input** cho Lời Thề Của Người Gác, xác minh cờ và 60 XP một lần. **PASS** `:core:r521Regression :lwjgl3:installDist :html:standalone`. [Bằng chứng](../build/qa/f8bfc58-companions) · [Lệnh replay](../tools/qa/README.md#nhiệm-vụ-cá-nhân).
+
 ## Chương V · Người Gác và ba kết thúc
 
 Kế thừa `f3db0e1`. Platformer mở 19/19 cảnh. Chương V nối `last_forge_entry`, `last_forge_defense` và `ember_core_arena`. Cổng đấu trường hiển thị điều kiện cấp 18, sau khi ngắt relay có thể về Trại làm hợp đồng. Phòng Ember Core dùng tranh nền và sprite lõi hiện có. Người Gác có cảnh phim mở đầu và chốt thử lại ở trước cổng. Bảng lựa chọn cho phép quay về Trại lấy vật chứng. Xác nhận mới ghi một kết thúc vào save. Continue ở đấu trường sau xác nhận mở lại hậu truyện, hoàn tất credits lưu nhân vật ở Trại và về menu.

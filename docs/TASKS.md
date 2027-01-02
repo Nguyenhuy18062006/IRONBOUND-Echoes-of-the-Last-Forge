@@ -75,4 +75,5 @@ Công nghệ backend và deployment theo [ROADMAP.md](ROADMAP.md).
 - [x] Replay Chương IV ở chỉ số gốc và cả hai biến thể hợp đồng Kho Lưu Trữ, đạt cấp 16.
 - [x] Chuyển ba cảnh Chương V, kiểm cổng cấp 18, Người Gác, xác nhận và Continue của ba kết thúc.
 - [x] Replay Rogue Native qua Chương V ở chỉ số gốc, hai biến thể Tuần Tra Lò Rèn Cuối, ba phase Người Gác và Tái sinh.
-- [ ] Nối ba nhiệm vụ cá nhân, chuẩn hóa luồng New Game/Continue và nghiệm thu đủ bốn lớp.
+- [x] Nối ba nhiệm vụ cá nhân và các trang hậu truyện tương ứng, kiểm giao dịch thưởng một lần.
+- [ ] Chuẩn hóa luồng New Game/Continue và nghiệm thu đủ bốn lớp.

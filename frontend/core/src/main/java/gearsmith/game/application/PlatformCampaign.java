@@ -10,7 +10,7 @@ import java.util.function.Predicate;
 /** Tiến trình nhiệm vụ và giới hạn cổng dùng chung cho các phòng platformer. */
 final class PlatformCampaign {
     private final JsonValue completions, interactionFlags, interactions, objectiveXp, gates, rewards, bounties;
-    private final JsonValue ending;
+    private final JsonValue ending, companions;
     private final Set<String> entries = new TreeSet<>();
     private final Set<String> afterClear = new HashSet<>();
 
@@ -23,6 +23,7 @@ final class PlatformCampaign {
         rewards = campaign.require("chapterRewards");
         bounties = campaign.require("bounties");
         ending = campaign.require("ending");
+        companions = campaign.require("companionQuests");
         for (JsonValue room : campaign.require("rooms")) {
             JsonValue spoils = room.get("afterClear");
             if (spoils == null) continue;
@@ -44,9 +45,14 @@ final class PlatformCampaign {
     void forget(String flag) { entries.remove("flag/" + flag); }
 
     JsonValue ending() { return ending; }
+    JsonValue companions() { return companions; }
 
     static boolean hasRequirements(JsonValue definition, Predicate<String> hasFlag) {
-        for (JsonValue flag : definition.require("requires")) if (!hasFlag.test(flag.asString())) return false;
+        return hasFlags(definition.require("requires"), hasFlag);
+    }
+
+    static boolean hasFlags(JsonValue flags, Predicate<String> hasFlag) {
+        for (JsonValue flag : flags) if (!hasFlag.test(flag.asString())) return false;
         return true;
     }
 

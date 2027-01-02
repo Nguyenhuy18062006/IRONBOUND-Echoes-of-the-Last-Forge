@@ -985,6 +985,12 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
         PlatformMotion motion = session.motion();
         DungeonEncounter encounter = session.encounter();
         int oldStage = stage;
+        if ("COMPANION".equals(screen())) {
+            int ordinaryInteraction = ((com.badlogic.gdx.utils.JsonValue) ReviewBench.get(game, "companion")).require("choices").size;
+            pressed = (int) ReviewBench.get(game, "selection") < ordinaryInteraction ? Input.Keys.DOWN : Input.Keys.ENTER;
+            game.render();
+            return;
+        }
         if (family != 0 && tick < 7) {
             selectSharedWeapon();
             return;
