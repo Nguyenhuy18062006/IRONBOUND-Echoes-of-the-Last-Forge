@@ -12,7 +12,7 @@ class ReviewHandler(SimpleHTTPRequestHandler):
         if urlsplit(self.path).path != '/dev.html':
             return super().do_GET()
         html = (Path(self.directory) / 'index.html').read_bytes()
-        entry = b'<div id="game"'
+        entry = b'<div id="ironbound-game"'
         if html.count(entry) != 1:
             self.send_error(500, 'Khong tim thay diem khoi dong game')
             return

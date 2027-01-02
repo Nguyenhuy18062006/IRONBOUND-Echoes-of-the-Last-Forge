@@ -81,7 +81,7 @@ const delay = run => new Promise(resolve => setTimeout(resolve, run));
             };
         })()`});
     }
-    if (dashReview || idleReview || gateReview || saveReview || airWeapon || forgeReview) {
+    if (browserWidth !== 960 || dashReview || idleReview || gateReview || saveReview || airWeapon || forgeReview) {
         await call("Emulation.setDeviceMetricsOverride", {
             width: browserWidth, height: Math.round(browserWidth * 9 / 16) + 150,
             deviceScaleFactor: 1, mobile: false
@@ -89,11 +89,19 @@ const delay = run => new Promise(resolve => setTimeout(resolve, run));
     }
     await call("Page.navigate", {url: page});
     for (let i = 0; i < 160; ++i) {
-        const result = await call("Runtime.evaluate", {expression: "Boolean(document.querySelector('#game canvas'))", returnByValue: true});
+        const result = await call("Runtime.evaluate", {expression: "Boolean(document.querySelector('#ironbound-game canvas'))", returnByValue: true});
         if (result.result.value) break;
         await delay(250);
         if (i === 159) throw new Error("Canvas WebGL chưa xuất hiện. " + errors.join(", "));
     }
+    const titleVisible = await call("Runtime.evaluate", {
+        expression: `(() => {
+            const title = document.querySelector('main h1');
+            const box = title.getBoundingClientRect();
+            return document.elementFromPoint(box.left + 1, box.top + box.height / 2) === title;
+        })()`, returnByValue: true
+    });
+    assert.equal(titleVisible.result.value, true, "Tiêu đề Web phải nằm phía trên iframe ẩn của GWT");
     for (let i = 0; i < 50; ++i) {
         const data = await call("Page.captureScreenshot", {format: "png"});
         const screenshot = output + "/menu.png";
@@ -139,7 +147,7 @@ with Image.open(sys.argv[1]) as screenshot:
     };
     const label = async name => {
         const bounds = await call("Runtime.evaluate", {
-            expression: "document.querySelector('#game canvas').getBoundingClientRect().toJSON()",
+            expression: "document.querySelector('#ironbound-game canvas').getBoundingClientRect().toJSON()",
             returnByValue: true
         });
         const {x, y, width, height} = bounds.result.value;
@@ -171,7 +179,7 @@ with Image.open(sys.argv[1]) as screen:
         await key("d", "KeyD", 68, 185);
         await shot(airWeapon + "-ground");
         const point = await call("Runtime.evaluate", {
-            expression: "(() => { const r = document.querySelector('#game canvas').getBoundingClientRect(); return {x:r.x+100,y:r.y+r.height/2}; })()",
+            expression: "(() => { const r = document.querySelector('#ironbound-game canvas').getBoundingClientRect(); return {x:r.x+100,y:r.y+r.height/2}; })()",
             returnByValue: true
         });
         const mouse = (type, buttons) => call("Input.dispatchMouseEvent", {
@@ -197,7 +205,7 @@ with Image.open(sys.argv[1]) as screen:
             return result.result.value;
         };
         const bounds = await call("Runtime.evaluate", {
-            expression: "(() => { const c = document.querySelector('#game canvas'); return {box:c.getBoundingClientRect().toJSON(),width:c.width,height:c.height}; })()",
+            expression: "(() => { const c = document.querySelector('#ironbound-game canvas'); return {box:c.getBoundingClientRect().toJSON(),width:c.width,height:c.height}; })()",
             returnByValue: true
         });
         const {box, width, height} = bounds.result.value;

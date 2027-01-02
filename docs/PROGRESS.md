@@ -1,5 +1,12 @@
 # Tiến độ thực tế
 
+## M7 · Khung Web ở viewport rộng
+
+Chrome tái hiện tiêu đề bị che ở 1920 px. Khung chơi trùng ID `game` với iframe bootstrap của GWT. CSS khung chơi làm iframe ẩn nở ra và che phần đầu trang. Đã đổi ID điểm gắn Web, đồng bộ launcher và công cụ QA, thêm kiểm tra tiêu đề nhận được hit-test phía trên iframe.
+
+- **PASS** `.\gradlew.bat --offline :core:r521Regression :lwjgl3:installDist :html:standalone`. [Log](../build/qa/web-viewport/build.log).
+- **PASS Chrome 1920 px** ở trang phát hành và Developer Mode. Kiểm Chơi mới, Tiếp tục, playback hai track Trại và thao tác Forge. Lượt chuyển save R5 tại 960 px tiếp tục phát đúng track Hầm. [Trang phát hành](../build/qa/web-viewport/production-1920/result.log) · [Forge](../build/qa/web-viewport/forge-1920/result.log) · [Chuyển lưu](../build/qa/web-viewport/legacy-960/result.log).
+
 ## M7 · Replay bốn lớp tới cổng chương cuối
 
 Replay Desktop dùng input qua bootstrap phát hành, vũ khí gốc và save do cùng lớp ghi. Các lượt retry hồi sinh từ save tử trận về Trại bằng nút tương tác. Sửa đồ, mua bình và khảm Rune Đất đã nhặt qua giao diện trong game. Bản replay giữ luật game, gồm giới hạn ba lần hồi phục mỗi encounter. Lượt kiểm dùng cửa sổ LWJGL3 ẩn, tắt tiếng.

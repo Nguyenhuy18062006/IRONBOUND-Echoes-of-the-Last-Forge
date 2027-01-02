@@ -8,16 +8,18 @@ import com.google.gwt.user.client.ui.RootPanel;
 import gearsmith.game.GearsmithGame;
 
 public final class WebLauncher extends GwtApplication {
+    private static final String GAME_CONTAINER = "ironbound-game";
+
     @Override
     public GwtApplicationConfiguration getConfig() {
         GwtApplicationConfiguration config = new GwtApplicationConfiguration(960, 540);
-        config.rootPanel = RootPanel.get("game");
+        config.rootPanel = RootPanel.get(GAME_CONTAINER);
         return config;
     }
 
     @Override
     public ApplicationListener createApplicationListener() {
-        Element container = RootPanel.get("game").getElement();
+        Element container = RootPanel.get(GAME_CONTAINER).getElement();
         boolean developer = "true".equals(container.getAttribute("data-developer-mode"));
         if (developer) setLogLevel(LOG_INFO);
         GearsmithGame game = developer ? GearsmithGame.developerPlatformer()
