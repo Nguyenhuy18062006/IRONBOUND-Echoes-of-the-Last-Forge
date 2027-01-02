@@ -34,6 +34,8 @@ import gearsmith.game.platformer.PlatformMotion;
 import gearsmith.game.platformer.PlatformHazard;
 import gearsmith.game.platformer.PlatformWorld;
 import gearsmith.game.progression.LevelProgression;
+import gearsmith.game.save.CampaignSave;
+import gearsmith.game.save.LegacyCampaignMigration;
 import gearsmith.game.save.PlatformSave;
 import gearsmith.game.presentation.CombatEffects;
 import gearsmith.game.presentation.DamageNumbers;
@@ -1769,6 +1771,14 @@ public final class PlatformerView implements Disposable {
             indexOf(FAMILIES, save.family);
             PlatformRpg.validateSave(baseArt.manifest().require("campaign"), baseArt.manifest().require("heroes").get(hero), save);
             return scenes.arrival(save.scene, save.spawn);
+        }
+
+        public PlatformSave migrate(CampaignSave legacy) {
+            JsonValue manifest = baseArt.manifest();
+            PlatformSave save = LegacyCampaignMigration.convert(legacy, manifest.require("campaign"),
+                manifest.require("heroes").get(heroIndex(legacy.hero)), baseData.require("progression").require("levels"), scenes::layout);
+            resume(save);
+            return save;
         }
 
         @Override public void dispose() {

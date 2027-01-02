@@ -182,6 +182,17 @@ java --enable-native-access=ALL-UNNAMED -cp "$review/classes;$libs" ReviewChapte
 python -X utf8 tools/qa/run_web_smoke.py --companions-save "$review/forge-play/route.json" --output "$review/companions-web"
 ```
 
+## Đường chạy mặc định
+
+Sau khi build Desktop và Web, chạy bootstrap phát hành với ô lưu QA riêng. Có thể bỏ tham số thứ hai để kiểm Chơi mới. Khi truyền tệp R5, replay kiểm chuyển đổi, sau đó tạo slot platformer lỗi trong thư mục QA để kiểm từ chối an toàn. Chrome mở trang standalone `index.html`.
+
+```powershell
+javac -encoding UTF-8 -cp "$review/classes;$libs" -d "$review/classes" tools/qa/ReviewProduction.java
+java --enable-native-access=ALL-UNNAMED -cp "$review/classes;$libs" ReviewProduction "$review/default-new"
+java --enable-native-access=ALL-UNNAMED -cp "$review/classes;$libs" ReviewProduction "$review/default-migrate" "$review/legacy-campaign.json"
+python -X utf8 tools/qa/run_web_smoke.py --production --output "$review/default-web"
+```
+
 ## WebGL
 
 Máy chủ HTTP cục bộ phục vụ `frontend/html/build/standalone` cùng `dev.html` cho Developer Mode. Mở Chrome với hồ sơ kiểm thử riêng, `--window-size=960,540` và `--remote-debugging-port=19491`. Chạy bằng Node có WebSocket tích hợp và Python có Pillow.

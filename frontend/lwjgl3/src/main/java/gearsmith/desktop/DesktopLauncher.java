@@ -33,12 +33,10 @@ public final class DesktopLauncher {
         config.setPauseWhenLostFocus(true);
         config.useVsync(true);
         config.setForegroundFPS(60);
-        if (preview) {
-            DesktopSaveStore saves = new DesktopSaveStore(Paths.get(System.getProperty("user.home"), ".ironbound", "platformer-r532.json"));
-            new Lwjgl3Application(GearsmithGame.platformerPreview(developer, saves), config);
-            return;
-        }
-        DesktopSaveStore saves = new DesktopSaveStore(Paths.get(System.getProperty("user.home"), ".ironbound", "campaign-r5.json"));
-        new Lwjgl3Application(new GearsmithGame(developer, null, saves), config);
+        DesktopSaveStore platformer = new DesktopSaveStore(Paths.get(System.getProperty("user.home"), ".ironbound", "platformer-r532.json"));
+        DesktopSaveStore legacy = new DesktopSaveStore(Paths.get(System.getProperty("user.home"), ".ironbound", "campaign-r5.json"));
+        GearsmithGame game = preview ? GearsmithGame.platformerPreview(developer, platformer)
+            : developer ? new GearsmithGame(true, null, legacy) : GearsmithGame.platformerCampaign(platformer, legacy);
+        new Lwjgl3Application(game, config);
     }
 }

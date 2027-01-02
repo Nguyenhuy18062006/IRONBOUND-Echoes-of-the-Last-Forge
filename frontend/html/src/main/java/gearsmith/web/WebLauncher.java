@@ -20,7 +20,8 @@ public final class WebLauncher extends GwtApplication {
         Element container = RootPanel.get("game").getElement();
         boolean developer = "true".equals(container.getAttribute("data-developer-mode"));
         boolean reportRuns = developer && "true".equals(container.getAttribute("data-report-runs"));
-        GearsmithGame game = new GearsmithGame(developer, reportRuns ? this::publishResult : null);
+        GearsmithGame game = developer ? new GearsmithGame(true, reportRuns ? this::publishResult : null)
+            : GearsmithGame.platformerCampaign(null, null);
         clearInputOnBlur(game);
         return game;
     }

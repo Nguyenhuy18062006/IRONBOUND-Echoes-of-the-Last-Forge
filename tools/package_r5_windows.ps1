@@ -30,7 +30,7 @@ try {
     if ($RuntimeImage) { $runtime = @('--runtime-image', (Resolve-Path -LiteralPath $RuntimeImage).Path) }
     & $jpackage --type app-image --input $inputPath --dest $staging --name $name `
         --app-version 5.3.2 --main-jar lwjgl3.jar --main-class gearsmith.desktop.DesktopLauncher `
-        --arguments '--platformer-preview' --java-options '--enable-native-access=ALL-UNNAMED' --icon $icon @runtime
+        --java-options '--enable-native-access=ALL-UNNAMED' --icon $icon @runtime
     if ($LASTEXITCODE -ne 0) { throw 'jpackage không tạo được ứng dụng Windows.' }
     & $python -X utf8 tools/qa/check_windows_exe.py --exe (Join-Path $stagedImage "$name.exe") --output 'build/qa/windows-package'
     if ($LASTEXITCODE -ne 0) { throw 'App-image mới không qua smoke test.' }

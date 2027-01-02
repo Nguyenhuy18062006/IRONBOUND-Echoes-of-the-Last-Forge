@@ -58,7 +58,7 @@ flowchart TD
 
 `PlatformerView` đệm phím nhảy, lướt và đánh tới tick tiếp theo. `PlatformMotion` tính tọa độ chân, gia tốc, coyote và va chạm. AI trong phòng Hầm dùng truy vấn mặt đứng và đường ngắm của `PlatformWorld`. Hitstop chỉ bắt đầu từ kết quả trúng ở combat. Renderer đọc frame theo thời gian, chuyển tọa độ Y tăng xuống sang Y tăng lên một lần, áp dụng pivot và nội suy giữa tick. Rơi xuyên bục và thang dùng dữ liệu hình học riêng. Tại Trại, đòn đánh bị khóa theo phạm vi phòng thử an toàn.
 
-Platformer nạp hình học từ `r521/layouts.json`. `PlatformSceneData` đối chiếu ID và chỉ số prop, địch, cổng, phần thưởng sau giao chiến với manifest chiến dịch R5. Cổng lấy điều kiện từ manifest. Bản thử bật Trại và bốn cảnh Chương I. `PlatformCampaign` giữ cờ, mục tiêu, lần nhận thưởng và cấp yêu cầu. `ExplorationView` vẫn phục vụ hành trình năm chương trong luồng mặc định.
+Platformer nạp hình học của 19 cảnh từ `r521/layouts.json`. `PlatformSceneData` đối chiếu ID và chỉ số prop, địch, cổng, phần thưởng sau giao chiến với manifest chiến dịch R5. Cổng lấy điều kiện từ manifest. `PlatformCampaign` giữ cờ, mục tiêu, lần nhận thưởng và cấp yêu cầu.
 
 ## New Game và Continue hiện tại
 
@@ -66,15 +66,17 @@ Platformer nạp hình học từ `r521/layouts.json`. `PlatformSceneData` đố
 flowchart TD
     M["Main Menu"] -->|New Game| I["Xác nhận nếu có save · intro · chọn lớp"]
     I --> A["Awakening"]
-    A --> N["Khởi tạo Trại R5 · ghi cờ mở đầu · lưu"]
-    M -->|Continue| V["SaveStore · đọc và kiểm tra CampaignSave"]
-    V --> R["Dựng đúng lớp · phục hồi checkpoint và trạng thái"]
-    N --> C["Campaign dùng ExplorationView"]
-    R -->|Còn sống| C
-    R -->|Đã gục| D["Màn hình hồi sinh"]
-    R -->|Đã chọn kết thúc| E["Epilogue"]
-    M -->|Developer Mode| P["Lựa chọn lớp · hai cảnh platformer · phiên riêng"]
+    A --> N["Khởi tạo Trại platformer · lưu cờ mở đầu"]
+    M -->|Continue| V["SaveStore · kiểm tra PlatformSave v1–v5"]
+    V -->|Chỉ có R5 tương thích| L["LegacyCampaignMigration · ghi sang ô platformer"]
+    V --> R["Phục hồi lớp, checkpoint và tiến trình"]
+    L --> R
+    N --> C["Chiến dịch dùng PlatformSession và PlatformerView"]
+    R --> C
+    R -->|Đã chọn kết thúc trong đấu trường| E["Hậu truyện"]
 ```
+
+Launcher LWJGL3 và trang GWT mặc định dùng cùng bootstrap platformer. Bộ chuyển lưu R5 ghép điểm sinh địch theo ID canonical, đưa cờ, đạo cụ và thưởng đã nhận sang sổ platformer. Ô nguồn R5 dùng riêng khi chuyển đổi. Đường `ExplorationView` và shell báo lượt F2 còn được giữ cho QA lịch sử.
 
 ## Kết quả rà soát
 

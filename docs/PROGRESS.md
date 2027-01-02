@@ -1,5 +1,15 @@
 # Tiến độ thực tế
 
+## Đường chạy mặc định Desktop và Web
+
+Kế thừa `ee4ddc1`. Launcher Desktop và `index.html` dùng cùng gameplay platformer và giữ chuỗi phim mở đầu, chọn lớp, thức tỉnh và hướng dẫn. Tiếp tục đọc slot platformer v1–v5. Nếu slot này chưa tồn tại, game kiểm bản R5, ghép các ID địch theo manifest, chuyển cờ, đạo cụ, vật phẩm, trang bị, xu và EXP rồi ghi slot platformer khi chọn Tiếp tục. Tệp R5 nguồn được giữ riêng. Slot platformer lỗi bị từ chối để người chơi có thể kiểm tra tệp hiện hành.
+
+- **PASS thao tác Desktop** Chơi mới, chọn Runebound, lưu Trại, đóng và Continue. Kiểm một save R5 của lượt QA cũ và một fixture đã dọn Hầm, xác minh lớp, cảnh, XP, xu, túi, địch đã hạ và tệp nguồn. [Log](../build/qa/f8bfc58-production) · [Lệnh chạy](../tools/qa/README.md#đường-chạy-mặc-định).
+- **PASS render và input Web** từ `index.html`, gồm intro, thức tỉnh, save mới và Continue sau khi tải lại trang. [Log và ảnh](../build/qa/f8bfc58-production/web).
+- **PASS build** `:core:r521Regression :lwjgl3:installDist :html:standalone`. **PASS khởi chạy và render** với app-image `IRONBOUND.exe` có JVM đi kèm, không truyền cờ launcher. [Build](../build/qa/f8bfc58-production/build-final.log) · [EXE QA](../build/qa/f8bfc58-production/windows/IRONBOUND/IRONBOUND.exe) · [Log smoke](../build/qa/f8bfc58-production/exe/exe-smoke.log).
+
+**Còn mở.** Loading chuyển chương, nghe phối âm, nghiệm thu toàn chiến dịch cho Smith, Runebound và Gadgeteer, kiểm hiệu năng và hợp nhất cây asset/legacy. EXE ở trên là đầu ra QA.
+
 ## Ba nhiệm vụ cá nhân và hậu truyện
 
 Kế thừa `5543553`. Nối dữ liệu nhiệm vụ của Runebound, Rogue và Gadgeteer vào đúng lính gác, thương nhân và lò rèn ở Trại. Mỗi nhiệm vụ lưu lựa chọn, danh hiệu và thưởng một lần. Nút tương tác thông thường mở dịch vụ ngay cả khi nhiệm vụ đang chờ trả. Hậu truyện dùng các đoạn văn bản canon tương ứng với nhiệm vụ đã hoàn tất.

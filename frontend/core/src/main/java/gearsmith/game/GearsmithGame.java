@@ -63,9 +63,11 @@ public final class GearsmithGame extends ApplicationAdapter {
 
     private final boolean developerMode;
     private final boolean platformerPreview;
+    private final boolean platformerCampaign;
     private final boolean qaShortcuts;
     private final RunListener listener;
     private final SaveStore platformSaveStore;
+    private final SaveStore legacySaveStore;
     private final FitViewport viewport = new FitViewport(WIDTH, HEIGHT);
     private final Vector2 pointer = new Vector2();
     private final Rectangle dialogButton = new Rectangle();
@@ -115,7 +117,7 @@ public final class GearsmithGame extends ApplicationAdapter {
     private CampaignSave saved;
     private SaveStore previewSaves;
     private PlatformSave previewSaved;
-    private boolean hasPreviewFile, previewCanPersist;
+    private boolean hasPreviewFile, previewCanPersist, migrationPending;
     private boolean hasSaveFile;
 
     public GearsmithGame() {
@@ -127,20 +129,26 @@ public final class GearsmithGame extends ApplicationAdapter {
     }
 
     public GearsmithGame(boolean developerMode, RunListener listener, SaveStore saveStore) {
-        this(developerMode, listener, saveStore, false, false);
+        this(developerMode, listener, saveStore, false, false, false, null);
     }
 
     private GearsmithGame(boolean developerMode, RunListener listener, SaveStore saveStore,
-                          boolean platformerPreview, boolean qaShortcuts) {
+                          boolean platformerPreview, boolean qaShortcuts, boolean platformerCampaign, SaveStore legacySaveStore) {
         this.developerMode = developerMode;
         this.listener = listener;
         this.platformSaveStore = saveStore;
         this.platformerPreview = platformerPreview;
         this.qaShortcuts = qaShortcuts;
+        this.platformerCampaign = platformerCampaign;
+        this.legacySaveStore = legacySaveStore;
+    }
+
+    public static GearsmithGame platformerCampaign(SaveStore active, SaveStore legacy) {
+        return new GearsmithGame(false, null, active, false, false, true, legacy);
     }
 
     public static GearsmithGame platformerPreview() {
-        return new GearsmithGame(true, null, null, true, true);
+        return new GearsmithGame(true, null, null, true, true, false, null);
     }
 
     public static GearsmithGame platformerPreview(boolean developerMode) {
@@ -148,7 +156,7 @@ public final class GearsmithGame extends ApplicationAdapter {
     }
 
     public static GearsmithGame platformerPreview(boolean developerMode, SaveStore saveStore) {
-        return new GearsmithGame(developerMode, null, saveStore, true, false);
+        return new GearsmithGame(developerMode, null, saveStore, true, false, false, null);
     }
 
     @Override
@@ -171,7 +179,7 @@ public final class GearsmithGame extends ApplicationAdapter {
         menuArt = new R5MenuArt(assets, uiFonts, WIDTH, HEIGHT);
         if (!platformerPreview) {
             audio = new R5Audio(assets.manifest().require("audio"), settings::gain);
-            if (!developerMode) {
+            if (!developerMode && !platformerCampaign) {
                 saves = platformSaveStore == null ? new PreferenceSaveStore() : platformSaveStore;
                 readSave();
             }
@@ -192,10 +200,11 @@ public final class GearsmithGame extends ApplicationAdapter {
         Gdx.input.setCatchKey(Input.Keys.LEFT, true);
         Gdx.input.setCatchKey(Input.Keys.RIGHT, true);
         if (!platformerPreview) settings.restoreDisplay();
-        if ((platformerPreview || developerMode && listener == null) && !qaShortcuts) {
-            previewSaves = platformerPreview && platformSaveStore != null
+        if ((platformerCampaign || platformerPreview || developerMode && listener == null) && !qaShortcuts) {
+            previewSaves = (platformerCampaign || platformerPreview) && platformSaveStore != null
                 ? platformSaveStore : new PreferenceSaveStore("ironbound-r532-platformer");
             readPreviewSave();
+            if (platformerCampaign && !hasPreviewFile) readLegacyPlatformerSave();
         }
         if (platformerPreview && !hasPreviewFile) {
             previewCanPersist = !qaShortcuts;
@@ -870,6 +879,17 @@ public final class GearsmithGame extends ApplicationAdapter {
     }
 
     private void beginCampaign(JsonValue hero, String awakeningFlag) {
+        if (platformerCampaign) {
+            previewCanPersist = true;
+            migrationPending = false;
+            openPlatformerRoom("camp");
+            platformerRoom.selectHero(hero.getString("id"));
+            platformerRoom.finishCinematic(introFlag);
+            platformerRoom.finishCinematic(awakeningFlag);
+            classes = null;
+            savePreview();
+            return;
+        }
         createExploration(hero);
         exploration.begin();
         exploration.rememberOpening(introFlag, awakeningFlag);
@@ -944,8 +964,24 @@ public final class GearsmithGame extends ApplicationAdapter {
             }
         } catch (RuntimeException error) {
             hasPreviewFile = true;
-            saveNotice = "Không đọc được bản lưu phòng thử.";
+            saveNotice = "Không đọc được bản lưu platformer.";
             Gdx.app.error("PlatformSave", saveNotice, error);
+        }
+    }
+
+    private void readLegacyPlatformerSave() {
+        try {
+            SaveStore legacy = legacySaveStore == null ? new PreferenceSaveStore() : legacySaveStore;
+            String data = legacy.read();
+            hasSaveFile = data != null;
+            if (data == null) return;
+            previewSaved = platformerResources().migrate(CampaignSave.parse(data));
+            migrationPending = true;
+            saveNotice = "Tiếp tục để chuyển bản lưu R5 sang chiến dịch platformer.";
+        } catch (RuntimeException error) {
+            hasSaveFile = true;
+            saveNotice = "Không thể chuyển bản lưu R5 hiện có.";
+            Gdx.app.error("CampaignSave", saveNotice, error);
         }
     }
 
@@ -959,7 +995,7 @@ public final class GearsmithGame extends ApplicationAdapter {
             saveNotice = "";
             return true;
         } catch (RuntimeException error) {
-            saveNotice = "Không thể ghi bản lưu phòng thử.";
+            saveNotice = "Không thể ghi bản lưu platformer.";
             Gdx.app.error("PlatformSave", saveNotice, error);
             return false;
         }
@@ -986,6 +1022,13 @@ public final class GearsmithGame extends ApplicationAdapter {
             else {
                 previewCanPersist = true;
                 openPlatformerRoom(platformerResources().resume(previewSaved), false, previewSaved);
+                if (migrationPending) {
+                    if (!savePreview()) {
+                        openMenu();
+                        return;
+                    }
+                    migrationPending = false;
+                }
                 JsonValue choice = platformerRoom.committedEnding();
                 if (choice != null && previewSaved.scene.equals(assets.manifest().require("campaign").require("ending").getString("scene"))) {
                     startEpilogue(choice, Screen.PLATFORMER_ROOM);

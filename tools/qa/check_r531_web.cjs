@@ -10,6 +10,7 @@ const gateReview = process.argv[5] === "gates";
 const chapterRoute = ["forest", "mine", "city"].includes(process.argv[5]) ? process.argv[5] : null;
 const endingReview = process.argv[5] === "ending";
 const companionsReview = process.argv[5] === "companions";
+const productionReview = process.argv[5] === "production";
 const saveReview = process.argv[5] === "save" || chapterRoute !== null || endingReview || companionsReview;
 const forgeReview = process.argv[5] === "forge";
 const browserWidth = Number(process.argv[6] ?? 960);
@@ -266,6 +267,37 @@ with Image.open(sys.argv[1]) as screen:
             assert.notDeepEqual(fs.readFileSync(output + "/rune.png"), fs.readFileSync(output + "/bag-after-forge.png"));
             console.log(`PASS WebGL Forge, chuột và cuộn, browser ${browserWidth}px, canvas ${width}×${height}`);
         }
+    } else if (productionReview) {
+        const readProductionSave = async () => {
+            const value = await call("Runtime.evaluate", {
+                expression: "Object.values(localStorage).find(value => value.includes('ironbound-platformer')) || 'null'",
+                returnByValue: true
+            });
+            return JSON.parse(value.result.value);
+        };
+        assert.equal(await readProductionSave(), null);
+        await key("Enter", "Enter", 13);
+        await shot("production-intro");
+        await key(" ", "Space", 32);
+        await key("ArrowRight", "ArrowRight", 39);
+        await key("Enter", "Enter", 13);
+        await shot("production-awakening");
+        await key(" ", "Space", 32);
+        await delay(700);
+        const started = await readProductionSave();
+        assert.equal(started.scene, "camp");
+        assert.equal(started.hero, "hero.runebound");
+        assert.ok(started.story.includes("flag/intro_seen") && started.story.includes("flag/awakening_seen"));
+        await shot("production-camp");
+        await call("Page.reload");
+        await delay(5000);
+        await key("ArrowDown", "ArrowDown", 40);
+        await key("Enter", "Enter", 13);
+        await delay(500);
+        await key("Tab", "Tab", 9);
+        await shot("production-continued-inventory");
+        assert.deepEqual(await readProductionSave(), started);
+        console.log("PASS WebGL index.html: intro, chọn lớp, thức tỉnh, lưu Trại platformer và Continue");
     } else if (saveReview && page.endsWith("dev.html")) {
         const readSave = async () => {
             const value = await call("Runtime.evaluate", {
