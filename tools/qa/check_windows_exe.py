@@ -25,6 +25,12 @@ k=C.WinDLL('kernel32',use_last_error=True)
 k.CreateToolhelp32Snapshot.argtypes=[W.DWORD,W.DWORD]
 k.CreateToolhelp32Snapshot.restype=W.HANDLE
 k.Process32FirstW.argtypes=k.Process32NextW.argtypes=[W.HANDLE,C.POINTER(Process)]
+k.OpenProcess.argtypes=[W.DWORD,W.BOOL,W.DWORD]
+k.OpenProcess.restype=W.HANDLE
+k.WaitForSingleObject.argtypes=[W.HANDLE,W.DWORD]
+k.WaitForSingleObject.restype=W.DWORD
+k.TerminateProcess.argtypes=[W.HANDLE,W.UINT]
+k.TerminateProcess.restype=W.BOOL
 k.CloseHandle.argtypes=[W.HANDLE]
 
 def same_app_descendants(parent):
@@ -43,9 +49,29 @@ def same_app_descendants(parent):
         return own
     finally: k.CloseHandle(handle)
 
+def stop_child(pid):
+    synchronize, terminate = 0x00100000, 0x0001
+    signaled, timeout = 0, 0x102
+    handle = k.OpenProcess(synchronize | terminate, False, pid)
+    if not handle:
+        if C.get_last_error() == 87:  # ERROR_INVALID_PARAMETER: the process has exited
+            return
+        raise C.WinError(C.get_last_error())
+    try:
+        if k.WaitForSingleObject(handle, 0) == timeout and not k.TerminateProcess(handle, 1):
+            error = C.get_last_error()
+            if k.WaitForSingleObject(handle, 0) != signaled:
+                raise C.WinError(error)
+        if k.WaitForSingleObject(handle, 8000) != signaled:
+            raise RuntimeError(f'EXE QA PID {pid} chưa nhả tài nguyên sau khi dừng')
+    finally:
+        k.CloseHandle(handle)
+
 startup=subprocess.STARTUPINFO()
 startup.dwFlags|=subprocess.STARTF_USESHOWWINDOW
 startup.wShowWindow=0
+smoke_log=work/'exe-smoke.log'
+smoke_log.write_text('Đang kiểm tra app-image.\n',encoding='utf8')
 with (work/'exe-runtime-stdout.log').open('wb') as out, (work/'exe-runtime-stderr.log').open('wb') as err:
     p=subprocess.Popen([str(exe)],cwd=exe.parent,env=env,startupinfo=startup,stdout=out,stderr=err)
     runtime=[]
@@ -58,15 +84,18 @@ with (work/'exe-runtime-stdout.log').open('wb') as out, (work/'exe-runtime-stder
             result=subprocess.run([jcmd,str(pid),'Thread.print'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,encoding='utf8',errors='replace',timeout=9)
             journal.append(f'PID {pid}\n{result.stdout}')
             if any(name in result.stdout for name in ('PlatformerView.render','GearsmithGame.render','Lwjgl3Application.loop','Lwjgl3Window.update')):
-                msg=f'PASS EXE PID {pid}, vòng render LWJGL3 từ JVM của app-image.'
-                (work/'exe-smoke.log').write_text(msg+'\n',encoding='utf8')
-                print(msg,flush=True)
+                render_pid=pid
                 break
         else: raise RuntimeError(f'Không đọc được render stack của EXE, những PID đã thử: {runtime}')
     finally:
         if 'journal' in locals(): (work/'exe-runtime-threads.log').write_text('\n'.join(journal),encoding='utf8')
-        for child in reversed(runtime[1:]):
-            subprocess.run(['taskkill','/PID',str(child)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW)
-        if p.poll() is None:
-            p.terminate()
+        try:
+            for child in reversed(runtime[1:]):
+                stop_child(child)
+        finally:
+            if p.poll() is None:
+                p.terminate()
             p.wait(timeout=8)
+    msg=f'PASS EXE PID {render_pid}, vòng render LWJGL3 từ JVM của app-image.'
+    smoke_log.write_text(msg+'\n',encoding='utf8')
+    print(msg,flush=True)

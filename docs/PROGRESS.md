@@ -1,5 +1,16 @@
 # Tiến độ thực tế
 
+## Khởi động M7 · Build clone sạch và đóng gói Windows
+
+Đã xác minh GitHub trỏ tới `5c01b9f958acfce6090c46ee51be44c92f56f9a8` sau checkpoint hợp nhất runtime. Lượt kiểm clone sạch dựng từ Git bundle của commit này, dùng cache phụ thuộc Gradle và cây nguồn chỉ gồm tệp tracked.
+
+- **PASS build clone sạch** `:core:r521Regression :lwjgl3:installDist :html:standalone`. Bản clone đóng đủ 323 tài nguyên trên cả hai nền tảng. So với mốc nền, 303/309 tệp chuyển đường dẫn giữ nguyên blob. Sáu JSON còn lại chỉ đổi tham chiếu theo bản đồ di chuyển. [Build](../build/qa/m6-checkpoint/clean-build.log) · [Payload](../build/qa/m6-checkpoint/clean-assets.log) · [So sánh](../build/qa/m6-checkpoint/relocated-assets.log).
+- **PASS WebGL bản clone** Chơi mới, chọn lớp, lưu tại Trại và Tiếp tục trên Chrome qua HTTP. [Log](../build/qa/m6-checkpoint/clean-web/result.log).
+- **PASS đóng gói và render EXE QA.** Lượt đầu render được nhưng tiến trình thử giữ khóa `core.jar` khi chuyển app-image. Smoke test bây giờ chờ tiến trình con dừng và chỉ ghi PASS sau khi nhả tài nguyên. Đóng gói lại thành công. Đã kiểm lại EXE tại đích sau khi chuyển thư mục. [Đóng gói](../build/qa/m6-checkpoint/clean-windows-retry.log) · [Smoke EXE](../build/qa/m6-checkpoint/clean-windows-verified/exe-smoke.log).
+- **Đã dọn đầu ra sinh lại được.** Kiểm kê đầu đợt ghi 8.681.507.894 byte, 14.183 tệp, gồm 462.353.162 byte trong `.git`. Dọn 52.301.009 byte từ `frontend/node_modules`, đầu ra Vite `frontend/build/dist` và cache `.lwjgl`. Lượt xác minh cũng thu hồi 414.035.245 byte staging lỗi và 458.131.787 byte Git bundle tạm sau clone. [Kiểm kê](../build/cleanup-r532-final/m6-pre-release-cleanup-directories.csv) · [Sổ dọn](../build/qa/m6-checkpoint/generated-cleanup.csv).
+
+Còn mở lượt chơi bốn lớp, phối âm, hiệu năng, tranh chương và nghiệm thu cuối. Giữ bản EXE đã chạy và bằng chứng QA khi kiểm tiếp.
+
 ## M6 · Hợp nhất runtime platformer
 
 Mốc nền `0ee35f0`. Java/libGDX chạy chiến dịch platformer trên Desktop và Web. Đã chuyển 309 đường dẫn runtime sang nhóm chức năng, giữ ID và thứ tự lớp phủ. Đã gỡ đường khám phá 2,5D, màn F2 trong ứng dụng và shell React/Vite. Mô phỏng ba đợt F2 còn trong source set hồi quy. Bộ đọc và chuyển save R5 vẫn có trong bootstrap. Bản đồ đường dẫn cũ và mới ở [path-map.json](../build/qa/m6-assets/path-map.json).

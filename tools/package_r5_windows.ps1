@@ -65,7 +65,12 @@ try {
         if ([IO.Path]::GetDirectoryName($stagingPath) -eq $destinationPath -and
             [IO.Path]::GetFileName($stagingPath) -like '.ironbound-stage-*' -and
             !((Get-Item -LiteralPath $stagingPath -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-            Remove-Item -LiteralPath $stagingPath -Recurse -Force
+            try {
+                Remove-Item -LiteralPath $stagingPath -Recurse -Force
+            } catch {
+                Write-Warning "Còn tệp trong thư mục tạm $stagingPath. $($_.Exception.Message)"
+                if ($published) { throw }
+            }
         }
     }
     Pop-Location
