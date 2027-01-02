@@ -608,7 +608,6 @@ public final class PlatformerView implements Disposable {
     public void render(SpriteBatch batch, float dt) {
         boolean configuring = updateDeveloper() || controls.update();
         if (qaShortcuts && !configuring) updateQaShortcuts();
-        audio.update(dt);
         if (!configuring) advance(dt);
         float fraction = hitstopTicks > 0 ? 1 : accumulator / STEP;
         viewport.apply();
@@ -1750,14 +1749,14 @@ public final class PlatformerView implements Disposable {
         private final JsonValue enemyBodies;
         private final PlatformSceneData scenes;
 
-        public Resources(R5Assets baseArt, R5Audio.Mix mix) {
+        public Resources(R5Assets baseArt, R5Audio audio) {
             this.baseArt = baseArt;
+            this.audio = audio;
             art = new R521Assets(baseArt);
             JsonReader reader = new JsonReader();
             baseData = reader.parse(Gdx.files.internal("data/progression/rules.json"));
             enemyBodies = reader.parse(Gdx.files.internal("data/combat/enemy-bodies.json"));
             scenes = new PlatformSceneData(reader.parse(Gdx.files.internal("data/scenes/platform-layouts.json")), baseArt.manifest().require("campaign"));
-            audio = new R5Audio(baseArt.manifest().require("audio"), mix);
         }
 
         public PlatformSceneData.Arrival start(String scene) {
@@ -1788,7 +1787,6 @@ public final class PlatformerView implements Disposable {
         }
 
         @Override public void dispose() {
-            audio.dispose();
             lighting.dispose();
             art.dispose();
         }

@@ -1,5 +1,16 @@
 # Tiến độ thực tế
 
+## M7 · Chuyển âm thanh theo chương
+
+Đã sửa luồng platformer thiếu nhạc và âm nền khi đổi cảnh. Bootstrap dùng một bộ trộn âm thanh cho menu và gameplay. Track chọn theo chương của cảnh trong manifest. Qua phòng cùng chương giữ track đang phát. Đổi chương hoặc quay về Trại dùng fade đã định. Về menu kết thúc hai vòng lặp.
+
+- **PASS Desktop OpenAL fixture** `ReviewCampaignAudio` kiểm nhạc và âm nền của Trại cùng năm chương, chuyển phòng cùng chương, fade, thanh Nhạc và SFX. [Log](../build/qa/audio-checkpoint/desktop.log).
+- **PASS Chrome** `run_web_smoke.py --production` phát nhạc và âm nền Trại khi Tiếp tục. Lượt `--production-legacy` chuyển save R5 ở Hầm, giữ slot nguồn và phát hai track Chương I. Đây là kiểm playback trong trình duyệt tắt tiếng. [Trại](../build/qa/audio-checkpoint/web-camp/result.log) · [Hầm](../build/qa/audio-checkpoint/web-dungeon/result.log).
+- **PASS** `.\gradlew.bat --offline :core:r521Regression :lwjgl3:installDist :html:standalone`, đối chiếu 323 tệp runtime và đóng gói EXE QA mới. [Build](../build/qa/audio-checkpoint/build.log) · [Tài nguyên](../build/qa/audio-checkpoint/runtime-assets.log) · [EXE](../build/qa/audio-checkpoint/windows.log).
+- **Đã gỡ blocker backend M6.** `.\gradlew.bat --no-daemon :backend:test :backend:bootJar` build thành công, module hiện có `test NO-SOURCE`. Smoke HTTP chạy JAR với H2 in-memory, kiểm `index.html`, `assets.txt`, `GET /api/runs` và 348 tệp static giống đầu ra standalone tại mốc M6. [Gradle](../build/qa/m6-checkpoint/backend-fresh-process.log) · [HTTP](../build/qa/m6-checkpoint/backend-http.log).
+
+Chất lượng phối âm bằng tai và các cổng chơi trước phát hành vẫn đang kiểm.
+
 ## Khởi động M7 · Build clone sạch và đóng gói Windows
 
 Đã xác minh GitHub trỏ tới `5c01b9f958acfce6090c46ee51be44c92f56f9a8` sau checkpoint hợp nhất runtime. Lượt kiểm clone sạch dựng từ Git bundle của commit này, dùng cache phụ thuộc Gradle và cây nguồn chỉ gồm tệp tracked.

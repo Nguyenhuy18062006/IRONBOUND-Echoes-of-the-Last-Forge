@@ -196,6 +196,18 @@ python -X utf8 tools/qa/run_web_smoke.py --production-legacy "$review/legacy-cam
 
 Fixture Chương IV cũng kiểm thẻ tải, nhấn giữ Enter qua lúc đổi cảnh và ghé lại sau khi đã lưu. Log `ChapterLoad` đo từ thao tác mở tuyến đến frame phòng nhận input. Trang `dev.html` ghi phép đo chương trong console.
 
+## Âm thanh chiến dịch
+
+Fixture Desktop mở Trại, Hầm và mỗi chương qua bộ nạp cảnh với OpenAL bật. Bài kiểm xác nhận cả nhạc và âm nền, giữ track khi đổi phòng cùng chương, chuyển âm lượng, giải phóng track cũ và phát SFX. Smoke Chrome `--production` và `--production-legacy` xác nhận trình duyệt đã phát hai track của cảnh sau Tiếp tục. Chrome chạy tắt tiếng ở cấp trình duyệt.
+
+```powershell
+$review = 'build/qa/campaign-audio'
+$libs = 'frontend/lwjgl3/build/install/lwjgl3/lib/*'
+New-Item -ItemType Directory -Force "$review/classes" | Out-Null
+javac -encoding UTF-8 -cp $libs -d "$review/classes" tools/qa/ReviewBench.java tools/qa/R531ReviewCapture.java tools/qa/ReviewCampaignAudio.java
+java --enable-native-access=ALL-UNNAMED -cp "$review/classes;$libs" ReviewCampaignAudio "$review/desktop"
+```
+
 ## WebGL
 
 Máy chủ HTTP cục bộ phục vụ `frontend/html/build/standalone` cùng `dev.html` cho Developer Mode. Mở Chrome với hồ sơ kiểm thử riêng, `--window-size=960,540` và `--remote-debugging-port=19491`. Chạy bằng Node có WebSocket tích hợp và Python có Pillow.

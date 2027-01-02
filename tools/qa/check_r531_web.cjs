@@ -70,6 +70,17 @@ const delay = run => new Promise(resolve => setTimeout(resolve, run));
     await call("Runtime.enable");
     await call("Network.enable");
     await call("Log.enable");
+    if (productionReview) {
+        await call("Page.addScriptToEvaluateOnNewDocument", {source: `(() => {
+            window.ironboundPlayedTracks = [];
+            const play = HTMLMediaElement.prototype.play;
+            HTMLMediaElement.prototype.play = function (...args) {
+                const result = play.apply(this, args);
+                Promise.resolve(result).then(() => window.ironboundPlayedTracks.push(this.currentSrc || this.src), () => {});
+                return result;
+            };
+        })()`});
+    }
     if (dashReview || idleReview || gateReview || saveReview || airWeapon || forgeReview) {
         await call("Emulation.setDeviceMetricsOverride", {
             width: browserWidth, height: Math.round(browserWidth * 9 / 16) + 150,
@@ -328,6 +339,20 @@ with Image.open(sys.argv[1]) as screen:
         await key("Tab", "Tab", 9);
         await shot("production-continued-inventory");
         assert.deepEqual(await readProductionSave(), started);
+        const catalog = JSON.parse(fs.readFileSync("frontend/assets/data/campaign.json", "utf8"));
+        const chapter = catalog.campaign.missions[started.scene].chapter;
+        const sceneAudio = catalog.audio.scenes[["camp", "chapter_I", "chapter_II", "chapter_III", "chapter_IV", "chapter_V"][chapter]];
+        const expected = [sceneAudio.music, sceneAudio.ambience];
+        let played = [];
+        for (let i = 0; i < 30; ++i) {
+            const result = await call("Runtime.evaluate", {expression: "window.ironboundPlayedTracks", returnByValue: true});
+            played = result.result.value || [];
+            if (expected.every(track => played.some(url => url.includes("/" + track + "-")))) break;
+            await delay(150);
+        }
+        assert.ok(expected.every(track => played.some(url => url.includes("/" + track + "-"))),
+            "Continue phải phát nhạc và âm nền của cảnh " + started.scene + " · " + played.join(", "));
+        console.log("PASS Web Audio " + expected.join(" · "));
         console.log(saveFixture ? "PASS WebGL index.html: chuyển lưu R5, giữ slot nguồn và Continue"
             : "PASS WebGL index.html: intro, chọn lớp, thức tỉnh, lưu Trại platformer và Continue");
     } else if (saveReview && page.endsWith("dev.html")) {

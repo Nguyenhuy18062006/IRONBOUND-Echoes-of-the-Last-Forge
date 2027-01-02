@@ -34,6 +34,11 @@ public final class R5Audio implements Disposable {
         ambience.change(withAmbience ? scene.getString("ambience") : null);
     }
 
+    public void stopScene() {
+        music.change(null);
+        ambience.change(null);
+    }
+
     public void update(float dt) {
         music.update(dt);
         ambience.update(dt);

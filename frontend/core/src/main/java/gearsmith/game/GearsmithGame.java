@@ -56,6 +56,7 @@ public final class GearsmithGame extends ApplicationAdapter {
     private static final String[] PAUSE_OPTIONS = {"Chơi tiếp", "Cài đặt", "Về menu", "Thoát"};
     private static final String[] VOLUME_LABELS = {"Âm lượng tổng", "Nhạc", "Hiệu ứng", "Âm nền", "Âm thanh UI"};
     private static final R5Audio.Bus[] VOLUME_BUSES = R5Audio.Bus.values();
+    private static final String[] CHAPTER_AUDIO = {"camp", "chapter_I", "chapter_II", "chapter_III", "chapter_IV", "chapter_V"};
 
     private final boolean developerMode;
     private final boolean platformerPreview;
@@ -152,9 +153,7 @@ public final class GearsmithGame extends ApplicationAdapter {
         });
         assets = new R5Assets();
         menuArt = new R5MenuArt(assets, uiFonts, WIDTH, HEIGHT);
-        if (!platformerPreview) {
-            audio = new R5Audio(assets.manifest().require("audio"), settings::gain);
-        }
+        audio = new R5Audio(assets.manifest().require("audio"), settings::gain);
         Pixmap dot = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
         dot.setColor(Color.WHITE);
         dot.fill();
@@ -192,13 +191,13 @@ public final class GearsmithGame extends ApplicationAdapter {
     @Override
     public void render() {
         float dt = Math.min(Gdx.graphics.getDeltaTime(), 0.083f);
+        audio.update(dt);
         controls.beginFrame();
         if (controls.open()) {
             controls.update();
             drawMenu();
             return;
         }
-        if (audio != null) audio.update(dt);
         if (screen == Screen.INTRO || screen == Screen.CLASS_SELECTION || screen == Screen.AWAKENING || screen == Screen.MEMORY) {
             renderOpening(dt);
             return;
@@ -297,6 +296,7 @@ public final class GearsmithGame extends ApplicationAdapter {
     }
 
     private void openMenu() {
+        audio.stopScene();
         show(Screen.MENU);
     }
 
@@ -336,7 +336,7 @@ public final class GearsmithGame extends ApplicationAdapter {
     }
 
     private PlatformerView.Resources platformerResources() {
-        if (platformerResources == null) platformerResources = new PlatformerView.Resources(assets, settings::gain);
+        if (platformerResources == null) platformerResources = new PlatformerView.Resources(assets, audio);
         return platformerResources;
     }
 
@@ -356,6 +356,10 @@ public final class GearsmithGame extends ApplicationAdapter {
             }
             platformerRoom.resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         } else platformerRoom.reset();
+        if (!platformerPreview) {
+            int chapter = assets.manifest().require("campaign").require("missions").require(arrival.scene).getInt("chapter");
+            audio.scene(CHAPTER_AUDIO[chapter], true);
+        }
         roomFadeRemaining = transferSession ? ROOM_FADE_SECONDS : 0;
         show(Screen.PLATFORMER_ROOM);
     }
