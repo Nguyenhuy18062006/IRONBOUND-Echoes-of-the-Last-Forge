@@ -62,6 +62,7 @@ public final class PlatformRpg implements CampaignPanels.Inventory, CampaignPane
 
     public static void validateSave(JsonValue campaign, JsonValue hero, PlatformSave save) {
         if (save.economy == null) return;
+        PlatformCampaign.committedEnding(campaign.require("ending"), save::hasStoryFlag);
         PlatformRpg rpg = new PlatformRpg(campaign, hero, save.family);
         rpg.load(save.economy);
         rpg.gear.validate(campaign, rpg.items, save.hero, rpg.nativeSchool,

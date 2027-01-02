@@ -13,6 +13,7 @@ import gearsmith.game.save.PlatformSave;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 /** Điều phối một phiên platformer theo bước 120 Hz. */
@@ -251,8 +252,40 @@ public final class PlatformSession implements CampaignPanels.Journal {
     }
 
     public boolean meetsGateRequirement(String scene, String requirement) {
-        return meetsGateRequirement(requirement) && (campaign == null || progression.current().number >= campaign.minimumLevel(scene)
+        return meetsGateRequirement(requirement) && (campaign == null || progression.current().number >= minimumGateLevel(scene)
             && meetsGateRequirement(campaign.requiredStoryFlag(scene)));
+    }
+
+    public int minimumGateLevel(String scene) { return campaign == null ? 1 : campaign.minimumLevel(scene); }
+
+    public boolean canOpenEnding() {
+        return campaign != null && bounty == null && encounter.health() > 0 && encounter.cleared()
+            && roomId.equals(campaign.ending().getString("scene")) && PlatformCampaign.hasRequirements(campaign.ending(), this::hasFlag);
+    }
+
+    public JsonValue committedEnding() {
+        return campaign == null ? null : PlatformCampaign.committedEnding(campaign.ending(), this::hasFlag);
+    }
+
+    public boolean canChooseEnding(JsonValue choice) {
+        return canOpenEnding() && committedEnding() == null && PlatformCampaign.hasRequirements(choice, this::hasFlag);
+    }
+
+    public boolean chooseEnding(String id, BooleanSupplier persist) {
+        if (!canOpenEnding()) return false;
+        for (JsonValue choice : campaign.ending().require("choices")) {
+            if (!id.equals(choice.getString("id")) || !canChooseEnding(choice)) continue;
+            String flag = choice.getString("setsFlag");
+            campaign.remember(flag);
+            boolean saved = false;
+            try {
+                saved = persist.getAsBoolean();
+                return saved;
+            } finally {
+                if (!saved) campaign.forget(flag);
+            }
+        }
+        return false;
     }
 
     @Override public String currentScene() { return roomId; }
@@ -322,6 +355,9 @@ public final class PlatformSession implements CampaignPanels.Journal {
         if ("canonical_flag".equals(goal.getString("kind"))) return hasFlag(goal.getString("flag"));
         String scene = mission.getString("sceneId"), interaction = goal.getString("interaction", null);
         if ("clear_scene_enemies".equals(goal.getString("kind"))) return defeatedEnemies(scene, goal.getString("enemyAssetId"));
+        if ("local_event".equals(goal.getString("kind")) && "ending_choice_confirmed".equals(goal.getString("eventId"))) {
+            return committedEnding() != null;
+        }
         if (!"prop_interaction".equals(goal.getString("kind"))) return false;
         if ("camp".equals(scene)) {
             return ("talk_blacksmith".equals(interaction) && questStarted) || (rpg != null && rpg.visitedService(interaction));

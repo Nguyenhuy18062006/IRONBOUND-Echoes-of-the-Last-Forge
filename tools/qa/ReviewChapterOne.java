@@ -5,9 +5,14 @@ import com.badlogic.gdx.Graphics;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
+import com.badlogic.gdx.utils.JsonReader;
+import com.badlogic.gdx.utils.JsonValue;
+import com.badlogic.gdx.utils.JsonWriter;
 import gearsmith.desktop.DesktopSaveStore;
 import gearsmith.game.GearsmithGame;
+import gearsmith.game.application.PlatformRpg;
 import gearsmith.game.application.PlatformSession;
+import gearsmith.game.assets.R5Assets;
 import gearsmith.game.combat.DungeonEncounter;
 import gearsmith.game.platformer.PlatformMotion;
 import gearsmith.game.progression.ForgeService;
@@ -21,15 +26,19 @@ import java.nio.file.Paths;
 /** Kiểm input cổng, phần thưởng và Continue ở Chương I với vị trí và HP địch bố trí riêng. */
 public final class ReviewChapterOne extends ApplicationAdapter {
     private final DesktopSaveStore saves;
+    private final Path output;
     private final Path previousChapterSave;
     private final String route;
+    private final int endingIndex;
     private GearsmithGame game;
     private int pressed = -1;
 
-    private ReviewChapterOne(String path, Path previousChapterSave, String route) {
+    private ReviewChapterOne(String path, Path previousChapterSave, String route, int endingIndex) {
         this.previousChapterSave = previousChapterSave;
         this.route = route;
-        String name = "--city".equals(route) ? "chapter-four" : "--mine".equals(route) ? "chapter-three"
+        this.endingIndex = endingIndex;
+        output = Paths.get(path);
+        String name = "--forge".equals(route) ? "chapter-five" : "--city".equals(route) ? "chapter-four" : "--mine".equals(route) ? "chapter-three"
             : previousChapterSave == null ? "chapter-one" : "chapter-two";
         saves = new DesktopSaveStore(Paths.get(path, name + ".json"));
     }
@@ -41,7 +50,7 @@ public final class ReviewChapterOne extends ApplicationAdapter {
         config.setWindowedMode(960, 540);
         config.setPreferencesConfig(args[0] + "/prefs/", Files.FileType.Local);
         new Lwjgl3Application(new ReviewChapterOne(args[0], args.length > 1 ? Paths.get(args[1]) : null,
-            args.length > 2 ? args[2] : "--forest"), config);
+            args.length > 2 ? args[2] : "--forest", args.length > 3 ? Integer.parseInt(args[3]) : 2), config);
     }
 
     @Override public void create() {
@@ -108,7 +117,8 @@ public final class ReviewChapterOne extends ApplicationAdapter {
 
     @Override public void render() {
         if (previousChapterSave != null) {
-            if ("--city".equals(route)) cityChapter();
+            if ("--forge".equals(route)) forgeChapter();
+            else if ("--city".equals(route)) cityChapter();
             else if ("--mine".equals(route)) mineChapter();
             else forestChapter();
             Gdx.app.exit();
@@ -444,6 +454,135 @@ public final class ReviewChapterOne extends ApplicationAdapter {
             && result.experience == xp && session().rpg().ownedCount("memory_crystal") == crystals + 1,
             "Save mang theo vật chứng, thân phận và thưởng Chương IV");
         System.out.printf("PASS Chương IV fixture LWJGL3: cổng, ghi chép, ký ức, thưởng và save. XP=%d%n", xp);
+    }
+
+    private void enterForgeChapter() {
+        interact(1164, 610);
+        input(Input.Keys.DOWN);
+        input(Input.Keys.ENTER);
+        scene("last_forge_entry");
+    }
+
+    private void forgeChapter() {
+        input(Input.Keys.DOWN);
+        input(Input.Keys.ENTER);
+        scene("camp");
+        enterForgeChapter();
+        interact(1596, 610);
+        scene("last_forge_entry");
+        defeatFixture();
+        input(-1);
+        interact(837, 410);
+        require(session().rpg().ownedCount("final_forge_record") == 1, "Bản ghi tại tiền sảnh");
+        interact(1300, 610);
+        interact(1596, 610);
+        scene("last_forge_defense");
+        defeatFixture();
+        input(-1);
+        interact(1620, 610);
+        interact(1738, 210);
+        scene("last_forge_defense");
+        require(session().hasFlag("defense_clear_and_relay_disabled") && !session().meetsGateRequirement("ember_core_arena", null),
+            "Đã ngắt relay, cổng Người Gác vẫn đòi cấp 18");
+        interact(78, 610);
+        scene("last_forge_entry");
+        interact(68, 610);
+        scene("camp");
+        for (int variant = 0; variant < 2; variant++) {
+            int xp = session().progression().experience();
+            interact(1008, 610);
+            for (int down = 0; down < 4; down++) input(Input.Keys.DOWN);
+            input(Input.Keys.ENTER);
+            if (variant == 1) input(Input.Keys.DOWN);
+            input(Input.Keys.ENTER);
+            scene("last_forge_defense");
+            defeatFixture();
+            input(-1);
+            require(!session().encounter().cleared() && session().progression().experience() == xp, "Đợt một chưa phát EXP");
+            defeatFixture();
+            input(-1);
+            scene("camp");
+            require(session().progression().experience() == xp + 635, "Đợt cuối phát đúng 635 EXP");
+            input(Input.Keys.ENTER);
+        }
+        require(session().meetsGateRequirement("ember_core_arena", null), "Hai hợp đồng đủ cấp 18");
+        enterForgeChapter();
+        interact(1596, 610);
+        interact(1738, 210);
+        scene("ember_core_arena");
+        require("MEMORY".equals(ReviewBench.get(game, "screen").toString()), "Cảnh phim Người Gác vào đấu trường");
+        input(Input.Keys.SPACE);
+        require(session().encounter().rats()[0].hp == 1050, "Người Gác bắt đầu ở 1.050 HP");
+        interact(768, 610);
+        require("PLATFORMER_ROOM".equals(ReviewBench.get(game, "screen").toString()), "Bảng lựa chọn khóa khi Người Gác còn sống");
+        defeatFixture();
+        input(-1);
+        require(!session().chooseEnding("rebirth", () -> false) && session().committedEnding() == null,
+            "Ghi save thất bại phải bỏ cờ kết thúc chưa commit");
+        interact(768, 610);
+        require("ENDINGS".equals(ReviewBench.get(game, "screen").toString()), "Mở lựa chọn bằng tương tác");
+        for (int i = 0; i < endingIndex; i++) input(Input.Keys.DOWN);
+        input(Input.Keys.ENTER);
+        require("CONFIRM_ENDING".equals(ReviewBench.get(game, "screen").toString()), "Lựa chọn cần xác nhận riêng");
+        String[] flags = {"ending_destroy", "ending_restore", "ending_rebirth"};
+        String pending = saves.read();
+        for (String flag : flags) require(!PlatformSave.parse(pending).hasStoryFlag(flag), "Chưa xác nhận thì chưa lưu kết thúc");
+        new DesktopSaveStore(output.resolve("before-ending.json")).write(pending);
+        input(Input.Keys.DOWN);
+        input(Input.Keys.ENTER);
+        require("EPILOGUE".equals(ReviewBench.get(game, "screen").toString()), "Mở hậu truyện sau lựa chọn");
+        PlatformSave result = PlatformSave.parse(saves.read());
+        for (int i = 0; i < flags.length; i++) {
+            require(result.hasStoryFlag(flags[i]) == (i == endingIndex), "Chỉ được lưu đúng một kết thúc");
+        }
+        if (endingIndex == 2) verifyEndingValidation(result);
+        game.dispose();
+        startGame();
+        input(Input.Keys.DOWN);
+        input(Input.Keys.ENTER);
+        require("EPILOGUE".equals(ReviewBench.get(game, "screen").toString()), "Continue sau chọn mở lại hậu truyện");
+        input(Input.Keys.ENTER);
+        require("CREDITS".equals(ReviewBench.get(game, "screen").toString()), "Hậu truyện đi tới credits");
+        input(Input.Keys.ENTER);
+        require("MENU".equals(ReviewBench.get(game, "screen").toString()), "Credits trả về menu");
+        PlatformSave completed = PlatformSave.parse(saves.read());
+        require("camp".equals(completed.scene) && completed.hasStoryFlag(flags[endingIndex]), "Menu giữ save Trại và cờ kết thúc");
+        System.out.printf("PASS Chương V fixture LWJGL3: cổng 18, hai hợp đồng, Người Gác, %s và Continue%n", flags[endingIndex]);
+    }
+
+    private void verifyEndingValidation(PlatformSave result) {
+        R5Assets assets = (R5Assets) ReviewBench.get(game, "assets");
+        JsonValue campaign = assets.manifest().require("campaign");
+        JsonValue hero = assets.manifest().require("heroes").get(2);
+        require(result.hero.equals(hero.getString("id")), "Fixture Tái sinh dùng Rogue");
+        PlatformRpg.validateSave(campaign, hero, result);
+        String[] needed = {"final_guardian_defeated", "smith_identity_revealed", "blueprint_collected", "crest_collected",
+            "relay_record_collected", "mine_memory_collected", "city_record_collected"};
+        for (String flag : needed) {
+            JsonValue saved = new JsonReader().parse(result.toJson());
+            JsonValue story = saved.require("story");
+            int index = 0;
+            for (JsonValue entry : story) {
+                if (entry.asString().equals("flag/" + flag)) break;
+                index++;
+            }
+            require(index < story.size, "Fixture Tái sinh cần có " + flag);
+            story.remove(index);
+            requireInvalidEnding(campaign, hero, saved, "Thiếu " + flag);
+        }
+        JsonValue duplicate = new JsonReader().parse(result.toJson());
+        duplicate.require("story").addChild(new JsonValue("flag/ending_destroy"));
+        requireInvalidEnding(campaign, hero, duplicate, "Có hai kết thúc");
+        System.out.println("PASS save ending: bảy điều kiện Tái sinh và kết thúc loại trừ nhau");
+    }
+
+    private static void requireInvalidEnding(JsonValue campaign, JsonValue hero, JsonValue saved, String scenario) {
+        try {
+            PlatformRpg.validateSave(campaign, hero, PlatformSave.parse(saved.toJson(JsonWriter.OutputType.json)));
+        } catch (IllegalArgumentException expected) {
+            return;
+        }
+        throw new AssertionError("Save kết thúc phải bị từ chối: " + scenario);
     }
 
     @Override public void dispose() { game.dispose(); }

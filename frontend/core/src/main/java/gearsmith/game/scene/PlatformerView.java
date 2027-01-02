@@ -300,6 +300,9 @@ public final class PlatformerView implements Disposable {
                 case "story_event":
                     if (storyEventReady(sequence.getString("storyEventId"), sequence.getString("setsFlag"))) return sequence.name;
                     break;
+                case "boss_intro":
+                    if (!encounter.cleared() && flagsReady(sequence.require("requires"))) return sequence.name;
+                    break;
                 default: break;
             }
         }
@@ -311,10 +314,14 @@ public final class PlatformerView implements Disposable {
         if (events == null) return false;
         for (JsonValue event : events) {
             if (!id.equals(event.getString("id")) || !resultFlag.equals(event.getString("setsFlag"))) continue;
-            for (JsonValue requirement : event.require("requires")) if (!session.hasFlag(requirement.asString())) return false;
-            return true;
+            return flagsReady(event.require("requires"));
         }
         return false;
+    }
+
+    private boolean flagsReady(JsonValue flags) {
+        for (JsonValue requirement : flags) if (!session.hasFlag(requirement.asString())) return false;
+        return true;
     }
 
     public void finishCinematic(String flag) { session.rememberFlag(flag); }
@@ -501,6 +508,9 @@ public final class PlatformerView implements Disposable {
     public CampaignPanels.Journal journal() { return session; }
     public boolean canOpenInventory() { return canOpenJournal() && !encounter.charging(); }
     public PlatformRpg rpg() { return session.rpg(); }
+    public JsonValue committedEnding() { return session.committedEnding(); }
+    public boolean canChooseEnding(JsonValue choice) { return session.canChooseEnding(choice); }
+    public boolean chooseEnding(String id, java.util.function.BooleanSupplier persist) { return session.chooseEnding(id, persist); }
 
     public void syncWeaponPresentation() {
         String currentSchool = session.rpg().school();
@@ -745,6 +755,7 @@ public final class PlatformerView implements Disposable {
                     case "talk_blacksmith": session.acceptQuest(); break;
                     case "collect_journal": session.collectJournal(); break;
                     case "rest": session.restAtCamp(); break;
+                    case "choose_ember_fate": serviceRequested = prop.interaction; break;
                     default:
                         if (rpg().visitService(prop.interaction) || campService(prop.interaction)) serviceRequested = prop.interaction;
                         else session.collectStoryProp(prop.id, prop.interaction, prop.flag);
@@ -805,6 +816,7 @@ public final class PlatformerView implements Disposable {
                 || campService(prop.interaction)
                 : "collect_journal".equals(prop.interaction) && !session.journalCollected();
             available |= !camp && session.canCollect(prop.id, prop.interaction, prop.flag);
+            if ("choose_ember_fate".equals(prop.interaction)) available = session.canOpenEnding();
             if ("collect_journal".equals(prop.interaction) && session.journalCollected()) continue;
             float distance = Math.abs(prop.x - motion.x());
             if (available && distance <= reach && Math.abs(prop.y - motion.y()) < 4) {
@@ -1015,6 +1027,7 @@ public final class PlatformerView implements Disposable {
 
     private void drawWorld(SpriteBatch batch, float cameraX, float cameraY, float fraction) {
         drawBackdrop(batch, cameraX, cameraY);
+        if ("ember_core_arena".equals(scene)) drawEmberCore(batch);
         if (showEffects) drawAtmosphere(batch, cameraX, cameraY);
         drawSupports(batch);
         for (PlatformWorld.Surface surface : surfaces) drawSurface(batch, surface);
@@ -1106,6 +1119,16 @@ public final class PlatformerView implements Disposable {
                 world.height - y, 90, motion.facing());
             batch.setColor(Color.WHITE);
         }
+    }
+
+    private void drawEmberCore(SpriteBatch batch) {
+        JsonValue appearance = scenes.canonical(scene).require("backgroundOverlays").child;
+        JsonValue ending = session.committedEnding();
+        String cell = ending == null ? appearance.getString("cell") : ending.getString("coreCell");
+        JsonValue size = appearance.require("drawSize");
+        float width = size.getFloat(0), height = size.getFloat(1);
+        baseArt.cell(appearance.getString("asset"), cell).fit(batch, world.width / 2 - width / 2,
+            world.height - 320, width, height, false);
     }
 
     private void drawBackdrop(SpriteBatch batch, float cameraX, float cameraY) {
@@ -1514,14 +1537,23 @@ public final class PlatformerView implements Disposable {
                 case "activate_memory_pod": action = "Khởi động khoang ký ức"; break;
                 case "decode_full_memory": action = "Giải mã ký ức"; break;
                 case "project_memory": action = "Chiếu lại ký ức"; break;
+                case "unlock_forge_approach": action = "Mở lối vào tuyến phòng thủ"; break;
+                case "disable_defense_relay": action = "Ngắt trạm điều khiển cuối"; break;
+                case "collect_final_forge_record": action = "Đọc bản ghi của Lò Rèn"; break;
+                case "choose_ember_fate": action = "Chọn số phận Ember Core"; break;
                 default: action = "Tương tác";
             }
             return controls.label(Action.INTERACT) + " · " + action;
         }
         PlatformSceneData.Gate gate = nearbyGate();
-        if (gate != null) return session.meetsGateRequirement(gate.arrival.scene, gate.requirement)
-            ? controls.label(Action.INTERACT) + " · " + gate.destinationName
-            : camp ? "Nói chuyện với thợ trưởng để mở cổng Hầm" : "Hoàn thành mục tiêu để mở lối đi";
+        if (gate != null) {
+            if (session.meetsGateRequirement(gate.arrival.scene, gate.requirement)) return controls.label(Action.INTERACT) + " · " + gate.destinationName;
+            int level = session.minimumGateLevel(gate.arrival.scene);
+            if (session.meetsGateRequirement(gate.requirement) && session.progression().current().number < level) {
+                return "Cần cấp " + level + " · Xem hợp đồng tại Trại";
+            }
+            return camp ? "Nói chuyện với thợ trưởng để mở cổng Hầm" : "Hoàn thành mục tiêu để mở lối đi";
+        }
         String lesson = tutorialHint();
         if (!lesson.isEmpty()) return lesson + "  ·  " + controls.label(Action.TUTORIAL) + " Bỏ qua";
         if (motion.canClimb()) return controls.label(Action.UP) + "/" + controls.label(Action.DOWN) + " Leo thang";

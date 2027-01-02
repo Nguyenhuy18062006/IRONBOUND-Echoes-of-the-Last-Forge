@@ -5,10 +5,12 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Predicate;
 
 /** Tiến trình nhiệm vụ và giới hạn cổng dùng chung cho các phòng platformer. */
 final class PlatformCampaign {
     private final JsonValue completions, interactionFlags, interactions, objectiveXp, gates, rewards, bounties;
+    private final JsonValue ending;
     private final Set<String> entries = new TreeSet<>();
     private final Set<String> afterClear = new HashSet<>();
 
@@ -20,6 +22,7 @@ final class PlatformCampaign {
         gates = campaign.require("gates");
         rewards = campaign.require("chapterRewards");
         bounties = campaign.require("bounties");
+        ending = campaign.require("ending");
         for (JsonValue room : campaign.require("rooms")) {
             JsonValue spoils = room.get("afterClear");
             if (spoils == null) continue;
@@ -37,6 +40,27 @@ final class PlatformCampaign {
     boolean hasFlag(String flag) { return entries.contains("flag/" + flag); }
 
     boolean remember(String flag) { return entries.add("flag/" + flag); }
+
+    void forget(String flag) { entries.remove("flag/" + flag); }
+
+    JsonValue ending() { return ending; }
+
+    static boolean hasRequirements(JsonValue definition, Predicate<String> hasFlag) {
+        for (JsonValue flag : definition.require("requires")) if (!hasFlag.test(flag.asString())) return false;
+        return true;
+    }
+
+    static JsonValue committedEnding(JsonValue ending, Predicate<String> hasFlag) {
+        JsonValue result = null;
+        for (JsonValue choice : ending.require("choices")) {
+            if (!hasFlag.test(choice.getString("setsFlag"))) continue;
+            if (result != null || !hasRequirements(ending, hasFlag) || !hasRequirements(choice, hasFlag)) {
+                throw new IllegalArgumentException("Trạng thái kết thúc không hợp lệ");
+            }
+            result = choice;
+        }
+        return result;
+    }
 
     int objectiveXp(String flag) {
         JsonValue reward = objectiveXp.get(flag);

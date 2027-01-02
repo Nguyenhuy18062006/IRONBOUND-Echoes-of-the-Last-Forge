@@ -1,5 +1,18 @@
 # Tiến độ thực tế
 
+## Chương V · Người Gác và ba kết thúc
+
+Kế thừa `f3db0e1`. Platformer mở 19/19 cảnh. Chương V nối `last_forge_entry`, `last_forge_defense` và `ember_core_arena`. Cổng đấu trường hiển thị điều kiện cấp 18, sau khi ngắt relay có thể về Trại làm hợp đồng. Phòng Ember Core dùng tranh nền và sprite lõi hiện có. Người Gác có cảnh phim mở đầu và chốt thử lại ở trước cổng. Bảng lựa chọn cho phép quay về Trại lấy vật chứng. Xác nhận mới ghi một kết thúc vào save. Continue ở đấu trường sau xác nhận mở lại hậu truyện, hoàn tất credits lưu nhân vật ở Trại và về menu.
+
+| Phạm vi | Kết quả |
+| --- | --- |
+| Desktop, chiến dịch | **PASS replay input LWJGL3.** Rogue Native Continue từ save Chương IV ở 5.014 XP, sửa súng và mua bình qua giao diện, vượt tiền sảnh và hành lang, chơi hai biến thể Tuần Tra Lò Rèn Cuối, vào đấu trường với 6.539 XP. Người Gác bắt đầu với 1.050 HP, đi qua ba phase. Thắng và chọn Tái sinh từ đủ năm vật chứng đã lấy ở các lượt trước. Save khi về menu có 7.239 XP. [Replay, ảnh và save](../build/qa/f8bfc58-chapter-five/play2). |
+| Desktop, kết thúc | **PASS fixture LWJGL3** cho khóa cấp 18, hai đợt mỗi hợp đồng, giao dịch xác nhận Dập tắt, Khôi phục, Tái sinh, Continue và credits. Ca fixture đặt trước vị trí và HP địch. [Các log](../build/qa/f8bfc58-chapter-five) · [Lệnh chạy](../tools/qa/README.md#chương-v-platformer). |
+| Web | **PASS render và input Chrome.** Từ bản sao save QA tại đấu trường, thử khóa Tái sinh khi thiếu huy hiệu và quay về Trại. Nạp lại đủ vật chứng, xác nhận Tái sinh, tải lại trang, Continue hậu truyện và credits. [Log và ảnh](../build/qa/f8bfc58-chapter-five/web). |
+| Build | **PASS** `:core:r521Regression :lwjgl3:installDist :html:standalone`. [Log](../build/qa/f8bfc58-chapter-five/build-final.log). Replay chạy tắt tiếng. |
+
+**Tiếp theo.** Hoàn thiện ba nhiệm vụ cá nhân và hậu truyện tương ứng, luồng Chơi mới/Tiếp tục mặc định, chuyển đổi save R5, loading, kiểm nghe và bốn lớp trước phát hành.
+
 ## Chương IV · Thành phố không tiếng búa
 
 Kế thừa `c241e5f`. Platformer mở 16/19 cảnh. Quản thư tại Trại mở `city_street` cho save đủ chìa dẫn năng lượng và cấp 13. Tuyến tiếp tục qua `city_workshop` và `memory_archive`. Cảnh phim thân phận Smith chỉ chạy khi kho ký ức đã dọn địch và đủ ba thao tác với khoang, bảng giải mã và máy chiếu. Xem hoặc bỏ qua đều ghi cờ, mở lối về Trại và nhận Tinh thể Ký ức một lần. Kho dùng nền `bg.memory_archive` đã đóng gói.

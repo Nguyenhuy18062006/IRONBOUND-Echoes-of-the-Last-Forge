@@ -73,4 +73,6 @@ Công nghệ backend và deployment theo [ROADMAP.md](ROADMAP.md).
 - [x] Replay Chương III từ save cấp 9, hạ Giám quản đủ 700 HP, đi nhánh làm nguội và đạt cấp 13 qua hai hợp đồng Tro Đỏ.
 - [x] Mở cổng cấp 13 từ save Chương III. Kiểm ba cảnh Chương IV, ghi chép, thân phận Smith và thưởng qua Desktop. Kiểm mở tuyến và Continue trên Web.
 - [x] Replay Chương IV ở chỉ số gốc và cả hai biến thể hợp đồng Kho Lưu Trữ, đạt cấp 16.
-- [ ] Chuyển ba cảnh Chương V, kiểm cổng cấp 18, Người Gác và ba ending.
+- [x] Chuyển ba cảnh Chương V, kiểm cổng cấp 18, Người Gác, xác nhận và Continue của ba kết thúc.
+- [x] Replay Rogue Native qua Chương V ở chỉ số gốc, hai biến thể Tuần Tra Lò Rèn Cuối, ba phase Người Gác và Tái sinh.
+- [ ] Nối ba nhiệm vụ cá nhân, chuẩn hóa luồng New Game/Continue và nghiệm thu đủ bốn lớp.

@@ -8,7 +8,8 @@ const dashReview = process.argv[5] === "dash-b";
 const idleReview = process.argv[5] === "r532";
 const gateReview = process.argv[5] === "gates";
 const chapterRoute = ["forest", "mine", "city"].includes(process.argv[5]) ? process.argv[5] : null;
-const saveReview = process.argv[5] === "save" || chapterRoute !== null;
+const endingReview = process.argv[5] === "ending";
+const saveReview = process.argv[5] === "save" || chapterRoute !== null || endingReview;
 const forgeReview = process.argv[5] === "forge";
 const browserWidth = Number(process.argv[6] ?? 960);
 const saveFixture = process.argv[7];
@@ -293,6 +294,7 @@ with Image.open(sys.argv[1]) as screen:
             const initialized = await saveToMenu();
             assert.equal(initialized.scene, "camp");
             if (chapterRoute) await reviewChapterEntrance(chapterRoute);
+            else if (endingReview) await reviewEnding();
             else await reviewChapterFixture();
         } else await reviewPlatformerSave();
 
@@ -420,6 +422,55 @@ with Image.open(sys.argv[1]) as screen:
             assert.equal(returned.spawn, expectedRoom + ".exit.0");
             assert.equal(returned.experience, chapter.experience);
             console.log(`PASS WebGL Chương ${number}: mở tuyến từ Trại, Continue và về Trại qua cổng`);
+        }
+
+        async function reviewEnding() {
+            const fixture = JSON.parse(fs.readFileSync(saveFixture, "utf8"));
+            assert.equal(fixture.scene, "ember_core_arena");
+            assert.ok(fixture.story.includes("flag/final_guardian_defeated"));
+            const endingFlags = story => story.filter(flag => flag.startsWith("flag/ending_"));
+
+            async function openDecision(save) {
+                await replacePreviewSave(save);
+                await call("Page.reload");
+                await delay(5000);
+                await key("ArrowDown", "ArrowDown", 40);
+                await key("Enter", "Enter", 13);
+                await delay(650);
+                await key("d", "KeyD", 68, 2430);
+                await key("f", "KeyF", 70);
+                await key("ArrowDown", "ArrowDown", 40);
+                await key("ArrowDown", "ArrowDown", 40);
+            }
+
+            await openDecision({...fixture, story: fixture.story.filter(flag => flag !== "flag/crest_collected")});
+            await key("Enter", "Enter", 13);
+            await shot("rebirth-locked");
+            assert.deepEqual(endingFlags((await readSave()).story), []);
+            await key("ArrowDown", "ArrowDown", 40);
+            await key("Enter", "Enter", 13);
+            await delay(250);
+            assert.equal((await readSave()).scene, "camp", "Thiếu vật chứng vẫn có thể quay về Trại");
+
+            await openDecision(fixture);
+            await key("Enter", "Enter", 13);
+            await shot("rebirth-confirm");
+            assert.deepEqual(endingFlags((await readSave()).story), []);
+            await key("ArrowDown", "ArrowDown", 40);
+            await key("Enter", "Enter", 13);
+            await delay(250);
+            assert.deepEqual(endingFlags((await readSave()).story), ["flag/ending_rebirth"]);
+            await call("Page.reload");
+            await delay(5000);
+            await key("ArrowDown", "ArrowDown", 40);
+            await key("Enter", "Enter", 13);
+            await shot("rebirth-continued");
+            await key(" ", "Space", 32);
+            await key("Enter", "Enter", 13);
+            const completed = await readSave();
+            assert.equal(completed.scene, "camp");
+            assert.deepEqual(endingFlags(completed.story), ["flag/ending_rebirth"]);
+            console.log("PASS WebGL kết thúc: khóa Tái sinh khi thiếu huy hiệu, về Trại, xác nhận, Continue và credits");
         }
 
         async function reviewChapterFixture() {

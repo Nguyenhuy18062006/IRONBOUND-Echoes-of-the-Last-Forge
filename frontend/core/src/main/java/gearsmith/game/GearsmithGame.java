@@ -49,7 +49,7 @@ public final class GearsmithGame extends ApplicationAdapter {
 
     private enum Screen { MENU, SETTINGS, PAUSE, CONFIRM_EXIT, CONFIRM_NEW, DEATH, INTRO, CLASS_SELECTION, AWAKENING, MEMORY,
         ROUTES, BOUNTIES, BOUNTY_VARIANTS, BOUNTY_RESULT, INVENTORY, FORGE, COMPANION, COMPANION_RESULT,
-        ENDINGS, EPILOGUE, CREDITS, JOURNAL, CAMPAIGN, DEVELOPER_ROOM, PLATFORMER_ROOM }
+        ENDINGS, CONFIRM_ENDING, EPILOGUE, CREDITS, JOURNAL, CAMPAIGN, DEVELOPER_ROOM, PLATFORMER_ROOM }
     private enum SettingsPage { HOME, GRAPHICS, AUDIO, GAMEPLAY }
 
     private static final int WIDTH = 960, HEIGHT = 540;
@@ -85,6 +85,7 @@ public final class GearsmithGame extends ApplicationAdapter {
     private R5Audio audio;
     private CinematicView cinematic;
     private Screen memoryReturn = Screen.CAMPAIGN;
+    private Screen endingReturn = Screen.CAMPAIGN;
     private Screen bountyReturn = Screen.CAMPAIGN;
     private Screen routeReturn = Screen.CAMPAIGN;
     private R5ClassSelection classes;
@@ -422,7 +423,9 @@ public final class GearsmithGame extends ApplicationAdapter {
             else if (screen == Screen.SETTINGS && settingsPage != SettingsPage.HOME) settingsPage(SettingsPage.HOME);
             else if (screen == Screen.BOUNTIES || screen == Screen.BOUNTY_RESULT) show(bountyReturn);
             else if (screen == Screen.ROUTES) show(routeReturn);
-            else if (screen == Screen.ENDINGS || screen == Screen.COMPANION || screen == Screen.COMPANION_RESULT) show(Screen.CAMPAIGN);
+            else if (screen == Screen.ENDINGS) show(endingReturn);
+            else if (screen == Screen.CONFIRM_ENDING) show(Screen.ENDINGS);
+            else if (screen == Screen.COMPANION || screen == Screen.COMPANION_RESULT) show(Screen.CAMPAIGN);
             else if (screen == Screen.BOUNTY_VARIANTS) openBountyBoard();
             else if (screen == Screen.CREDITS) finishCredits();
             else show(dialogReturn);
@@ -468,7 +471,8 @@ public final class GearsmithGame extends ApplicationAdapter {
                 default: return 5;
             }
         }
-        if (screen == Screen.CONFIRM_EXIT || screen == Screen.CONFIRM_NEW) return 2;
+        if (screen == Screen.CONFIRM_EXIT || screen == Screen.CONFIRM_NEW || screen == Screen.CONFIRM_ENDING) return 2;
+        if (screen == Screen.ENDINGS && endingReturn == Screen.PLATFORMER_ROOM) return choices.size() + 2;
         if (screen == Screen.DEATH) return 3;
         if (screen == Screen.ROUTES || screen == Screen.ENDINGS || screen == Screen.BOUNTIES || screen == Screen.BOUNTY_VARIANTS) {
             return choices.size() + 1;
@@ -491,6 +495,9 @@ public final class GearsmithGame extends ApplicationAdapter {
         if (screen == Screen.MENU) return (index != 1 || saved != null || previewSaved != null) && (index != 3 || canExit());
         if (screen == Screen.ROUTES) return index == choices.size() || (routeReturn == Screen.PLATFORMER_ROOM
             ? platformerRoom.canTravel(choices.get(index)) : exploration.canTravel(choices.get(index)));
+        if (screen == Screen.ENDINGS && endingReturn == Screen.PLATFORMER_ROOM && index < choices.size()) {
+            return platformerRoom.canChooseEnding(choices.get(index));
+        }
         return screen != Screen.PAUSE || index != 3 || canExit();
     }
 
@@ -513,6 +520,7 @@ public final class GearsmithGame extends ApplicationAdapter {
         if ("talk_guard".equals(request) || "talk_archivist".equals(request)) {
             openRoutes(request, Screen.CAMPAIGN);
         } else if ("choose_ember_fate".equals(request)) {
+            endingReturn = Screen.CAMPAIGN;
             for (JsonValue choice : campaign.require("ending").require("choices")) {
                 if (exploration.hasFlag(choice.getString("setsFlag"))) {
                     finishCredits();
@@ -559,6 +567,16 @@ public final class GearsmithGame extends ApplicationAdapter {
             bountyReturn = Screen.PLATFORMER_ROOM;
             openBountyBoard();
         } else if ("talk_guard".equals(request) || "talk_archivist".equals(request)) openRoutes(request, Screen.PLATFORMER_ROOM);
+        else if ("choose_ember_fate".equals(request)) {
+            JsonValue committed = platformerRoom.committedEnding();
+            if (committed != null) startEpilogue(committed, Screen.PLATFORMER_ROOM);
+            else {
+                endingReturn = Screen.PLATFORMER_ROOM;
+                choices.clear();
+                for (JsonValue choice : assets.manifest().require("campaign").require("ending").require("choices")) choices.add(choice);
+                show(Screen.ENDINGS);
+            }
+        }
     }
 
     private void openForge() {
@@ -855,7 +873,7 @@ public final class GearsmithGame extends ApplicationAdapter {
         if (!exploration.dead() && saved.checkpoint.equals(endingContract.getString("scene"))) {
             for (JsonValue choice : endingContract.require("choices")) {
                 if (exploration.hasFlag(choice.getString("setsFlag"))) {
-                    startEpilogue(choice);
+                    startEpilogue(choice, Screen.CAMPAIGN);
                     return;
                 }
             }
@@ -956,6 +974,10 @@ public final class GearsmithGame extends ApplicationAdapter {
             else {
                 previewCanPersist = true;
                 openPlatformerRoom(platformerResources().resume(previewSaved), false, previewSaved);
+                JsonValue choice = platformerRoom.committedEnding();
+                if (choice != null && previewSaved.scene.equals(assets.manifest().require("campaign").require("ending").getString("scene"))) {
+                    startEpilogue(choice, Screen.PLATFORMER_ROOM);
+                }
             }
         } else if (screen == Screen.SETTINGS) {
             activateSettings(direction);
@@ -1000,12 +1022,26 @@ public final class GearsmithGame extends ApplicationAdapter {
                 show(Screen.CAMPAIGN);
             }
         } else if (screen == Screen.ENDINGS) {
-            if (selection == choices.size()) show(Screen.CAMPAIGN);
+            if (endingReturn == Screen.PLATFORMER_ROOM) {
+                if (selection == choices.size()) {
+                    openPlatformerRoom(platformerResources().start("camp"), true, null);
+                    savePreview();
+                } else if (selection > choices.size()) show(endingReturn);
+                else {
+                    ending = choices.get(selection);
+                    show(Screen.CONFIRM_ENDING);
+                }
+            } else if (selection == choices.size()) show(endingReturn);
             else {
                 JsonValue choice = choices.get(selection);
                 exploration.remember(choice.getString("setsFlag"));
                 saveCampaign();
-                startEpilogue(choice);
+                startEpilogue(choice, Screen.CAMPAIGN);
+            }
+        } else if (screen == Screen.CONFIRM_ENDING) {
+            if (selection == 0) show(Screen.ENDINGS);
+            else if (platformerRoom.chooseEnding(ending.getString("id"), this::savePreview)) {
+                startEpilogue(ending, Screen.PLATFORMER_ROOM);
             }
         } else if (screen == Screen.BOUNTIES) {
             if (selection == choices.size()) show(bountyReturn);
@@ -1049,16 +1085,25 @@ public final class GearsmithGame extends ApplicationAdapter {
     }
 
     private void finishCredits() {
+        if (endingReturn == Screen.PLATFORMER_ROOM) {
+            openPlatformerRoom(platformerResources().start("camp"), true, null);
+            if (savePreview()) openMenu();
+            else show(Screen.CREDITS);
+            return;
+        }
         exploration.returnToCamp();
         saveCampaign();
         show(Screen.CAMPAIGN);
     }
 
-    private void startEpilogue(JsonValue choice) {
+    private void startEpilogue(JsonValue choice, Screen from) {
+        endingReturn = from;
         ending = choice;
         epilogueQuests.clear();
-        for (JsonValue quest : assets.manifest().require("campaign").require("companionQuests")) {
-            if (exploration.companionComplete(quest)) epilogueQuests.add(quest);
+        if (from == Screen.CAMPAIGN) {
+            for (JsonValue quest : assets.manifest().require("campaign").require("companionQuests")) {
+                if (exploration.companionComplete(quest)) epilogueQuests.add(quest);
+            }
         }
         epiloguePage = 0;
         show(Screen.EPILOGUE);
@@ -1208,6 +1253,7 @@ public final class GearsmithGame extends ApplicationAdapter {
         else if (screen == Screen.CONFIRM_NEW) title = "Ghi đè tiến trình?";
         else if (screen == Screen.ROUTES) title = "Tuyến đường";
         else if (screen == Screen.ENDINGS) title = "Số phận Ember Core";
+        else if (screen == Screen.CONFIRM_ENDING) title = "Xác nhận · " + ending.getString("labelVi");
         else if (screen == Screen.BOUNTIES) title = "Hợp đồng săn quái";
         else if (screen == Screen.BOUNTY_VARIANTS) title = bounty.getString("nameVi");
         else if (screen == Screen.BOUNTY_RESULT) title = "Hoàn thành hợp đồng";
@@ -1224,8 +1270,12 @@ public final class GearsmithGame extends ApplicationAdapter {
             else if (screen == Screen.DEATH) label = i == 0 ? "Hồi sinh tại checkpoint" : i == 1 ? "Về Trại Tro Tàn"
                 : canExit() ? "Lưu và thoát" : "Lưu và về menu";
             else if (screen == Screen.ROUTES) label = i == choices.size() ? "Quay lại" : travelLabel(choices.get(i));
-            else if (screen == Screen.ENDINGS) label = i == choices.size() ? "Quay lại" : choices.get(i).getString("labelVi");
-            else if (screen == Screen.CREDITS) label = "Về Trại Tro Tàn";
+            else if (screen == Screen.ENDINGS) {
+                if (i < choices.size()) label = choices.get(i).getString("labelVi") + (enabledOption(i) ? "" : " · Thiếu vật chứng");
+                else label = endingReturn == Screen.PLATFORMER_ROOM && i == choices.size() ? "Về Trại Tro Tàn" : "Quay lại";
+            }
+            else if (screen == Screen.CONFIRM_ENDING) label = i == 0 ? "Quay lại" : "Xác nhận lựa chọn";
+            else if (screen == Screen.CREDITS) label = endingReturn == Screen.PLATFORMER_ROOM ? "Về menu chính" : "Về Trại Tro Tàn";
             else if (screen == Screen.BOUNTIES) label = i == choices.size() ? "Quay lại" : choices.get(i).getString("nameVi");
             else if (screen == Screen.BOUNTY_VARIANTS) label = i == choices.size() ? "Quay lại" : "Biến thể " + (i + 1)
                 + " · " + choices.get(i).require("waves").size + " đợt";

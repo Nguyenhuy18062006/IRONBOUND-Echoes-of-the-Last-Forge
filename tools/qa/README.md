@@ -163,6 +163,16 @@ java --enable-native-access=ALL-UNNAMED -cp "$review/classes;$libs" ReviewOpenin
 python -X utf8 tools/qa/run_web_smoke.py --chapter-four-save "$review/mine-play/route.json" --output "$review/city-web"
 ```
 
+## Chương V platformer
+
+Dùng `route.json` đầu ra từ Chương IV. Fixture Desktop kiểm cổng cấp 18, hai biến thể hợp đồng và lựa chọn kết thúc. Số cuối chọn `0` Dập tắt, `1` Khôi phục hoặc `2` Tái sinh. Dùng thư mục riêng cho mỗi lựa chọn. Replay `--final-forge` đến Tái sinh qua lượt chơi Rogue Native, hạ Người Gác đủ 1.050 HP. Bài Web dùng `before-ending.json` từ fixture Desktop để kiểm điều kiện, xác nhận và Continue.
+
+```powershell
+java --enable-native-access=ALL-UNNAMED -cp "$review/classes;$libs" ReviewChapterOne "$review/forge-rebirth" "$review/city-play/route.json" --forge 2
+java --enable-native-access=ALL-UNNAMED -cp "$review/classes;$libs" ReviewOpeningPlay hero.rogue "$review/forge-play" 960 0 --final-forge "$review/city-play/route.json"
+python -X utf8 tools/qa/run_web_smoke.py --ending-save "$review/forge-rebirth/before-ending.json" --output "$review/ending-web"
+```
+
 ## WebGL
 
 Máy chủ HTTP cục bộ phục vụ `frontend/html/build/standalone` cùng `dev.html` cho Developer Mode. Mở Chrome với hồ sơ kiểm thử riêng, `--window-size=960,540` và `--remote-debugging-port=19491`. Chạy bằng Node có WebSocket tích hợp và Python có Pillow.
