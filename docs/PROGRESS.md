@@ -1,5 +1,18 @@
 # Tiến độ thực tế
 
+## M7 · Replay bốn lớp tới cổng chương cuối
+
+Replay Desktop dùng input qua bootstrap phát hành, vũ khí gốc và save do cùng lớp ghi. Các lượt retry hồi sinh từ save tử trận về Trại bằng nút tương tác. Sửa đồ, mua bình và khảm Rune Đất đã nhặt qua giao diện trong game. Bản replay giữ luật game, gồm giới hạn ba lần hồi phục mỗi encounter. Lượt kiểm dùng cửa sổ LWJGL3 ẩn, tắt tiếng.
+
+| Lớp | Mốc đã xác minh |
+| --- | --- |
+| Rogue Native | **PASS Chương I–V** và Tái sinh từ checkpoint chiến dịch, kế thừa bằng chứng trước đợt hợp nhất runtime. |
+| Smith Native | **PASS Chương III–IV** từ save Chương II đã có. Hồi sinh sau thất bại, đánh lại Giám quản 700 HP, mở Thành phố ở cấp 13 và Lò Rèn Cuối ở cấp 16. [Chương III](../build/qa/m7-current/smith-ch3-from-death.log) · [Chương IV](../build/qa/m7-current/smith-ch4-lanes.log). |
+| Runebound Native | **PASS Chương III–IV**. Đã hạ Giám quản 700 HP. Sau khi thua hợp đồng Kho Lưu Trữ, quay lại từ save giữ EXP và hoàn tất hai biến thể ở cấp 16. [Chương III](../build/qa/m7-current/runebound-ch3.log) · [Chương IV](../build/qa/m7-current/runebound-ch4-lanes.log). |
+| Gadgeteer Native | **PASS Chương II–III**. Sửa vũ khí tại Trại, hoàn thành hợp đồng Rừng Câm từ save 1.328 XP. Hồi sinh và đánh lại Giám quản 700 HP, đạt cấp 13. [Chương II](../build/qa/m7-current/gadgeteer-ch2-aim.log) · [Chương III](../build/qa/m7-current/gadgeteer-ch3-retry.log). |
+
+**PASS fixture** ba ending và Continue trên LWJGL3. Chrome kiểm khóa Tái sinh khi thiếu huy hiệu, quay Trại, xác nhận ending rồi Continue qua credits. Ba lượt chơi ở chỉ số gốc vẫn cần kết quả Chương V riêng. [Dập tắt](../build/qa/m7-current/ending-fixture-0.log) · [Khôi phục](../build/qa/m7-current/ending-fixture-1.log) · [Tái sinh](../build/qa/m7-current/ending-fixture-2.log) · [Chrome](../build/qa/m7-current/web-ending/result.log).
+
 ## M7 · Chuyển âm thanh theo chương
 
 Đã sửa luồng platformer thiếu nhạc và âm nền khi đổi cảnh. Bootstrap dùng một bộ trộn âm thanh cho menu và gameplay. Track chọn theo chương của cảnh trong manifest. Qua phòng cùng chương giữ track đang phát. Đổi chương hoặc quay về Trại dùng fade đã định. Về menu kết thúc hai vòng lặp.
