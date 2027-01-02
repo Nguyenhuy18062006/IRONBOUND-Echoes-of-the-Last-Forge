@@ -22,14 +22,16 @@ import java.nio.file.Paths;
 public final class ReviewChapterOne extends ApplicationAdapter {
     private final DesktopSaveStore saves;
     private final Path previousChapterSave;
-    private final boolean mine;
+    private final String route;
     private GearsmithGame game;
     private int pressed = -1;
 
-    private ReviewChapterOne(String path, Path previousChapterSave, boolean mine) {
+    private ReviewChapterOne(String path, Path previousChapterSave, String route) {
         this.previousChapterSave = previousChapterSave;
-        this.mine = mine;
-        saves = new DesktopSaveStore(Paths.get(path, mine ? "chapter-three.json" : previousChapterSave == null ? "chapter-one.json" : "chapter-two.json"));
+        this.route = route;
+        String name = "--city".equals(route) ? "chapter-four" : "--mine".equals(route) ? "chapter-three"
+            : previousChapterSave == null ? "chapter-one" : "chapter-two";
+        saves = new DesktopSaveStore(Paths.get(path, name + ".json"));
     }
 
     public static void main(String[] args) {
@@ -39,7 +41,7 @@ public final class ReviewChapterOne extends ApplicationAdapter {
         config.setWindowedMode(960, 540);
         config.setPreferencesConfig(args[0] + "/prefs/", Files.FileType.Local);
         new Lwjgl3Application(new ReviewChapterOne(args[0], args.length > 1 ? Paths.get(args[1]) : null,
-            args.length > 2 && "--mine".equals(args[2])), config);
+            args.length > 2 ? args[2] : "--forest"), config);
     }
 
     @Override public void create() {
@@ -106,7 +108,8 @@ public final class ReviewChapterOne extends ApplicationAdapter {
 
     @Override public void render() {
         if (previousChapterSave != null) {
-            if (mine) mineChapter();
+            if ("--city".equals(route)) cityChapter();
+            else if ("--mine".equals(route)) mineChapter();
             else forestChapter();
             Gdx.app.exit();
             return;
@@ -392,6 +395,55 @@ public final class ReviewChapterOne extends ApplicationAdapter {
         int hp = session().encounter().health();
         for (int tick = 0; tick < 520; tick++) game.render();
         require(hp == session().encounter().health(), "Van đã tắt bẫy tại " + x + "," + y);
+    }
+
+    private void cityChapter() {
+        input(Input.Keys.DOWN);
+        input(Input.Keys.ENTER);
+        scene("camp");
+        int crystals = session().rpg().ownedCount("memory_crystal");
+        interact(1164, 610);
+        input(Input.Keys.ENTER);
+        scene("city_street");
+        interact(1781, 610);
+        scene("city_street");
+        interact(870, 610);
+        require(session().hasFlag("city_record_collected") && session().rpg().ownedCount("city_record") == 1, "Ghi chép thành phố");
+        defeatFixture();
+        input(-1);
+        interact(1781, 610);
+        scene("city_workshop");
+        interact(1258, 210);
+        scene("city_workshop");
+        defeatFixture();
+        interact(1258, 210);
+        scene("city_workshop");
+        interact(664, 410);
+        interact(1258, 210);
+        scene("memory_archive");
+        interact(1343, 610);
+        scene("memory_archive");
+        interact(1109, 610);
+        require(!session().hasFlag("smith_identity_revealed"), "Máy chiếu chưa đủ điều kiện tiết lộ");
+        interact(319, 610);
+        interact(704, 410);
+        require("PLATFORMER_ROOM".equals(ReviewBench.get(game, "screen").toString()), "Còn địch trong kho ký ức");
+        defeatFixture();
+        input(-1);
+        require("MEMORY".equals(ReviewBench.get(game, "screen").toString()), "Đủ ba thiết bị và dọn địch sẽ chiếu ký ức");
+        require(!session().hasFlag("smith_identity_revealed"), "Cờ thân phận chờ hoàn tất cảnh phim");
+        input(Input.Keys.SPACE);
+        require(session().hasFlag("smith_identity_revealed"), "Bỏ qua vẫn ghi thân phận Smith");
+        int xp = session().progression().experience();
+        input(-1);
+        require("PLATFORMER_ROOM".equals(ReviewBench.get(game, "screen").toString()), "Ký ức chỉ chiếu một lần");
+        interact(1343, 610);
+        scene("camp");
+        PlatformSave result = PlatformSave.parse(saves.read());
+        require(result.hasStoryFlag("smith_identity_revealed") && result.hasStoryFlag("city_record_collected")
+            && result.experience == xp && session().rpg().ownedCount("memory_crystal") == crystals + 1,
+            "Save mang theo vật chứng, thân phận và thưởng Chương IV");
+        System.out.printf("PASS Chương IV fixture LWJGL3: cổng, ghi chép, ký ức, thưởng và save. XP=%d%n", xp);
     }
 
     @Override public void dispose() { game.dispose(); }

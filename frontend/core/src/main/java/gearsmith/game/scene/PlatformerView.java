@@ -292,10 +292,29 @@ public final class PlatformerView implements Disposable {
     public String pendingCinematic() {
         if (bounty != null || encounter.health() == 0) return null;
         for (JsonValue sequence : baseArt.manifest().require("cinematics")) {
-            if ("flag_set".equals(sequence.getString("trigger")) && scene.equals(sequence.getString("scene", null))
-                && session.hasFlag(sequence.getString("triggerFlag")) && !session.hasFlag(sequence.getString("setsFlag"))) return sequence.name;
+            if (!scene.equals(sequence.getString("scene", null)) || session.hasFlag(sequence.getString("setsFlag"))) continue;
+            switch (sequence.getString("trigger")) {
+                case "flag_set":
+                    if (session.hasFlag(sequence.getString("triggerFlag"))) return sequence.name;
+                    break;
+                case "story_event":
+                    if (storyEventReady(sequence.getString("storyEventId"), sequence.getString("setsFlag"))) return sequence.name;
+                    break;
+                default: break;
+            }
         }
         return null;
+    }
+
+    private boolean storyEventReady(String id, String resultFlag) {
+        JsonValue events = scenes.canonical(scene).get("storyEvents");
+        if (events == null) return false;
+        for (JsonValue event : events) {
+            if (!id.equals(event.getString("id")) || !resultFlag.equals(event.getString("setsFlag"))) continue;
+            for (JsonValue requirement : event.require("requires")) if (!session.hasFlag(requirement.asString())) return false;
+            return true;
+        }
+        return false;
     }
 
     public void finishCinematic(String flag) { session.rememberFlag(flag); }
@@ -1015,7 +1034,9 @@ public final class PlatformerView implements Disposable {
             if (prop.asset.startsWith("npc.")) baseScene.shadow(batch, prop.x, prop.y, 41, 11, 0.82f);
             boolean activatedMechanism = session.claimed(prop.id) && ("activate_relay".equals(prop.interaction)
                 || "activate_glasshouse_relay".equals(prop.interaction) || "regulate_pressure".equals(prop.interaction)
-                || "restore_coolant_flow".equals(prop.interaction));
+                || "restore_coolant_flow".equals(prop.interaction) || "activate_memory_console".equals(prop.interaction)
+                || "activate_memory_pod".equals(prop.interaction) || "decode_full_memory".equals(prop.interaction)
+                || "project_memory".equals(prop.interaction));
             if (activatedMechanism) batch.setColor(0.72f, 1, 0.79f, 1);
             baseScene.prop(batch, prop, prop.cell, NPC_HEIGHT);
             if (activatedMechanism) batch.setColor(Color.WHITE);
@@ -1488,6 +1509,11 @@ public final class PlatformerView implements Disposable {
                 case "restore_coolant_flow": action = "Mở dòng làm nguội"; break;
                 case "collect_mine_memory": case "collect_final_mine_record": action = "Đọc ghi chép trong mỏ"; break;
                 case "collect_energy_key": action = "Thu chìa dẫn năng lượng"; break;
+                case "collect_city_record": action = "Đọc ghi chép thành phố"; break;
+                case "activate_memory_console": action = "Bật bảng điều khiển xưởng"; break;
+                case "activate_memory_pod": action = "Khởi động khoang ký ức"; break;
+                case "decode_full_memory": action = "Giải mã ký ức"; break;
+                case "project_memory": action = "Chiếu lại ký ức"; break;
                 default: action = "Tương tác";
             }
             return controls.label(Action.INTERACT) + " · " + action;

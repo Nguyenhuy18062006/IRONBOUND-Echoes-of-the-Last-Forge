@@ -1,5 +1,17 @@
 # Tiến độ thực tế
 
+## Chương IV · Thành phố không tiếng búa
+
+Kế thừa `c241e5f`. Platformer mở 16/19 cảnh. Quản thư tại Trại mở `city_street` cho save đủ chìa dẫn năng lượng và cấp 13. Tuyến tiếp tục qua `city_workshop` và `memory_archive`. Cảnh phim thân phận Smith chỉ chạy khi kho ký ức đã dọn địch và đủ ba thao tác với khoang, bảng giải mã và máy chiếu. Xem hoặc bỏ qua đều ghi cờ, mở lối về Trại và nhận Tinh thể Ký ức một lần. Kho dùng nền `bg.memory_archive` đã đóng gói.
+
+| Phạm vi | Kết quả |
+| --- | --- |
+| Desktop | **PASS fixture LWJGL3** cho cổng khóa, vật chứng, kích hoạt thiết bị, lưu cờ sau khi bỏ qua phim và thưởng ở Trại. [Log fixture](../build/qa/f8bfc58-chapter-four/desktop2.log). **PASS replay input** Rogue Native từ save thật sau Chương III, hạ địch ở HP gốc, chơi cả hai biến thể hợp đồng Kho Lưu Trữ. XP 3.419 → 3.934 → 4.474 → 5.014, vượt ngưỡng cấp 16 là 4.875. [Log và save](../build/qa/f8bfc58-chapter-four/play1.log) · [Cách chạy](../tools/qa/README.md#chương-iv-platformer). |
+| Web | **PASS render và input Chrome** mở Thành phố qua quản thư từ bản sao save cấp 13, Continue trong phố và về Trại bằng cổng. [Log và ảnh](../build/qa/f8bfc58-chapter-four/web2). |
+| Build | **PASS** `:core:r521Regression :lwjgl3:installDist :html:standalone`. Replay chạy tắt tiếng. [Log build](../build/qa/f8bfc58-chapter-four/build.log). |
+
+**Tiếp theo.** Dùng save cấp 16 để chuyển ba cảnh Lò Rèn Cuối Cùng, kiểm cổng cấp 18, Người Gác và ba kết thúc. Còn nghiệm thu âm thanh, loading và luồng phát hành.
+
 ## Chương III theo input
 
 Kế thừa checkpoint local `e1f3cbb`. Replay Rogue Native tiếp tục từ save Trại cấp 9 của tuyến Rừng Câm, sửa súng bằng giao diện Forge và đi qua bốn cảnh mỏ. Đã lấy ký ức ở Hành lang áp suất, làm nguội nhánh phụ, lấy Rune Băng cùng bộ sửa chữa, hạ Giám quản Lò Nung từ 700 HP, lấy chìa và nhận thưởng khi về Trại. XP từ 1.658 lên 2.565 qua tuyến mỏ, rồi 2.992 và 3.419 sau hai lượt hợp đồng Tro Đỏ (427 XP mỗi lượt). Save kết thúc ở Trại, cấp 13, đủ cờ và ngưỡng 3.270 XP đi Chương IV. **PASS input LWJGL3**, dùng save từ lượt chơi trước và thao tác game, không bố trí HP hay dịch chuyển. [Log và save](../build/qa/f8bfc58-mine-play) · [Lệnh replay](../tools/qa/README.md#chương-iii-platformer).

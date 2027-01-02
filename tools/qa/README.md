@@ -153,6 +153,16 @@ Replay ở chỉ số gốc dùng save Trại sau Chương II. Rogue Native sử
 java --enable-native-access=ALL-UNNAMED -cp "$review/classes;$libs" ReviewOpeningPlay hero.rogue "$review/mine-play" 960 0 --mine "$review/forest-play/route.json"
 ```
 
+## Chương IV platformer
+
+Dùng `route.json` đầu ra từ Chương III. Fixture Desktop kiểm các cổng khóa, vật chứng, cảnh phim thân phận và thưởng ở Trại. Replay `--city` đi tuyến và hai biến thể hợp đồng Kho Lưu Trữ bằng thao tác chơi. Chrome kiểm mở tuyến qua quản thư, Continue và về Trại.
+
+```powershell
+java --enable-native-access=ALL-UNNAMED -cp "$review/classes;$libs" ReviewChapterOne "$review/city" "$review/mine-play/route.json" --city
+java --enable-native-access=ALL-UNNAMED -cp "$review/classes;$libs" ReviewOpeningPlay hero.rogue "$review/city-play" 960 0 --city "$review/mine-play/route.json"
+python -X utf8 tools/qa/run_web_smoke.py --chapter-four-save "$review/mine-play/route.json" --output "$review/city-web"
+```
+
 ## WebGL
 
 Máy chủ HTTP cục bộ phục vụ `frontend/html/build/standalone` cùng `dev.html` cho Developer Mode. Mở Chrome với hồ sơ kiểm thử riêng, `--window-size=960,540` và `--remote-debugging-port=19491`. Chạy bằng Node có WebSocket tích hợp và Python có Pillow.

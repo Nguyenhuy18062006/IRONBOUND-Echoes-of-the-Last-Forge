@@ -30,16 +30,18 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
     private final int family;
     private final boolean chapter, secret;
     private final Path resumeSave;
-    private final boolean mine;
+    private final boolean mine, city;
     private final DesktopSaveStore routeSave;
     private ChapterStep chapterStep = ChapterStep.HALL_ENTRANCE;
     private ForestStep forestStep = ForestStep.REST;
     private MineStep mineStep = MineStep.REPAIR;
+    private CityStep cityStep = CityStep.REPAIR;
     private final Set<Integer> held = new HashSet<>();
     private int pressed = -1, jump, stage, tick, lastHp, lastXp, ammoBeforeRest, healthBeforeRest;
     private boolean mouse, lastMouse, guard;
     private boolean capturedDamage;
     private int mineEntryXp, bountyXp, mineBounties;
+    private int cityBounties;
 
     private enum ChapterStep {
         HALL_ENTRANCE, SECRET_LEVER, HALL_GUARD, MID_LADDER, HALL_RAT, UPPER_LADDER,
@@ -59,14 +61,20 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
         ENERGY_KEY, RECORD, RETURN, HUNT_REST, BOARD, CONTRACT, VARIANT, WAVES
     }
 
-    private ReviewOpeningPlay(String hero, String output, int family, boolean chapter, boolean secret, Path resumeSave, boolean mine) {
+    private enum CityStep {
+        REPAIR, REST, ARCHIVIST, ENTER, CLEAR_STREET, RECORD, WORKSHOP_GATE, CLEAR_WORKSHOP, TERMINAL,
+        ARCHIVE_GATE, CLEAR_ARCHIVE, POD, CONSOLE, PROJECTOR, REVEAL, RETURN, HUNT_REST, BOARD, CONTRACT, VARIANT, WAVES
+    }
+
+    private ReviewOpeningPlay(String hero, String output, int family, boolean chapter, boolean secret, Path resumeSave, String mode) {
         this.hero = hero;
         this.output = output;
         this.family = family;
         this.chapter = chapter;
         this.secret = secret;
         this.resumeSave = resumeSave;
-        this.mine = mine;
+        mine = "--mine".equals(mode);
+        city = "--city".equals(mode);
         routeSave = chapter || resumeSave != null ? new DesktopSaveStore(Paths.get(output, "route.json")) : null;
         game = routeSave == null ? GearsmithGame.platformerPreview(family != 0) : GearsmithGame.platformerPreview(false, routeSave);
     }
@@ -84,14 +92,14 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
         if (family < 0 || family > 2) throw new IllegalArgumentException("Họ vũ khí phải từ 0 đến 2");
         boolean secret = args.length > 4 && "--chapter-lore".equals(args[4]);
         boolean chapter = secret || args.length > 4 && "--chapter".equals(args[4]);
-        boolean mine = args.length > 4 && "--mine".equals(args[4]);
-        boolean forest = args.length > 4 && "--forest".equals(args[4]);
-        if ((mine || forest) && args.length < 6) throw new IllegalArgumentException("Cần đường dẫn save để Continue");
-        Path resumeSave = mine || forest ? Paths.get(args[5]) : null;
+        String mode = args.length > 4 ? args[4] : "";
+        boolean resume = "--mine".equals(mode) || "--forest".equals(mode) || "--city".equals(mode);
+        if (resume && args.length < 6) throw new IllegalArgumentException("Cần đường dẫn save để Continue");
+        Path resumeSave = resume ? Paths.get(args[5]) : null;
         if ((chapter || resumeSave != null) && (!"hero.rogue".equals(args[0]) || family != 0)) {
             throw new IllegalArgumentException("Replay chiến dịch dùng Rogue Native");
         }
-        new Lwjgl3Application(new ReviewOpeningPlay(args[0], args[1], family, chapter, secret, resumeSave, mine), config);
+        new Lwjgl3Application(new ReviewOpeningPlay(args[0], args[1], family, chapter, secret, resumeSave, mode), config);
     }
 
     private PlatformerView view() { return (PlatformerView) ReviewBench.get(game, "platformerRoom"); }
@@ -132,6 +140,9 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
                     || resumed.hasFlag("furnace_overseer_defeated_and_energy_key_collected")) {
                     throw new AssertionError("Cần save ở Trại đã mở Mỏ Tro Đỏ trước khi hạ Giám quản");
                 }
+            } else if (city) {
+                if (!"camp".equals(resumed.currentScene()) || !resumed.meetsGateRequirement("city_street", null)
+                    || resumed.hasFlag("smith_identity_revealed")) throw new AssertionError("Cần save tại Trại đã mở Chương IV");
             } else if ("forest_boss".equals(resumed.currentScene())) forestStep = ForestStep.SENTINEL;
             else if (!"camp".equals(resumed.currentScene())) throw new AssertionError("Cần ô lưu tại Trại hoặc trước Sentinel");
         }
@@ -536,16 +547,16 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
         lastXp = session.progression().experience();
     }
 
-    private void repairMineWeapon(PlatformSession session) {
+    private boolean repairWeapon(PlatformSession session) {
         if (!"FORGE".equals(screen())) {
             goTo(session.motion(), 234, 22);
-            return;
+            return false;
         }
-        if (tick % 2 != 0) return;
+        if (tick % 2 != 0) return false;
         Object forge = ReviewBench.get(game, "forge");
         if ((int) ReviewBench.get(forge, "mode") != 2) {
             pressed = Input.Keys.TAB;
-            return;
+            return false;
         }
         String weapon = session.rpg().equipped("weapon");
         var offers = session.rpg().forgeOffers(ForgeService.Action.REPAIR);
@@ -553,12 +564,12 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
         while (target < offers.size() && !weapon.equals(offers.get(target).output.name)) target++;
         if (target == offers.size() || offers.get(target).before.durability == offers.get(target).before.maxDurability) {
             pressed = Input.Keys.ESCAPE;
-            mineStep = session.hasFlag("furnace_overseer_defeated_and_energy_key_collected") ? MineStep.HUNT_REST : MineStep.REST;
-            return;
+            return true;
         }
         if (!offers.get(target).valid()) throw new AssertionError("Không thể sửa " + weapon + ": " + offers.get(target).error);
         int selected = (int) ReviewBench.get(forge, "index");
         pressed = selected == target ? Input.Keys.ENTER : selected < target ? Input.Keys.DOWN : Input.Keys.UP;
+        return false;
     }
 
     private void playMine(PlatformSession session) {
@@ -566,7 +577,10 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
         DungeonEncounter encounter = session.encounter();
         MineStep previous = mineStep;
         switch (mineStep) {
-            case REPAIR -> repairMineWeapon(session);
+            case REPAIR -> {
+                if (repairWeapon(session)) mineStep = session.hasFlag("furnace_overseer_defeated_and_energy_key_collected")
+                    ? MineStep.HUNT_REST : MineStep.REST;
+            }
             case REST, HUNT_REST -> {
                 if (encounter.health() == encounter.maxHealth()) mineStep = mineStep == MineStep.REST ? MineStep.GUIDE : MineStep.BOARD;
                 else goTo(motion, 949, 18);
@@ -695,6 +709,112 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
         lastXp = session.progression().experience();
     }
 
+    private void playCity(PlatformSession session) {
+        PlatformMotion motion = session.motion();
+        DungeonEncounter encounter = session.encounter();
+        CityStep previous = cityStep;
+        switch (cityStep) {
+            case REPAIR -> {
+                if (repairWeapon(session)) cityStep = session.hasFlag("smith_identity_revealed") ? CityStep.HUNT_REST : CityStep.REST;
+            }
+            case REST, HUNT_REST -> {
+                if (encounter.health() == encounter.maxHealth()) cityStep = cityStep == CityStep.REST ? CityStep.ARCHIVIST : CityStep.BOARD;
+                else goTo(motion, 949, 18);
+            }
+            case ARCHIVIST -> {
+                if ("ROUTES".equals(screen())) cityStep = CityStep.ENTER;
+                else goTo(motion, 1164, 24);
+            }
+            case ENTER -> {
+                if ("city_street".equals(session.currentScene())) cityStep = CityStep.CLEAR_STREET;
+                else pressed = Input.Keys.ENTER;
+            }
+            case CLEAR_STREET, CLEAR_WORKSHOP, CLEAR_ARCHIVE -> {
+                if (encounter.cleared()) cityStep = CityStep.values()[cityStep.ordinal() + 1];
+                else clearRoom(session);
+            }
+            case RECORD -> {
+                if (session.hasFlag("city_record_collected")) cityStep = CityStep.WORKSHOP_GATE;
+                else floorAction(motion, 870, 610);
+            }
+            case WORKSHOP_GATE -> {
+                if ("city_workshop".equals(session.currentScene())) cityStep = CityStep.CLEAR_WORKSHOP;
+                else floorAction(motion, 1781, 610);
+            }
+            case TERMINAL -> {
+                if (session.hasFlag("city_workshop_clear_and_console_active")) cityStep = CityStep.ARCHIVE_GATE;
+                else floorAction(motion, 664, 410);
+            }
+            case ARCHIVE_GATE -> {
+                if ("memory_archive".equals(session.currentScene())) cityStep = CityStep.CLEAR_ARCHIVE;
+                else floorAction(motion, 1258, 210);
+            }
+            case POD -> {
+                if (session.hasFlag("memory_pod_active")) cityStep = CityStep.CONSOLE;
+                else floorAction(motion, 319, 610);
+            }
+            case CONSOLE -> {
+                if (session.hasFlag("memory_console_decoded")) cityStep = CityStep.PROJECTOR;
+                else floorAction(motion, 704, 410);
+            }
+            case PROJECTOR -> {
+                if (session.hasFlag("memory_projector_active")) cityStep = CityStep.REVEAL;
+                else floorAction(motion, 1109, 610);
+            }
+            case REVEAL -> {
+                if ("MEMORY".equals(screen())) {
+                    capture("city-revelation");
+                    pressed = Input.Keys.SPACE;
+                } else if (session.hasFlag("smith_identity_revealed")) cityStep = CityStep.RETURN;
+            }
+            case RETURN -> {
+                if ("camp".equals(session.currentScene())) cityStep = CityStep.REPAIR;
+                else floorAction(motion, 1343, 610);
+            }
+            case BOARD -> {
+                if ("BOUNTIES".equals(screen())) cityStep = CityStep.CONTRACT;
+                else goTo(motion, 1008, 16);
+            }
+            case CONTRACT -> {
+                if ("BOUNTY_VARIANTS".equals(screen())) cityStep = CityStep.VARIANT;
+                else if (tick % 2 == 0) pressed = (int) ReviewBench.get(game, "selection") < 3 ? Input.Keys.DOWN : Input.Keys.ENTER;
+            }
+            case VARIANT -> {
+                if ("city_workshop".equals(session.currentScene())) {
+                    bountyXp = session.progression().experience();
+                    cityStep = CityStep.WAVES;
+                } else if (tick % 2 == 0) {
+                    pressed = (int) ReviewBench.get(game, "selection") < cityBounties % 2 ? Input.Keys.DOWN : Input.Keys.ENTER;
+                }
+            }
+            case WAVES -> {
+                if ("BOUNTY_RESULT".equals(screen())) {
+                    int xp = session.progression().experience();
+                    if (xp - bountyXp != 540) throw new AssertionError("Sai thưởng EXP hợp đồng Kho Lưu Trữ: " + (xp - bountyXp));
+                    cityBounties++;
+                    if (session.meetsGateRequirement("last_forge_entry", null)) {
+                        if (!session.hasFlag("city_record_collected") || session.rpg().ownedCount("memory_crystal") != 1) {
+                            throw new AssertionError("Thiếu vật chứng hoặc thưởng Chương IV");
+                        }
+                        capture("city-bounty-result");
+                        System.out.printf("PASS Chương IV theo input. XP=%d, hợp đồng=%d, trước lượt cuối=%d, cấp=%d%n",
+                            xp, cityBounties, bountyXp, session.progression().current().number);
+                        Gdx.app.exit();
+                    } else {
+                        pressed = Input.Keys.ENTER;
+                        cityStep = CityStep.REPAIR;
+                    }
+                } else clearRoom(session);
+            }
+        }
+        if (previous != cityStep || tick % 240 == 0 || encounter.health() != lastHp || session.progression().experience() != lastXp) {
+            System.out.printf("CITY %d %s %s x=%.1f y=%.1f HP=%d XP=%d%n", tick, cityStep, session.currentScene(),
+                motion.x(), motion.y(), encounter.health(), session.progression().experience());
+        }
+        lastHp = encounter.health();
+        lastXp = session.progression().experience();
+    }
+
     @Override public void render() {
         held.clear();
         pressed = -1;
@@ -713,6 +833,12 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
         if (mine) {
             if (encounter.health() <= 0 || tick++ > 36_000) throw new AssertionError("Mỏ Tro Đỏ dừng tại " + mineStep);
             playMine(session);
+            game.render();
+            return;
+        }
+        if (city) {
+            if (encounter.health() <= 0 || tick++ > 54_000) throw new AssertionError("Thành phố dừng tại " + cityStep);
+            playCity(session);
             game.render();
             return;
         }
