@@ -44,6 +44,7 @@ public final class R521CombatSmoke {
         projectileBeforeWall();
         rogueVolley();
         airSocketTargets();
+        groundSocketTargets();
         repeatedEnemyAttack();
         platformTutorial();
         platformRpg();
@@ -539,6 +540,52 @@ public final class R521CombatSmoke {
         airSocketCase("moving enemy after player turns", 65, 15, 34, 0, true, true, true);
         airSocketCase("wall before the tip", 40, 15, 34, 136, false, false, false);
         airSocketCase("wall after the tip", 70, 15, 34, 190, false, true, false);
+    }
+
+    private static void groundSocketTargets() {
+        groundSocketCase("short right", 1, 184, 610, 0, 520, true, true);
+        groundSocketCase("short left", -1, 16, 610, 0, 520, true, true);
+        groundSocketCase("under the muzzle", 1, 122, 610, 0, 520, true, true);
+        groundSocketCase("between the muzzle and the player", 1, 112, 610, 0, 520, true, true);
+        groundSocketCase("behind the player", 1, 68, 610, 0, 520, false, false);
+        groundSocketCase("far away", 1, 800, 610, 0, 520, false, false);
+        groundSocketCase("other floor", 1, 184, 645, 0, 520, false, false);
+        groundSocketCase("wall after muzzle", 1, 184, 610, 159, 520, false, false);
+        groundSocketCase("top of target visible above cover", 1, 165, 610, 156, 585, true, true);
+    }
+
+    private static void groundSocketCase(String name, int direction, float targetX, float targetY, float wallX, float wallTop,
+                                         boolean aimsDown, boolean hitsTarget) {
+        PlatformWorld world = new PlatformWorld(1440, 720, new PlatformWorld.Surface[] {
+            new PlatformWorld.Surface(0, 610, 1440, 110, false),
+            new PlatformWorld.Surface(wallX, wallTop, 1, 610 - wallTop, false)
+        }, new PlatformWorld.Ladder[0]);
+        JsonValue hero = HEROES.get(0);
+        Fixture f = new Fixture(hero, targetX, targetY, world);
+        R5GameplayData.configureSharedWeapon(f.combat, MANIFEST.require("campaign").require("sharedProfiles").require("shared.magic"),
+            hero.require("stats"));
+        DungeonEncounter.Rat target = standingGuard(targetX);
+        target.y = targetY;
+        target.setBodyHeight(28);
+        f.combat.activateEnemies(new DungeonEncounter.Rat[] {target});
+        f.combat.useProjectileOrigin((x, y, facing, point) -> {
+            point[0] = x + facing * 24;
+            point[1] = y - 75;
+            return true;
+        });
+        f.motion.step(direction, 0, false, false, false, false, 1);
+        boolean released = false;
+        for (int tick = 0; tick < 90; tick++) {
+            f.step(tick == 0, false);
+            if (!f.combat.projectileFired()) continue;
+            DungeonEncounter.Projectile shot = f.combat.lastRelease();
+            float expectedX = aimsDown ? targetX - shot.originX : direction;
+            require(shot.socketShot && Math.signum(shot.dx) == Math.signum(expectedX) && (shot.dy > 0) == aimsDown
+                && Math.abs(shot.dx * shot.dx + shot.dy * shot.dy - 1) < 0.0001f, "Ground projectile direction: " + name);
+            released = true;
+        }
+        require(released && (target.hp < target.maxHealth) == hitsTarget, "Ground projectile impact: " + name);
+        System.out.printf("GROUND_SOCKET %s aimedDown=%s hp=%d->%d%n", name, aimsDown, target.maxHealth, target.hp);
     }
 
     private static void airSocketCase(String name, float gap, float belowTip, float body, float wallX,

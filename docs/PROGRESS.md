@@ -1,5 +1,17 @@
 # Tiến độ thực tế
 
+## R5.3.2 · M4, hình học vật phóng mặt đất
+
+Kế thừa `f955dc8`, `da96284` và `bafd9f4` sau mốc bàn giao `c38c7f9`. Forge đã có năm nghiệp vụ và bằng chứng bên dưới. Chưa tìm thấy `IRONBOUND_FORGE_UI_CODEX.md` trong workspace, lịch sử Git hoặc Drive kết nối nên chưa đối chiếu được tài liệu này.
+
+- Bow, Magic và ba nhịp Rogue Native dùng điểm nhả từ frame đang vẽ cho mô phỏng và VFX. Đạn hạ góc về quái thấp trước mặt trên cùng sàn, kể cả khi quái áp sát ngay dưới nòng. Va chạm quét theo đường bay, kiểm tường và bục. Hai viên Rogue giữ ID riêng và dùng chung điểm nhả của pose một nòng.
+- **PASS mô phỏng và build Desktop/Web** với `:core:r521Regression :lwjgl3:installDist :html:standalone`. Ca mới kiểm hai hướng, áp sát, ngoài tầm, quái sau lưng, khác tầng, tường và mục tiêu lộ thân phía trên vật cản. [Build](../build/qa/r532-final/m4-projectiles/build-final.log).
+- **PASS gameplay Desktop 9/9 tổ hợp bị ảnh hưởng.** `ReviewOpeningPlay` chạy bốn lớp Bow, bốn lớp Magic và Rogue Native qua Trại–Hầm–Trại. Mỗi lượt hạ ba chuột ở HP gốc, nhận đúng 54 XP và nghỉ hồi HP tại Trại. Ba Native còn lại kế thừa ma trận bên dưới. [Replay và ảnh](../build/qa/r532-final/m4-projectiles).
+- **PASS render và input Chrome WebGL.** `python -X utf8 tools/qa/run_web_smoke.py --air-bow --output build/qa/r532-final/m4-projectiles/final-web-air`. Chrome qua HTTP chọn cung, nhảy và nhả chuột. [Log](../build/qa/r532-final/m4-projectiles/final-web-air/result.log).
+- **Đợt nghiệm thu cuối:** rà pose và VFX của tích lực/đòn trên không Rogue Native, kỹ năng phóng và bình Gadgeteer, đối chiếu âm thanh, hiệu năng và trình bày ở các cảnh chiến dịch. Các ca cũ có bằng chứng ở từng checkpoint bên dưới.
+
+Bước kế tiếp của M5 là nối Chương I qua `holding_hall`, `secret_vault` và `jailer_arena`. Dữ liệu có 19 ID cảnh trùng giữa `r521/layouts.json` và `r5/assets.json`. Các trận Jailer, Grove Sentinel và Furnace Overseer có phần thưởng `afterClear` trong hợp đồng gốc nhưng proposal layout chưa có vị trí. Cần ghép phần thưởng, điều kiện cổng và ký ức trước khi bật các cảnh này. Gói loading chuyển chương vẫn cần đối chiếu bản nguồn. Sáu chỉnh sửa riêng và hai chỉ thị cục bộ giữ ngoài commit.
+
 ## R5.3.2 · M4, Lò Rèn Tro Tàn
 
 - Giao diện ba cột theo concept, dùng nền, icon, khung và hai font runtime. Năm tab độc lập gồm Rèn mới, Cường hóa, Sửa chữa, Bảo hộ và Khảm Rune. Số lượng nguyên liệu, giá, trang bị, cấp yêu cầu nếu có, độ bền và xác suất lấy từ model hiện hành.

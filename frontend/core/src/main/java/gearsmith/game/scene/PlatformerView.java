@@ -330,19 +330,21 @@ public final class PlatformerView implements Disposable {
         encounter = session.encounter();
         progression = session.progression();
         combatInputs = session.combat();
-        encounter.useProjectileOrigin(this::airWeaponOrigin);
+        encounter.useProjectileOrigin(this::weaponOrigin);
         syncWeaponPresentation();
     }
 
-    private boolean airWeaponOrigin(float x, float y, int facing, float[] worldPoint) {
-        if (family == 0 || !combatInputs.airborne() || encounter.heavySwing()) return false;
-        JsonValue binding = art.heroBinding(HEROES[hero], FAMILIES[family], "air_attack");
+    private boolean weaponOrigin(float x, float y, int facing, float[] worldPoint) {
+        if (family == 0 && !"firearm".equals(weaponSchool)) return false;
+        String action = encounter.heavySwing() ? "heavy_release" : "attack";
+        JsonValue binding = art.heroBinding(HEROES[hero], FAMILIES[family], combatPose(action));
         float time = encounter.hammerElapsed(), duration = encounter.swingDuration();
-        if (binding != null && art.hasContactMarker(binding)) {
-            time = heroContactTime(binding, time);
+        if (contactTimed(action, binding)) {
+            time = art.attackTime(binding, true, 0);
             duration = 1;
         }
-        if (!art.socketOffset(binding, "release", time, duration, HERO_HEIGHT, facing, worldPoint)) return false;
+        String socket = "firearm".equals(weaponSchool) ? "muzzle" : "release";
+        if (!art.socketOffset(binding, socket, time, duration, HERO_HEIGHT, facing, worldPoint)) return false;
         worldPoint[0] = x + worldPoint[0];
         worldPoint[1] = y - worldPoint[1];
         return true;
@@ -823,7 +825,7 @@ public final class PlatformerView implements Disposable {
         if (encounter.projectileFired()) {
             DungeonEncounter.Projectile release = encounter.lastRelease();
             if (release != null && release.socketShot) {
-                effects.emitAt("ProjectileReleased", weaponSchool, release.originX, world.height - release.originY, release.dx < 0 ? -1 : 1);
+                effects.emitAt("ProjectileReleased", weaponSchool, release.originX, world.height - release.originY, encounter.actionFacing());
             } else emitHeroEffect("ProjectileReleased", weaponSchool);
             String cue = "firearm".equals(weaponSchool) ? "gun" : "alchemy".equals(weaponSchool) ? "flask" : weaponSchool;
             audio.play("combat.cast." + cue);
@@ -902,7 +904,7 @@ public final class PlatformerView implements Disposable {
         baseScene.gadgets(batch, combatInputs.skills());
         for (DungeonEncounter.Projectile shot : encounter.projectiles()) {
             if (shot.socketShot) {
-                baseScene.projectileAt(batch, weaponSchool, shot.renderX(fraction), shot.renderY(fraction), shot.dx);
+                baseScene.projectileAt(batch, weaponSchool, shot.renderX(fraction), shot.renderY(fraction), shot.dx, shot.dy);
             } else baseScene.projectile(batch, weaponSchool, shot.x, shot.y - 8, shot.dx);
         }
         float x = motion.renderX(fraction), y = motion.renderY(fraction);

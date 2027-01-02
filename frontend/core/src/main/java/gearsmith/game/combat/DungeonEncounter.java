@@ -352,6 +352,10 @@ public final class DungeonEncounter {
     }
 
     public void step(float dt, float x, float y, DodgeAction dodge, Walkable walkable) {
+        step(dt, x, y, dodge, walkable, false);
+    }
+
+    public void step(float dt, float x, float y, DodgeAction dodge, Walkable walkable, boolean aimAtGroundTargets) {
         hammerHit = ratContact = parryHit = dodgeAvoidedHit = false;
         projectileFired = reloadCommitted = blockCommitted = false;
         lastRelease = socketImpact = null;
@@ -378,7 +382,7 @@ public final class DungeonEncounter {
         hammerRemaining = Math.max(0, hammerRemaining - dt);
         if (before < swingContact && hammerElapsed() >= swingContact) {
             attackCommitted = true;
-            if (projectileWeapon != null && !counterSwing && !emergency) fire(x, y, walkable);
+            if (projectileWeapon != null && !counterSwing && !emergency) fire(x, y, walkable, aimAtGroundTargets);
             else strike(x, y, walkable);
         }
         stepProjectiles(dt, walkable);
@@ -525,13 +529,14 @@ public final class DungeonEncounter {
         }
     }
 
-    private void fire(float x, float y, Walkable walkable) {
+    private void fire(float x, float y, Walkable walkable, boolean aimAtGroundTargets) {
         ProjectileWeapon weapon = projectileWeapon;
         if (!practicing()) {
             ammunition -= weapon.ammoCost;
             if (hammer == nativePrimary) nativeAmmo = ammunition;
         }
         int facing = hammerX < 0 ? -1 : 1;
+        float actorX = x, actorY = y;
         boolean socketShot = projectileOrigin != null && projectileOrigin.resolve(x, y, facing, launchPoint);
         if (socketShot) {
             if ((launchPoint[0] - x) * facing < 0 || walkable.projectileFraction(x, y, launchPoint[0], launchPoint[1]) < 1
@@ -546,11 +551,40 @@ public final class DungeonEncounter {
         float range = sharedCharge ? secondaryRange : hammer.range;
         float splash = sharedCharge ? secondarySplash : weapon.splash;
         int targets = sharedCharge ? secondaryTargets : hammer.maxTargets;
+        float dx = hammerX, dy = hammerY;
+        if (socketShot && aimAtGroundTargets) {
+            Rat target = groundShotTarget(actorX, actorY, x, y, facing, range, walkable);
+            if (target != null && y < target.y - target.bodyHeight) {
+                dx = target.x - x;
+                dy = target.projectileAimY() - y;
+                float distance = length(dx, dy);
+                dx /= distance;
+                dy /= distance;
+                if (dx * facing < 0) range = Math.min(range, (actorX - x) / dx);
+            }
+        }
         for (int shot = 0; shot < weapon.count; shot++) {
-            launch(new Projectile(++nextProjectileId, heavySwing ? "charged" : "primary", x, y, hammerX, hammerY, socketShot,
+            launch(new Projectile(++nextProjectileId, heavySwing ? "charged" : "primary", x, y, dx, dy, socketShot,
                 weapon.speed, range,
                 attack, multiplier, criticalByTarget, 0, splash, targets));
         }
+    }
+
+    private Rat groundShotTarget(float actorX, float actorY, float x, float y, int facing, float range, Walkable walkable) {
+        Rat nearest = null;
+        float nearestGap = Float.POSITIVE_INFINITY;
+        for (Rat rat : rats) {
+            float gap = (rat.x - actorX) * facing;
+            boolean lowerThanSocket = y < rat.y - rat.bodyHeight;
+            if (rat.hp <= 0 || rat.bodyHeight <= 0 || gap <= 0 || gap >= nearestGap
+                || !lowerThanSocket && (rat.x - x) * facing < -RAT_SPACING / 2
+                || !walkable.sharesFloor(actorX, actorY, rat.x, rat.y)) continue;
+            float targetY = lowerThanSocket ? rat.projectileAimY() : y;
+            if (length(rat.x - x, targetY - y) > range || walkable.projectileFraction(x, y, rat.x, targetY) < 1) continue;
+            nearest = rat;
+            nearestGap = gap;
+        }
+        return nearest;
     }
 
     private void launch(Projectile projectile) {
@@ -749,6 +783,8 @@ public final class DungeonEncounter {
     public interface Walkable {
         boolean contains(float x, float y);
 
+        default boolean sharesFloor(float x, float y, float targetX, float targetY) { return false; }
+
         default boolean clearLine(float x, float y, float targetX, float targetY) {
             float dx = targetX - x, dy = targetY - y;
             int samples = (int) Math.ceil(length(dx, dy) / 4f);
@@ -777,6 +813,7 @@ public final class DungeonEncounter {
         private float bodyHeight;
         public void setBodyHeight(float height) { bodyHeight = height; }
         public float bodyHeight() { return bodyHeight; }
+        private float projectileAimY() { return y - bodyHeight * 0.75f; }
         public final float attackLead;
         final int defense;
         private float armorLoss, armorLossTime;
@@ -928,9 +965,19 @@ public final class DungeonEncounter {
         float contact(Rat target, float radius) {
             float offsetX = target.x - x, offsetY = target.y - y;
             if (socketShot && target.bodyHeight > 0) {
-                float along = offsetX * dx;
-                if (y < target.y - target.bodyHeight || y > target.y || along + radius < 0) return Float.POSITIVE_INFINITY;
-                return Math.max(0, along - radius);
+                float enter = 0, leave = Float.POSITIVE_INFINITY;
+                if (dx == 0) {
+                    if (Math.abs(offsetX) > radius) return Float.POSITIVE_INFINITY;
+                } else {
+                    float front = (offsetX - radius) / dx, back = (offsetX + radius) / dx;
+                    enter = Math.max(enter, Math.min(front, back));
+                    leave = Math.max(front, back);
+                }
+                if (dy == 0) return offsetY >= 0 && offsetY <= target.bodyHeight && enter <= leave ? enter : Float.POSITIVE_INFINITY;
+                float top = (offsetY - target.bodyHeight) / dy, bottom = offsetY / dy;
+                enter = Math.max(enter, Math.min(top, bottom));
+                leave = Math.min(leave, Math.max(top, bottom));
+                return enter <= leave ? enter : Float.POSITIVE_INFINITY;
             }
             float along = offsetX * dx + offsetY * dy;
             float side = offsetX * dy - offsetY * dx;

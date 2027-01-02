@@ -34,6 +34,10 @@ public final class PlatformCombat {
                 return world.groundEnemyStep(fromX, fromY, toX, toY);
             }
 
+            @Override public boolean sharesFloor(float fromX, float fromY, float toX, float toY) {
+                return world.sharesFloor(fromX, fromY, toX, toY);
+            }
+
             @Override public boolean patrol(float enemyX, float enemyY, float playerX, float playerY) {
                 return Math.abs(playerY - enemyY) > 72;
             }
@@ -88,7 +92,7 @@ public final class PlatformCombat {
         buffered = Math.max(0, buffered - dt);
         int previousHealth = encounter.health();
         encounter.thermalResistance(thermalResistance + skills.currentThermalResistance());
-        encounter.step(dt, motion.x(), motion.y(), dodge, space);
+        encounter.step(dt, motion.x(), motion.y(), dodge, space, motion.grounded() && !airborne);
         skills.finishTick(dt, previousHealth);
         if (encounter.hurt() && !encounter.guarding()) {
             linkRemaining = buffered = 0;

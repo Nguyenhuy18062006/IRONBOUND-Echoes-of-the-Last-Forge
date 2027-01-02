@@ -105,6 +105,14 @@ public final class R5Assets implements Disposable {
             batch.draw(texture, drawX, drawY, width * scale, height * scale, x, y, width, height, flip, false);
         }
 
+        public void drawRotated(SpriteBatch batch, float pivotWorldX, float pivotWorldY, float scale,
+                                boolean flip, float degrees) {
+            float originX = scale * (flip ? width - pivotX : pivotX);
+            float originY = scale * (height - pivotY);
+            batch.draw(texture, pivotWorldX - originX, pivotWorldY - originY, originX, originY,
+                width * scale, height * scale, 1, 1, degrees, x, y, width, height, flip, false);
+        }
+
         public void fit(SpriteBatch batch, float drawX, float drawY, float maxWidth, float maxHeight, boolean trim) {
             int sourceWidth = trim ? visibleWidth : width;
             int sourceHeight = trim ? visibleHeight : height;

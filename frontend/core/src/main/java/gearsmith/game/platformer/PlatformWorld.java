@@ -91,8 +91,11 @@ public final class PlatformWorld {
     }
 
     public boolean groundEnemyStep(float fromX, float fromY, float toX, float toY) {
+        return sweepX(fromX, fromY, toX, 7, 20) == toX && sharesFloor(fromX, fromY, toX, toY);
+    }
+
+    boolean sharesFloor(float fromX, float fromY, float toX, float toY) {
         if (Math.abs(fromY - toY) >= 0.0001f) return false;
-        if (sweepX(fromX, fromY, toX, 7, 20) != toX) return false;
         float left = Math.min(fromX, toX), right = Math.max(fromX, toX);
         float covered = left;
         do {

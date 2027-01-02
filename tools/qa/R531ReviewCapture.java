@@ -739,6 +739,9 @@ public final class R531ReviewCapture extends ApplicationAdapter {
             }
             require(matched, "VFX nhả trùng socket đã vẽ");
             DungeonEncounter.Projectile shot = combat.lastRelease();
+            float worldHeight = ((PlatformWorld) get(view, "world")).height;
+            require(shot.socketShot && Math.abs(x - shot.originX) < 0.01f && Math.abs(y - (worldHeight - shot.originY)) < 0.01f,
+                "Điểm phát vật phóng phải trùng socket và VFX");
             String action = charged ? "charged" : "primary";
             capture(family + "-" + action + "-" + facing);
             System.out.printf(java.util.Locale.ROOT, "PASS GROUND_VFX %s %s facing=%d frame=%d fx=%.2f,%.2f sim=%.2f,%.2f%n",

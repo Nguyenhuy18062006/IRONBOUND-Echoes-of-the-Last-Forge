@@ -202,6 +202,18 @@ public final class R521ArtSmoke {
                 }
                 checkContact(art, sync, art.heroBinding(hero, family, "combo_2"));
                 checkContact(art, sync, art.heroBinding(hero, family, "combo_3"));
+                if (!"native".equals(family) || "rogue".equals(hero)) {
+                    int first = "native".equals(family) ? 1 : 2;
+                    for (int step = first; step <= 3; step++) {
+                        JsonValue pose = art.heroBinding(hero, family, "combo_" + step);
+                        float release = art.attackTime(pose, true, 0);
+                        String socket = first == 1 ? "muzzle" : "release";
+                        float[] left = new float[2], right = new float[2];
+                        require(art.socketOffset(pose, socket, release, 1, 116, -1, left));
+                        require(art.socketOffset(pose, socket, release, 1, 116, 1, right));
+                        require(right[0] > 0 && right[1] > 0 && right[0] == -left[0] && right[1] == left[1]);
+                    }
+                }
             }
         }
         int reviewed = 0, retained = 0;

@@ -4,6 +4,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.JsonValue;
 import gearsmith.game.assets.R5Assets;
 import gearsmith.game.combat.ClassActions;
@@ -263,10 +264,10 @@ final class R5SceneArt {
     }
 
     void projectile(SpriteBatch batch, String school, float x, float y, float direction) {
-        projectileAt(batch, school, x, y - 8, direction);
+        projectileAt(batch, school, x, y - 8, direction, 0);
     }
 
-    void projectileAt(SpriteBatch batch, String school, float x, float y, float direction) {
+    void projectileAt(SpriteBatch batch, String school, float x, float y, float dx, float dy) {
         String group = "vfx.source.combat_clean", cell;
         int size;
         switch (school) {
@@ -276,7 +277,13 @@ final class R5SceneArt {
             default: cell = "bullet_tracer"; size = 5; break;
         }
         R5Assets.Frame frame = assets.cell(group, cell);
-        frame.drawAt(batch, x, height - y, frame.scaleForHeight(size), direction < 0);
+        float scale = frame.scaleForHeight(size);
+        boolean flip = dx < 0;
+        if (dy == 0) frame.drawAt(batch, x, height - y, scale, flip);
+        else {
+            float rotation = MathUtils.atan2(flip ? dy : -dy, Math.abs(dx)) * MathUtils.radiansToDegrees;
+            frame.drawRotated(batch, x, height - y, scale, flip, rotation);
+        }
     }
 
     void gadgets(SpriteBatch batch, ClassActions state) {
