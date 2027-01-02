@@ -1,5 +1,18 @@
 # Tiến độ thực tế
 
+## R5.3.2 · Đối chiếu chỉ thị Forge bổ sung
+
+Kế thừa giao diện tại `f955dc8` và checkpoint Chương I `ad0a667`. Đối chiếu bố cục, hai mặt chữ, năm tab và kết quả xem trước với chỉ thị Forge do chủ dự án gửi. Bản audit bổ sung ca replay trên UI và ô lưu riêng, dùng nguyên liệu, chi phí, chỉ số, điều kiện và RNG từ model hiện hành.
+
+| Phạm vi | Kết quả |
+| --- | --- |
+| Desktop | **PASS** `ReviewControls532 forge-late` ở 960×540, 1280×720 và 1920×1080. Tiến hóa búa giữ ô trang bị, chế rồi gắn một ấn bảo hộ, khảm Rune vào búa đã tiến hóa và Continue v5. Đối chiếu nguyên liệu và xu sau mỗi giao dịch. Ca dùng cờ chương và seed bố trí riêng. [Log và ảnh](../build/qa/r532-final/forge-audit). |
+| WebGL | **PASS** `run_web_smoke.py --forge-save` ở viewport 960, 1280 và 1920 px. Chrome qua HTTP nhận fixture v5, kiểm trước/sau cường hóa và sửa, trạng thái đã gắn ấn, tháo Rune và số liệu ghi trong save. Mở xác nhận giữ nguyên bản lưu. Ca Forge từ túi khởi đầu cũng chạy ở 960 px để kiểm thiếu nguyên liệu, cuộn và năm tab. [Log và ảnh](../build/qa/r532-final/forge-audit/web-equipped-960) · [Cách chạy](../tools/qa/README.md#rpg-trại-tro-tàn). |
+| EXE Windows | **PASS khởi chạy/render** bằng app-image QA dựng từ bản Desktop hiện hành và JVM đi kèm. Input Forge được kiểm trong replay LWJGL3. [Log](../build/qa/r532-final/forge-audit/exe/exe-smoke.log). |
+| Native tích lực | **PASS nhả và gây sát thương** với bốn lớp trong phòng thử dùng tọa độ bố trí riêng. Runebound hụt ở fixture đầu, ghi HP 36 → 9 khi dời mục tiêu vào tầm. Giữ nguyên luật tầm đánh. [Trace `native-charge-*`](../build/qa/r532-final/m4-projectiles). |
+
+Đã bỏ app-image QA và class sinh riêng sau khi kiểm, tổng 333 tệp và 414.342.153 byte. Giữ bản Windows hiện hành, ảnh và log nghiệm thu, dữ liệu lưu cùng các thay đổi riêng. Cổng M4 vẫn còn đối chiếu pose/socket của đòn phóng Native và kỹ năng, âm thanh và hiệu năng dưới tải. Cổng M5 còn tuyến Chương II–V, phần hội thoại, loading và ba kết thúc. M6–M7 tiếp tục chờ chiến dịch.
+
 ## R5.3.2 · M5, tuyến Chương I platformer
 
 Kế thừa `562fdc8`. Bản thử mở thêm `holding_hall`, `secret_vault` và `jailer_arena`. `PlatformSceneData` đối chiếu đủ 19 ID cảnh, chỉ số đạo cụ, vị trí địch và điều kiện cổng với manifest gốc. Save v5 thêm sổ cờ truyện, phòng đã ghé, đạo cụ và thưởng chương. Reader tiếp tục nhận v1–v4.

@@ -16,6 +16,7 @@ import gearsmith.game.application.PlatformSession;
 import gearsmith.game.application.PlatformTutorial.Lesson;
 import gearsmith.desktop.DesktopSaveStore;
 import gearsmith.game.save.PlatformSave;
+import gearsmith.game.progression.ForgeService;
 import gearsmith.game.scene.PlatformerBindings;
 import gearsmith.game.scene.PlatformerBindings.Action;
 import gearsmith.game.scene.PlatformerView;
@@ -27,6 +28,7 @@ public final class ReviewControls532 extends ApplicationAdapter {
     private final String output;
     private final boolean gates;
     private final boolean rpg;
+    private final boolean forgeLate;
     private final DesktopSaveStore saves;
     private int frame, key, click, button;
     private int pointerX = -1, pointerY = -1, forgeWait;
@@ -44,8 +46,9 @@ public final class ReviewControls532 extends ApplicationAdapter {
         this.output = output;
         gates = "gates".equals(mode) || "save".equals(mode);
         rpg = "rpg".equals(mode);
-        saves = "save".equals(mode) || rpg ? new DesktopSaveStore(Paths.get(output, "qa-platformer.json")) : null;
-        game = GearsmithGame.platformerPreview(!gates && !rpg, saves);
+        forgeLate = "forge-late".equals(mode);
+        saves = "save".equals(mode) || rpg || forgeLate ? new DesktopSaveStore(Paths.get(output, "qa-platformer.json")) : null;
+        game = GearsmithGame.platformerPreview(!gates && !rpg && !forgeLate, saves);
     }
 
     public static void main(String[] args) {
@@ -60,6 +63,7 @@ public final class ReviewControls532 extends ApplicationAdapter {
     }
 
     @Override public void create() {
+        if (forgeLate) require(saves.read() == null, "Dùng thư mục mới cho ca Forge mở khóa");
         game.create();
         if (gates) {
             ((PlatformerView) ReviewBench.get(game, "platformerRoom")).selectHero("hero.rogue");
@@ -85,6 +89,10 @@ public final class ReviewControls532 extends ApplicationAdapter {
         key = click = button = -1;
         if (rpg) {
             replayRpg();
+            return;
+        }
+        if (forgeLate) {
+            replayForgeLate();
             return;
         }
         if (saveStep > 0) {
@@ -504,6 +512,105 @@ public final class ReviewControls532 extends ApplicationAdapter {
         while (new java.util.Random(seed).nextInt(10_000) >= 9000) seed++;
         gear.require("seed").set(seed, null);
         room.rpg().restoreEconomy(PlatformSave.parse(snapshot.toJson(JsonWriter.OutputType.json)));
+    }
+
+    private void replayForgeLate() {
+        PlatformerView room = (PlatformerView) ReviewBench.get(game, "platformerRoom");
+        String screenshot = null;
+        switch (frame++) {
+            case 0: {
+                PlatformSession session = (PlatformSession) ReviewBench.get(room, "session");
+                session.acceptQuest();
+                session.rememberFlag("jailer_defeated_and_ember_collected");
+                session.rememberFlag("grove_sentinel_defeated_and_coordinates_collected");
+                JsonValue fixture = new JsonReader().parse(room.snapshot().toJson());
+                long seed = 0;
+                while (new java.util.Random(seed).nextInt(10_000) >= 7500) seed++;
+                fixture.require("economy").require("gear").require("seed").set(seed, null);
+                room.rpg().restoreEconomy(PlatformSave.parse(fixture.toJson(JsonWriter.OutputType.json)));
+                positionAtService(room, 234);
+                key = Input.Keys.F;
+                break;
+            }
+            case 1:
+                require("FORGE".equals(ReviewBench.get(game, "screen").toString()), "Mở Forge có ấn boss");
+                screenshot = "evolution-before";
+                break;
+            case 2: case 7: case 14: case 19:
+                key = Input.Keys.ENTER;
+                break;
+            case 3: case 8: case 15: case 20:
+                if (++forgeWait <= 19) frame--;
+                else forgeWait = 0;
+                break;
+            case 4: case 9: case 16: case 21:
+                key = Input.Keys.ENTER;
+                break;
+            case 5: {
+                PlatformSave evolved = PlatformSave.parse(saves.read());
+                require(room.rpg().equipped("weapon").equals("ember_hammer") && !evolved.economy.items.containsKey("forge_hammer")
+                    && evolved.economy.items.get("ember_hammer") == 1 && evolved.economy.items.get("scrap") == 14,
+                    "Tiến hóa búa qua Forge giữ ô trang bị và trừ đúng nguyên liệu");
+                screenshot = "evolution-after";
+                break;
+            }
+            case 6: scrollToOffer(room, ForgeService.Action.CRAFT, "durability_ward"); break;
+            case 10: {
+                PlatformSave crafted = PlatformSave.parse(saves.read());
+                require(crafted.economy.items.get("durability_ward") == 1 && crafted.economy.gold == 130,
+                    "Forge chế đúng một ấn và trả 45 xu");
+                forgeClick(664, 464);
+                break;
+            }
+            case 11: break;
+            case 12: scrollToOffer(room, ForgeService.Action.WARD, "ember_hammer"); break;
+            case 13: screenshot = "ward-before"; break;
+            case 17: {
+                PlatformSave warded = PlatformSave.parse(saves.read());
+                require(!warded.economy.items.containsKey("durability_ward") && warded.economy.gold == 130
+                    && new JsonReader().parse(warded.economy.gear).require("conditions").require("ember_hammer").getInt(2) == 1,
+                    "Gắn một charge và trừ đúng một ấn");
+                screenshot = "ward-after";
+                break;
+            }
+            case 18: forgeClick(848, 464); break;
+            case 22: {
+                PlatformSave socketed = PlatformSave.parse(saves.read());
+                require(socketed.economy.items.get("fire_rune") == 1 && socketed.economy.gold == 130
+                    && "fire_rune".equals(new JsonReader().parse(socketed.economy.gear).require("sockets").getString("ember_hammer")),
+                    "Khảm Rune vào búa đang dùng và lưu đúng slot");
+                screenshot = "socket-after";
+                break;
+            }
+            case 23: key = Input.Keys.ESCAPE; break;
+            case 24: restart(); key = Input.Keys.DOWN; break;
+            case 25: key = Input.Keys.ENTER; break;
+            case 26: {
+                PlatformerView resumed = (PlatformerView) ReviewBench.get(game, "platformerRoom");
+                PlatformSave save = resumed.snapshot();
+                require("ember_hammer".equals(resumed.rpg().equipped("weapon")) && save.economy.gold == 130
+                    && "fire_rune".equals(new JsonReader().parse(save.economy.gear).require("sockets").getString("ember_hammer")),
+                    "Continue giữ búa, Rune, chi phí và tiến trình Forge");
+                System.out.println("PASS Desktop Forge evolution, craft and install ward, socket Rune and Continue v5");
+                Gdx.app.exit();
+                return;
+            }
+            default: throw new AssertionError("Bước nghiệm thu Forge mở khóa không hợp lệ");
+        }
+        game.render();
+        if (screenshot != null) capture(screenshot);
+    }
+
+    private void scrollToOffer(PlatformerView room, ForgeService.Action action, String item) {
+        var offers = room.rpg().forgeOffers(action);
+        for (int index = 0; index < offers.size(); index++) {
+            if (!item.equals(offers.get(index).output.name)) continue;
+            int current = (int) ReviewBench.get(ReviewBench.get(game, "forge"), "index");
+            forgePointer(180, 317);
+            Gdx.input.getInputProcessor().scrolled(0, index - current);
+            return;
+        }
+        throw new AssertionError("Thiếu mục rèn " + item);
     }
 
     private void forgePointer(int x, int y) {

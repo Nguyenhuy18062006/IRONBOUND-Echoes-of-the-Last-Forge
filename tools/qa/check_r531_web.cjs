@@ -10,7 +10,7 @@ const gateReview = process.argv[5] === "gates";
 const saveReview = process.argv[5] === "save";
 const forgeReview = process.argv[5] === "forge";
 const browserWidth = Number(process.argv[6] ?? 960);
-const chapterOneSave = process.argv[7];
+const saveFixture = process.argv[7];
 const airWeapon = {"air-magic": "magic", "air-bow": "bow"}[process.argv[5]];
 const delay = run => new Promise(resolve => setTimeout(resolve, run));
 
@@ -101,6 +101,17 @@ with Image.open(sys.argv[1]) as screenshot:
         await delay(duration);
         await event("keyUp", key, code, number);
     };
+    const replacePreviewSave = async fixture => {
+        const saved = await call("Runtime.evaluate", {
+            expression: `(() => {
+                const key = Object.keys(localStorage).find(key => localStorage.getItem(key).includes('ironbound-platformer'));
+                if (!key) return false;
+                localStorage.setItem(key, ${JSON.stringify(JSON.stringify(fixture))});
+                return true;
+            })()`, returnByValue: true
+        });
+        assert.equal(saved.result.value, true, "Bố trí save trong hồ sơ Chrome riêng của QA");
+    };
     const toggleDash = async () => {
         await event("rawKeyDown", "Alt", "AltLeft", 18);
         await key("F8", "F8", 119, 45);
@@ -190,26 +201,68 @@ with Image.open(sys.argv[1]) as screen:
         await delay(430);
         const saved = await readSave();
         assert.ok(saved && JSON.parse(saved).economy.visitedForge, "F phải mở lò rèn và ghi cờ ghé lò");
-        await shot("craft");
-        await mouseAt("mouseMoved", 182, 323, {});
-        await delay(160);
-        await mouseAt("mouseWheel", 182, 323, {deltaY:290, deltaX:0});
-        await delay(390);
-        await shot("craft-scroll");
-        assert.ok(!fs.readFileSync(output + "/craft.png").equals(fs.readFileSync(output + "/craft-scroll.png")),
-            "Cuộn phải thay đổi mục đã chọn trong danh sách công thức");
-        for (const [i, name] of ["refine", "repair", "ward", "rune"].entries()) {
-            await clickAt(296 + i * 184, 464);
-            await shot(name);
+        if (saveFixture) {
+            const fixture = JSON.parse(fs.readFileSync(saveFixture, "utf8"));
+            assert.equal(fixture.version, 5);
+            fixture.economy.gear.conditions.ember_hammer[0] = 60;
+            fixture.economy.gear.seed = 0;
+            await replacePreviewSave(fixture);
+            await call("Page.reload");
+            await delay(5000);
+            await key("ArrowDown", "ArrowDown", 40);
+            await key("Enter", "Enter", 13);
+            await delay(2000);
+            await key("d", "KeyD", 68, 400);
+            await delay(230);
+            await key("f", "KeyF", 70);
+            await delay(350);
+            const execute = async name => {
+                const before = await readSave();
+                await shot(`${name}-before`);
+                await clickAt(780, 82);
+                await delay(500);
+                assert.equal(await readSave(), before, "Xem và mở xác nhận không ghi bản lưu");
+                await clickAt(560, 166);
+                await shot(`${name}-after`);
+                return JSON.parse(await readSave());
+            };
+            await clickAt(296, 464);
+            const refined = await execute("refine");
+            assert.deepEqual(refined.economy.gear.conditions.ember_hammer.slice(0, 3), [60, 1, 1]);
+            assert.equal(refined.economy.gold, fixture.economy.gold - 15);
+            await clickAt(480, 464);
+            const repaired = await execute("repair");
+            assert.deepEqual(repaired.economy.gear.conditions.ember_hammer.slice(0, 3), [120, 1, 1]);
+            assert.ok(repaired.economy.gold < refined.economy.gold);
+            await clickAt(664, 464);
+            await shot("ward-installed");
+            await clickAt(848, 464);
+            const extracted = await execute("rune-remove");
+            assert.equal(extracted.economy.gear.sockets.ember_hammer, undefined);
+            assert.equal(extracted.economy.items.fire_rune, 1);
+            console.log(`PASS WebGL Forge cường hóa, sửa, ấn đã gắn và tháo Rune ở viewport ${browserWidth}px`);
+        } else {
+            await shot("craft");
+            await mouseAt("mouseMoved", 182, 323, {});
+            await delay(160);
+            await mouseAt("mouseWheel", 182, 323, {deltaY:290, deltaX:0});
+            await delay(390);
+            await shot("craft-scroll");
+            assert.ok(!fs.readFileSync(output + "/craft.png").equals(fs.readFileSync(output + "/craft-scroll.png")),
+                "Cuộn phải thay đổi mục đã chọn trong danh sách công thức");
+            for (const [i, name] of ["refine", "repair", "ward", "rune"].entries()) {
+                await clickAt(296 + i * 184, 464);
+                await shot(name);
+            }
+            await clickAt(296, 464);
+            await key("Enter", "Enter", 13);
+            assert.equal(await readSave(), saved, "Xem và thử xác nhận công thức thiếu nguyên liệu không sửa bản lưu");
+            await clickAt(95, 32);
+            await key("Tab", "Tab", 9);
+            await shot("bag-after-forge");
+            assert.notDeepEqual(fs.readFileSync(output + "/rune.png"), fs.readFileSync(output + "/bag-after-forge.png"));
+            console.log(`PASS WebGL Forge, chuột và cuộn, browser ${browserWidth}px, canvas ${width}×${height}`);
         }
-        await clickAt(296, 464);
-        await key("Enter", "Enter", 13);
-        assert.equal(await readSave(), saved, "Xem và thử xác nhận công thức thiếu nguyên liệu không sửa bản lưu");
-        await clickAt(95, 32);
-        await key("Tab", "Tab", 9);
-        await shot("bag-after-forge");
-        assert.notDeepEqual(fs.readFileSync(output + "/rune.png"), fs.readFileSync(output + "/bag-after-forge.png"));
-        console.log(`PASS WebGL Forge, chuột và cuộn, browser ${browserWidth}px, canvas ${width}×${height}`);
     } else if (saveReview && page.endsWith("dev.html")) {
         const readSave = async () => {
             const value = await call("Runtime.evaluate", {
@@ -320,20 +373,13 @@ with Image.open(sys.argv[1]) as screen:
         assert.equal(returned.health, 110, "F bên lửa trại hồi HP từ fixture 82");
         assert.equal(returned.ammunition, before.ammunition, "Nghỉ giữ đạn");
         console.log("PASS WebGL gặp thợ trưởng, lưu Hầm, Continue và nghỉ tại lửa trại");
-        if (chapterOneSave) {
-            const chapter = JSON.parse(fs.readFileSync(chapterOneSave, "utf8"));
+        if (saveFixture) {
+            const chapter = JSON.parse(fs.readFileSync(saveFixture, "utf8"));
             assert.equal(chapter.version, 5);
             assert.ok(chapter.story.includes("flag/memory_1_seen"));
             chapter.scene = "holding_hall";
             chapter.spawn = "secret_vault.exit.0";
-            const stored = await call("Runtime.evaluate", {
-                expression: `(() => {
-                    const key = Object.keys(localStorage).find(key => localStorage.getItem(key).includes('ironbound-platformer'));
-                    localStorage.setItem(key, ${JSON.stringify(JSON.stringify(chapter))});
-                    return true;
-                })()`, returnByValue: true
-            });
-            assert.equal(stored.result.value, true);
+            await replacePreviewSave(chapter);
             await call("Page.reload");
             await delay(5000);
             await key("ArrowDown", "ArrowDown", 40);

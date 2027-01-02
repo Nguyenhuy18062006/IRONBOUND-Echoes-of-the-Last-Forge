@@ -83,6 +83,13 @@ python -X utf8 tools/qa/run_web_smoke.py --forge --width 960 --output "$review/w
 
 Replay Desktop bố trí độ bền, nguyên liệu và seed trong ô QA để kiểm cường hóa, sửa chữa và hủy xác nhận qua giao diện. Dùng `1280` hoặc `1920` cho chiều rộng khác, mỗi lượt dùng thư mục mới. Bài Chrome thử năm tab và cuộn qua HTTP. Canvas game dùng 960×540 trong các viewport trình duyệt đã kiểm.
 
+Ca mở khóa Forge dùng cùng classpath sau khi biên dịch ở trên. Replay Desktop bố trí cờ chương và seed, kiểm tiến hóa, chế và gắn ấn, khảm Rune cùng Continue. Chrome dùng bản lưu này để kiểm cường hóa, sửa và tháo Rune qua chuột trong hồ sơ riêng.
+
+```powershell
+java --enable-native-access=ALL-UNNAMED -cp "$review;$libs" ReviewControls532 "$review/forge-late" 960 forge-late
+python -X utf8 tools/qa/run_web_smoke.py --forge-save "$review/forge-late/qa-platformer.json" --width 960 --output "$review/web-equipped"
+```
+
 ## Frame nhả Bow/Magic mặt đất
 
 ```powershell
