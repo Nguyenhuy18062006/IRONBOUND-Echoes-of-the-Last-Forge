@@ -1,5 +1,18 @@
 # Tiến độ thực tế
 
+## M7 · Bốn lớp qua đủ năm chương
+
+**PASS replay input Desktop.** Mỗi lớp bắt đầu từ Chơi mới, dùng vũ khí gốc và ghép các chặng Continue từ save của đúng lớp. Lượt chơi dùng chỉ số và phần thưởng trong game. Các retry tử trận dùng hồi sinh bình thường. Ba lớp bổ sung qua Chương V bằng runtime có nhạc theo chương, replay chạy tắt tiếng.
+
+| Lớp | Kết thúc | Bằng chứng Chương V |
+| --- | --- | --- |
+| Smith Native | Dập tắt | [Replay](../build/qa/m7-current/smith-ch5-lanes.log) |
+| Runebound Native | Khôi phục | [Replay](../build/qa/m7-current/runebound-ch5-lanes.log) |
+| Rogue Native | Tái sinh | [Replay checkpoint chiến dịch](../build/qa/f8bfc58-chapter-five/play2.log) |
+| Gadgeteer Native | Tái sinh | [Replay](../build/qa/m7-current/gadgeteer-ch5-lanes.log) |
+
+Đối chiếu save cuối từng lớp với 19 scene ID canonical. Mỗi lượt ghi đúng một ending, về Trại sau credits và kết thúc ở 7.239 XP. Trace ghi Người Gác bắt đầu đủ 1.050 HP và đi qua ba phase ở cả bốn lượt. Các fixture Desktop và Web về khóa Tái sinh và tải lại save tiếp tục có bằng chứng riêng. [Đối chiếu save và phase](../build/qa/final-candidate/campaign-saves.log) · [19 scene ID](STORY.md#cảnh-và-nhiệm-vụ-canonical).
+
 ## M7 · Khung Web ở viewport rộng
 
 Chrome tái hiện tiêu đề bị che ở 1920 px. Khung chơi trùng ID `game` với iframe bootstrap của GWT. CSS khung chơi làm iframe ẩn nở ra và che phần đầu trang. Đã đổi ID điểm gắn Web, đồng bộ launcher và công cụ QA, thêm kiểm tra tiêu đề nhận được hit-test phía trên iframe.
