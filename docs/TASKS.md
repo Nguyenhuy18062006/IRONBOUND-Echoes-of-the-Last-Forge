@@ -46,7 +46,7 @@ Công nghệ backend và deployment theo [ROADMAP.md](ROADMAP.md).
 - [x] Dựng phòng thử ở lối vào Hầm, build Web/Desktop, thử 12 tổ hợp lớp/vũ khí và lưu replay cho bốn lớp.
 - [x] Gỡ đường New Game trỏ vào asset R4 trong bản thử. Dựng Trại platformer, tinh chỉnh Trại và Hầm, kiểm toán kiến trúc và lọc JAR phát hành Windows.
 - [ ] Nghiệm thu di chuyển, animation, combat và AI cả bốn lớp ở phòng thử lối vào Hầm.
-- [ ] Chuyển 19 cảnh sau khi phòng thử đạt yêu cầu, tiếp theo kiểm thử chiến dịch và bản Windows.
+- [ ] Chuyển 19 cảnh theo từng chương sau khi chức năng dùng chung của chương đạt yêu cầu. Kiểm thử chiến dịch và bản Windows trước phát hành.
 - Xem [tiến độ](PROGRESS_R521.md) và [kết quả kiểm thử](QA_R521.md).
 
 - [x] Kiểm tra F3 giữ quái và tài nguyên giữa hai phòng thử, và quái đi qua sàn liền. Chạy `:core:r521Regression` cùng build Desktop/Web. Bằng chứng ngày 30/12 trong [QA](QA_R521.md).
@@ -57,7 +57,7 @@ Công nghệ backend và deployment theo [ROADMAP.md](ROADMAP.md).
 - [x] Gỡ vệt lửa dash, bổ sung tàn ảnh từ lịch sử frame, bụi sát sàn, chế độ tắt VFX và đường cong A/B.
 - [x] Kiểm kê và dọn đầu ra sinh lại được trong giai đoạn A. Xem [báo cáo dọn dẹp](CLEANUP_R53.md).
 - [x] Dọn đầu ra lịch sử sau bàn giao R5.3.1, chuyển công cụ replay sang `tools/qa` và chạy lại bộ kiểm thử. Xem [kết quả đợt R5.3.1](CLEANUP_R53.md#đợt-dọn-dẹp-r531-sau-bàn-giao-qa).
-- [ ] Nghiệm thu tư thế dash và cổng combat đủ bốn lớp. Sau cổng này mới mở rộng 19 cảnh.
+- [ ] Nghiệm thu trình bày, âm thanh, hiệu năng và lượt chơi đủ bốn lớp trước phát hành.
 - [ ] Nghiệm thu chiến dịch trước khi chuyển cây tài nguyên sang nhóm chức năng. Xem [checkpoint R5.3](PROGRESS_R53.md).
 - [x] Chốt Dash B và nhập atlas idle R5.3.2. Xem [bằng chứng và cổng còn mở](PROGRESS_R532.md).
 - [x] Dọn ZIP nguồn đã xác minh, bản Windows trùng và cache R5.3.2. Build lại Desktop/Web và chạy EXE. Xem [sổ cleanup](CLEANUP_R532.md).
@@ -65,3 +65,5 @@ Công nghệ backend và deployment theo [ROADMAP.md](ROADMAP.md).
 - [x] Kiểm cổng platformer Trại/Hầm theo layout bằng phím tương tác trên Desktop và Web. Ghi kết quả và phần Save/Continue còn mở trong [tiến độ hiện hành](PROGRESS.md).
 - [x] Lưu và tiếp tục hai phòng platformer bằng ô thử riêng trên Desktop và Web. Giữ save chiến dịch hiện có, kiểm hồi sinh và giữ sổ thưởng.
 - [x] Nối túi đồ, trang bị, giao dịch, kho, Forge và phần thưởng nhật ký vào hai phòng. Kiểm chuyển bản lưu v1–v3 sang v4 và thao tác trên Desktop/Web.
+- [x] Kiểm hồi sinh Cai Ngục và chốt trước đấu trường từ Continue. Nối hợp đồng Hầm Sắt, kiểm thưởng và ngưỡng cấp 5 theo hai nhánh XP.
+- [ ] Kiểm Chương I ở chỉ số gốc từ đầu đến Cai Ngục, qua hợp đồng và tới cổng Chương II. Xem cách chạy và các ca fixture trong [tiến độ](PROGRESS.md).

@@ -4,6 +4,7 @@ import com.badlogic.gdx.utils.JsonValue;
 import gearsmith.game.combat.ClassActions;
 import gearsmith.game.combat.ClassSkill;
 import gearsmith.game.combat.DungeonEncounter;
+import gearsmith.game.combat.RuneCast;
 import gearsmith.game.config.R5GameplayData;
 import gearsmith.game.progression.ForgeService;
 import gearsmith.game.progression.GearLedger;
@@ -157,7 +158,44 @@ public final class PlatformRpg implements CampaignPanels.Inventory, CampaignPane
 
     @Override public String emberEffectDescription(String itemId, String effectId) {
         JsonValue effect = campaign.require("itemEffects").require(effectId);
-        return "restore_ember".equals(effect.getString("action")) && effect.has("revealCondition") ? "Hiệu ứng ẩn: ???" : "";
+        if (!"restore_ember".equals(effect.getString("action")) || !effect.has("revealCondition")) return "";
+        return gear.effectRevealed(itemId, effect, session::hasFlag) ? effect.getString("descriptionVi") : "Hiệu ứng ẩn: ???";
+    }
+
+    public String activeRune() {
+        String weapon = equipped("weapon");
+        return weapon == null ? null : gear.rune(weapon);
+    }
+
+    private JsonValue runeEffect(JsonValue definition) {
+        return campaign.require("itemEffects").require(definition.require("effectIds").getString(0));
+    }
+
+    public float activeRuneCooldown() {
+        String rune = activeRune();
+        return rune == null ? 0 : gear.runeCooldown(runeEffect(catalog.require(rune)).name);
+    }
+
+    public boolean runeReady() {
+        String rune = activeRune();
+        if (rune == null || !items.containsKey(rune) || !session.hasFlag(campaign.require("runes").getString("unlockedByFlag"))) return false;
+        JsonValue definition = catalog.require(rune), effect = runeEffect(definition);
+        return condition(definition).durability > 0 && condition(catalog.require(equipped("weapon"))).durability > 0
+            && gear.runeCooldown(effect.name) == 0 && skills().ember() >= effect.getFloat("emberCost");
+    }
+
+    String castRune() {
+        if (!runeReady()) return null;
+        JsonValue definition = catalog.require(activeRune());
+        RuneCast rune = new RuneCast(runeEffect(definition));
+        if (!session.combat().castRune(rune, session.motion(), session.dodge())) return null;
+        gear.triggerEmberEffects(campaign, items, "on_rune_cast", session::hasFlag, skills()::restoreEmber);
+        condition(definition).durability--;
+        if (wear("accessory", 5, false)) applyEquipment();
+        float reduction = Math.max(0, Math.min(35, stat("cooldownReductionPct", 0)));
+        gear.runeCooldown(rune.id, rune.cooldown * (1 - reduction / 100));
+        saveDirty = true;
+        return rune.id;
     }
 
     @Override public boolean canEquip(JsonValue item) {
@@ -262,14 +300,30 @@ public final class PlatformRpg implements CampaignPanels.Inventory, CampaignPane
     }
 
     void grantChapterItems(JsonValue grants) {
+        grantItems(grants, 1);
+    }
+
+    private void grantItems(JsonValue grants, float multiplier) {
         for (JsonValue grant : grants) {
-            if ("coin".equals(grant.name)) gold += Math.min(Integer.MAX_VALUE - gold, grant.asInt());
+            int amount = (int) (grant.asInt() * multiplier);
+            if (amount == 0) continue;
+            if ("coin".equals(grant.name)) gold += Math.min(Integer.MAX_VALUE - gold, amount);
             else {
                 int space = catalog.require(grant.name).getInt("maxStack") - ownedCount(grant.name);
-                if (space > 0) grant(grant.name, Math.min(space, grant.asInt()));
+                if (space > 0) grant(grant.name, Math.min(space, amount));
             }
         }
         saveDirty = true;
+    }
+
+    String grantBountyItems(BountyRun bounty) {
+        int previousGold = gold;
+        grantItems(bounty.definition.require("completionGrant"), bounty.lootMultiplier);
+        JsonValue bonus = bounty.rollGear(campaign, gear, chapter(), heroId(), this::ownedCount, session::hasFlag);
+        String coins = (gold - previousGold) + " xu";
+        if (bonus == null || !grant(bonus.name, 1)) return coins;
+        gear.item(bonus);
+        return coins + " · " + bonus.getString("nameVi");
     }
 
     void storyChanged() { saveDirty = true; }
@@ -382,6 +436,9 @@ public final class PlatformRpg implements CampaignPanels.Inventory, CampaignPane
             else if ((healTime -= dt) <= 0) commitConsumable(inEncounter());
         }
         if (session.safeArea() || previousHealth == 0) return;
+        if (encounter.parryHit()) {
+            saveDirty |= gear.triggerEmberEffects(campaign, items, "on_successful_parry", session::hasFlag, skills()::restoreEmber);
+        }
         boolean worn = false;
         ClassSkill committed = skills().committed();
         if (committed != null && committed.school != null) worn = wear("weapon", 1, false);
@@ -391,7 +448,10 @@ public final class PlatformRpg implements CampaignPanels.Inventory, CampaignPane
             worn |= wear("accessory", 10, true);
         }
         if (encounter.blockCommitted()) worn |= wear("offhand", 3, true);
-        if (worn) applyEquipment();
+        if (worn) {
+            applyEquipment();
+            saveDirty |= session.inBounty();
+        }
         if (!alive()) {
             int penalty = campaign.require("death").require("penalty").getInt("coinLossPercent");
             gold -= (int) ((long) gold * penalty / 100);

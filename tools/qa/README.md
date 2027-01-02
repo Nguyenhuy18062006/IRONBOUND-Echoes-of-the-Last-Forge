@@ -104,7 +104,7 @@ Hai số đầu chọn lớp 0–3 và họ 1 (Bow) hoặc 2 (Magic). Mỗi lư�
 
 ## Chương I platformer
 
-Replay LWJGL3 dùng vị trí và trạng thái địch bố trí riêng để kiểm cổng theo nhiệm vụ, hai bẫy, phòng ẩn, phần thưởng, ký ức, Continue và sổ thưởng. Replay WebGL dùng bản lưu v5 tạo ra từ lượt Desktop trong một hồ sơ Chrome riêng. Chọn thư mục mới cho mỗi lượt.
+Replay LWJGL3 dùng vị trí và trạng thái địch bố trí riêng để kiểm cổng theo nhiệm vụ, hai bẫy, Cai Ngục 40/330 HP sau tử trận, phòng ẩn, ký ức và Continue. Kiểm thêm hai biến thể hợp đồng Hầm Sắt, rút lui, tử trận, thưởng một lần và phím Rune. Replay WebGL dùng bản lưu v5 tạo từ lượt Desktop trong hồ sơ Chrome riêng để kiểm cửa phòng ẩn, bảng hợp đồng, rút lui và Rune Lửa. Chọn thư mục mới cho mỗi lượt.
 
 ```powershell
 $review = 'build/qa/chapter-one'

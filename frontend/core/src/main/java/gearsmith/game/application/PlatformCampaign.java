@@ -8,7 +8,7 @@ import java.util.TreeSet;
 
 /** Tiến trình nhiệm vụ và giới hạn cổng dùng chung cho các phòng platformer. */
 final class PlatformCampaign {
-    private final JsonValue completions, interactionFlags, interactions, objectiveXp, gates, rewards;
+    private final JsonValue completions, interactionFlags, interactions, objectiveXp, gates, rewards, bounties;
     private final Set<String> entries = new TreeSet<>();
     private final Set<String> afterClear = new HashSet<>();
 
@@ -19,6 +19,7 @@ final class PlatformCampaign {
         objectiveXp = campaign.require("objectiveXp");
         gates = campaign.require("gates");
         rewards = campaign.require("chapterRewards");
+        bounties = campaign.require("bounties");
         for (JsonValue room : campaign.require("rooms")) {
             JsonValue spoils = room.get("afterClear");
             if (spoils == null) continue;
@@ -45,6 +46,24 @@ final class PlatformCampaign {
     int minimumLevel(String scene) {
         JsonValue gate = gates.get(scene);
         return gate == null ? 1 : gate.getInt("minLevel");
+    }
+
+    String requiredStoryFlag(String scene) {
+        JsonValue gate = gates.get(scene);
+        return gate == null ? null : gate.getString("requiresStoryFlag", null);
+    }
+
+    BountyRun startBounty(String definitionId, String variantId, int level) {
+        if (!bounties.getBoolean("enabled")) return null;
+        for (JsonValue definition : bounties.require("bounties")) {
+            if (!definitionId.equals(definition.getString("id")) || !hasFlag(definition.getString("unlockStoryFlag"))) continue;
+            for (JsonValue variant : definition.require("variants")) {
+                if (variantId.equals(variant.getString("id"))) {
+                    return new BountyRun(definition, variant, bounties.require("overlevelScaling"), level);
+                }
+            }
+        }
+        return null;
     }
 
     boolean visit(String scene) { return entries.add("visit/" + scene); }

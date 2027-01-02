@@ -288,92 +288,101 @@ with Image.open(sys.argv[1]) as screen:
             camp = await label("save-camp");
         }
         assert.ok(camp.includes("1"), "Nhãn Trại phải hiển thị. " + errors.join(" | "));
-        await key("Tab", "Tab", 9);
-        await shot("platformer-bag");
-        // Mở túi tại Trại, thay đổi ô trang bị qua Enter và đối chiếu save tự động.
-        await key("ArrowRight", "ArrowRight", 39);
-        await key("ArrowRight", "ArrowRight", 39);
-        await key("Enter", "Enter", 13);
-        const gearChange = await readSave();
-        assert.equal(gearChange.scene, "camp");
-        assert.equal(gearChange.version, 4);
-        assert.equal(gearChange.economy.gear.equipped.weapon, undefined);
-        await key("Enter", "Enter", 13);
-        assert.equal((await readSave()).economy.gear.equipped.weapon, "forge_hammer");
-        await key("Escape", "Escape", 27);
-        await key(" ", "Space", 32, 200);
-        await delay(700);
-        await key("d", "KeyD", 68, 960);
-        await delay(160);
-        await key("f", "KeyF", 70);
-        await shot("save-master-quest");
-        await key("d", "KeyD", 68, 4560);
-        await delay(160);
-        let dungeon = camp;
-        for (let step = 0; step < 9 && distance(camp, dungeon) <= 30; step++) {
-            await key("d", "KeyD", 68, 185);
+        if (saveFixture) {
+            const initialized = await saveToMenu();
+            assert.equal(initialized.scene, "camp");
+            await reviewChapterFixture();
+        } else await reviewPlatformerSave();
+
+        async function reviewPlatformerSave() {
+            await key("Tab", "Tab", 9);
+            await shot("platformer-bag");
+            // Mở túi tại Trại, thay đổi ô trang bị qua Enter và đối chiếu save tự động.
+            await key("ArrowRight", "ArrowRight", 39);
+            await key("ArrowRight", "ArrowRight", 39);
+            await key("Enter", "Enter", 13);
+            const gearChange = await readSave();
+            assert.equal(gearChange.scene, "camp");
+            assert.equal(gearChange.version, 4);
+            assert.equal(gearChange.economy.gear.equipped.weapon, undefined);
+            await key("Enter", "Enter", 13);
+            assert.equal((await readSave()).economy.gear.equipped.weapon, "forge_hammer");
+            await key("Escape", "Escape", 27);
+            await key(" ", "Space", 32, 200);
+            await delay(700);
+            await key("d", "KeyD", 68, 960);
             await delay(160);
             await key("f", "KeyF", 70);
-            await delay(540);
-            dungeon = await label("save-gate");
+            await shot("save-master-quest");
+            await key("d", "KeyD", 68, 4560);
+            await delay(160);
+            let dungeon = camp;
+            for (let step = 0; step < 9 && distance(camp, dungeon) <= 30; step++) {
+                await key("d", "KeyD", 68, 185);
+                await delay(160);
+                await key("f", "KeyF", 70);
+                await delay(540);
+                dungeon = await label("save-gate");
+            }
+            await key("j", "KeyJ", 74);
+            await delay(500);
+            await shot("platformer-journal");
+            await key("m", "KeyM", 77);
+            await delay(500);
+            await shot("platformer-map");
+            assert.notDeepEqual(fs.readFileSync(output + "/platformer-journal.png"),
+                fs.readFileSync(output + "/platformer-map.png"));
+            await key("Escape", "Escape", 27);
+            await delay(300);
+            assert.ok(distance(await label("platformer-map-return"), dungeon) < distance(dungeon, camp),
+                "Đóng bản đồ phải về Hầm");
+            const before = await saveToMenu();
+            assert.equal(before.scene, "dungeon_entry");
+            assert.equal(before.spawn, "camp.exit.0");
+            assert.equal(before.version, 4);
+            assert.equal(before.economy.gold, 30);
+            assert.equal(before.economy.items.health_potion, 3);
+            assert.equal(before.quest_ember_started, true);
+            assert.equal(before.tutorialProgress & 3, 3, "Save giữ hai bài di chuyển và nhảy đã thực hiện");
+            // Bố trí riêng HP trong hồ sơ Chrome của ca kiểm phục hồi.
+            const fixture = await call("Runtime.evaluate", {
+                expression: `(() => {
+                    const key = Object.keys(localStorage).find(key => localStorage.getItem(key).includes('ironbound-platformer'));
+                    const save = JSON.parse(localStorage.getItem(key));
+                    save.health = 82;
+                    localStorage.setItem(key, JSON.stringify(save));
+                    return save.health;
+                })()`,
+                returnByValue: true
+            });
+            assert.equal(fixture.result.value, 82, "Bố trí HP trong profile QA");
+            await call("Page.reload");
+            await delay(5000);
+            await key("ArrowDown", "ArrowDown", 40);
+            await key("Enter", "Enter", 13);
+            await delay(1400);
+            const after = await label("save-continue-dungeon");
+            assert.ok(distance(after, dungeon) < distance(after, camp), "Continue phải mở Hầm trong WebGL");
+            await key("a", "KeyA", 65, 200);
+            await delay(160);
+            await key("f", "KeyF", 70);
+            await delay(850);
+            await key("a", "KeyA", 65, 2730);
+            await delay(180);
+            await shot("campfire-before");
+            await key("f", "KeyF", 70);
+            await shot("campfire-after");
+            const returned = await saveToMenu();
+            assert.equal(returned.scene, "camp");
+            assert.equal(returned.spawn, "dungeon_entry.exit.0");
+            assert.equal(returned.quest_ember_started, true);
+            assert.equal(returned.tutorialProgress, before.tutorialProgress);
+            assert.equal(returned.health, 110, "F bên lửa trại hồi HP từ fixture 82");
+            assert.equal(returned.ammunition, before.ammunition, "Nghỉ giữ đạn");
+            console.log("PASS WebGL gặp thợ trưởng, lưu Hầm, Continue và nghỉ tại lửa trại");
         }
-        await key("j", "KeyJ", 74);
-        await delay(500);
-        await shot("platformer-journal");
-        await key("m", "KeyM", 77);
-        await delay(500);
-        await shot("platformer-map");
-        assert.notDeepEqual(fs.readFileSync(output + "/platformer-journal.png"),
-            fs.readFileSync(output + "/platformer-map.png"));
-        await key("Escape", "Escape", 27);
-        await delay(300);
-        assert.ok(distance(await label("platformer-map-return"), dungeon) < distance(dungeon, camp),
-            "Đóng bản đồ phải về Hầm");
-        const before = await saveToMenu();
-        assert.equal(before.scene, "dungeon_entry");
-        assert.equal(before.spawn, "camp.exit.0");
-        assert.equal(before.version, 4);
-        assert.equal(before.economy.gold, 30);
-        assert.equal(before.economy.items.health_potion, 3);
-        assert.equal(before.quest_ember_started, true);
-        assert.equal(before.tutorialProgress & 3, 3, "Save giữ hai bài di chuyển và nhảy đã thực hiện");
-        // Bố trí riêng HP trong hồ sơ Chrome của ca kiểm phục hồi.
-        const fixture = await call("Runtime.evaluate", {
-            expression: `(() => {
-                const key = Object.keys(localStorage).find(key => localStorage.getItem(key).includes('ironbound-platformer'));
-                const save = JSON.parse(localStorage.getItem(key));
-                save.health = 82;
-                localStorage.setItem(key, JSON.stringify(save));
-                return save.health;
-            })()`,
-            returnByValue: true
-        });
-        assert.equal(fixture.result.value, 82, "Bố trí HP trong profile QA");
-        await call("Page.reload");
-        await delay(5000);
-        await key("ArrowDown", "ArrowDown", 40);
-        await key("Enter", "Enter", 13);
-        await delay(1400);
-        const after = await label("save-continue-dungeon");
-        assert.ok(distance(after, dungeon) < distance(after, camp), "Continue phải mở Hầm trong WebGL");
-        await key("a", "KeyA", 65, 200);
-        await delay(160);
-        await key("f", "KeyF", 70);
-        await delay(850);
-        await key("a", "KeyA", 65, 2730);
-        await delay(180);
-        await shot("campfire-before");
-        await key("f", "KeyF", 70);
-        await shot("campfire-after");
-        const returned = await saveToMenu();
-        assert.equal(returned.scene, "camp");
-        assert.equal(returned.spawn, "dungeon_entry.exit.0");
-        assert.equal(returned.quest_ember_started, true);
-        assert.equal(returned.tutorialProgress, before.tutorialProgress);
-        assert.equal(returned.health, 110, "F bên lửa trại hồi HP từ fixture 82");
-        assert.equal(returned.ammunition, before.ammunition, "Nghỉ giữ đạn");
-        console.log("PASS WebGL gặp thợ trưởng, lưu Hầm, Continue và nghỉ tại lửa trại");
-        if (saveFixture) {
+
+        async function reviewChapterFixture() {
             const chapter = JSON.parse(fs.readFileSync(saveFixture, "utf8"));
             assert.equal(chapter.version, 5);
             assert.ok(chapter.story.includes("flag/memory_1_seen"));
@@ -396,6 +405,49 @@ with Image.open(sys.argv[1]) as screen:
             assert.equal(vault.version, 5);
             assert.deepEqual(vault.story, chapter.story);
             console.log("PASS WebGL Chương I: Continue v5, F qua cửa phòng ẩn và lưu lại các cờ truyện");
+
+            await replacePreviewSave({...chapter, scene: "camp", spawn: "dungeon_entry.exit.0"});
+            await call("Page.reload");
+            await delay(5000);
+            await key("ArrowDown", "ArrowDown", 40);
+            await key("Enter", "Enter", 13);
+            await delay(950);
+            const campLabel = await label("bounty-camp");
+            await key("a", "KeyA", 65, 2650);
+            await key("f", "KeyF", 70);
+            await shot("bounty-board");
+            await key("Enter", "Enter", 13);
+            await key("Enter", "Enter", 13);
+            await delay(450);
+            const huntLabel = await label("bounty-wave-one");
+            assert.ok(huntLabel.includes("1") && distance(huntLabel, campLabel) > 30, "Chọn hợp đồng mở màn đấu WebGL");
+            await key("f", "KeyF", 70);
+            await delay(550);
+            assert.ok(distance(await label("bounty-retreat"), campLabel) < 15, "Rút lui bằng F tại lối vào");
+            const afterRetreat = await saveToMenu();
+            assert.equal(afterRetreat.scene, "camp");
+            assert.equal(afterRetreat.experience, chapter.experience);
+            assert.equal(afterRetreat.economy.gold, chapter.economy.gold);
+            assert.deepEqual(afterRetreat.enemies, chapter.enemies);
+            console.log("PASS WebGL hợp đồng: bảng Trại, chọn biến thể, nạp đợt một và rút lui giữ save");
+
+            const boss = Object.keys(chapter.enemies).find(id => id.startsWith("jailer_arena/enemy.jailer/"));
+            const rune = {...chapter, scene: "jailer_arena", spawn: "holding_hall.exit.2"};
+            rune.enemies = {...chapter.enemies, [boss]: [330, 145]};
+            rune.economy.gear.runeCooldowns.rune_fire = 0;
+            const durability = rune.economy.gear.conditions.fire_rune[0];
+            await replacePreviewSave(rune);
+            await call("Page.reload");
+            await delay(5000);
+            await key("ArrowDown", "ArrowDown", 40);
+            await key("Enter", "Enter", 13);
+            await delay(350);
+            await key("3", "Digit3", 51, 60);
+            await shot("rune-cast");
+            const afterRune = await readSave();
+            assert.equal(afterRune.economy.gear.conditions.fire_rune[0], durability - 1);
+            assert.ok(afterRune.economy.gear.runeCooldowns.rune_fire > 0 && afterRune.enemies[boss][0] < 330);
+            console.log("PASS WebGL Rune Lửa: phím 3, sát thương, độ bền và hồi chiêu đã lưu");
         }
     } else if (gateReview && page.endsWith("dev.html")) {
         await key("F8", "F8", 119);

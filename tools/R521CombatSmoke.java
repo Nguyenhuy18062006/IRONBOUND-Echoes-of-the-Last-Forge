@@ -1,6 +1,7 @@
 package gearsmith.game.scene;
 
 import com.badlogic.gdx.files.FileHandle;
+import gearsmith.game.application.BountyRun;
 import gearsmith.game.application.PlatformSession;
 import gearsmith.game.application.PlatformRpg;
 import gearsmith.game.application.PlatformTutorial.Lesson;
@@ -29,6 +30,9 @@ public final class R521CombatSmoke {
 
     public static void main(String[] args) {
         campaignLayouts();
+        bossDefeatReset();
+        bountyProgression();
+        activeRune();
         chapterHazards();
         for (JsonValue hero : HEROES) {
             Fixture fixture = new Fixture(hero, 800, 610);
@@ -63,6 +67,10 @@ public final class R521CombatSmoke {
         PlatformSceneData.Gate openingGate = scenes.gates("camp")[0];
         require("quest_ember_started".equals(openingGate.requirement) && "dungeon_entry".equals(openingGate.arrival.scene),
             "Giữ điều kiện cổng mở đầu từ manifest");
+        PlatformSceneData.Arrival bossEntry = scenes.arrival("jailer_arena", "holding_hall.exit.2");
+        PlatformSceneData.Arrival retry = scenes.retryBefore(bossEntry);
+        require(retry != null && "holding_hall".equals(retry.scene) && scenes.arrival(retry.scene, retry.spawnId).x == retry.x,
+            "Chốt ngoài đấu trường dùng được sau Continue");
         JsonValue gate = layouts.require("scenes").require("camp").require("exits").get(0);
         gate.remove("requires");
         try {
@@ -72,6 +80,156 @@ public final class R521CombatSmoke {
             require(expected.getMessage().contains("camp/exits/0"), "Xác định đúng cổng sai manifest");
         }
         System.out.println("PASS 19 layout canonical: ID cảnh, vị trí prop/địch và điều kiện cổng");
+    }
+
+    private static void bossDefeatReset() {
+        JsonValue hero = HEROES.get(0), campaign = MANIFEST.require("campaign");
+        PlatformWorld world = rpgWorld();
+        PlatformSession camp = rpgCamp(hero, "native");
+        camp.useCampaign(campaign);
+        camp.acceptQuest();
+        DungeonEncounter.Rat jailer = R5GameplayData.readEnemy(campaign.require("enemies").require("enemy.jailer"),
+            420, 610, camp.encounter());
+        jailer.spawnId = "jailer_arena/enemy.jailer/470,278";
+        PlatformSession arena = camp.enterRoom(world, "jailer_arena", 100, 610, false, () -> new DungeonEncounter.Rat[] {jailer});
+        require(jailer.maxHealth == 330, "HP canonical của Cai Ngục");
+        jailer.hp = 40;
+        jailer.x = 435;
+        jailer.recovery = 1;
+        java.util.function.Supplier<DungeonEncounter.Rat[]> alreadyLoaded = () -> {
+            throw new AssertionError("Cảnh đã nạp cần giữ đối tượng quái");
+        };
+        camp = arena.enterRoom(world, "camp", 100, 610, true, alreadyLoaded);
+        arena = camp.enterRoom(world, "jailer_arena", 100, 610, false, alreadyLoaded);
+        require(jailer.hp == 40 && jailer.x == 435 && jailer.recovery == 1, "Đi cửa khi còn sống giữ Cai Ngục 40/330");
+
+        int wallet = arena.rpg().gold();
+        arena.encounter().restorePools(0, arena.encounter().savedAmmo());
+        PlatformSave pending = PlatformSave.parse(arena.snapshot("jailer_arena", "holding_hall.exit.2", "hero.smith", "native").toJson());
+        PlatformSession reloaded = rpgCamp(hero, "native");
+        reloaded.useCampaign(campaign);
+        DungeonEncounter.Rat resumedBoss = R5GameplayData.readEnemy(campaign.require("enemies").require("enemy.jailer"),
+            420, 610, reloaded.encounter());
+        resumedBoss.spawnId = jailer.spawnId;
+        reloaded = reloaded.enterRoom(world, "jailer_arena", 100, 610, false, () -> new DungeonEncounter.Rat[] {resumedBoss});
+        reloaded.restore(pending, world);
+        require(reloaded.encounter().health() == 0 && resumedBoss.hp == 40, "Continue mở lại trạng thái tử trận");
+        reloaded = reloaded.enterRoom(world, "camp", 100, 610, true, alreadyLoaded);
+        reloaded.recoverAfterDefeat();
+        arena = reloaded.enterRoom(world, "jailer_arena", 100, 610, false, alreadyLoaded);
+        require(resumedBoss.hp == 330 && resumedBoss.x == 420 && resumedBoss.windup == 0 && resumedBoss.recovery == 0,
+            "Hồi sinh sau Continue đặt lại Cai Ngục từ 40 lên 330");
+        require(arena.encounter().health() == 110 && arena.rpg().gold() == wallet, "Hồi HP giữ nguyên ví");
+
+        resumedBoss.hp = 0;
+        require(arena.progression().awardOnce(resumedBoss.spawnId, 150), "Bố trí sổ XP đã thưởng của Cai Ngục");
+        arena.encounter().restorePools(0, arena.encounter().savedAmmo());
+        reloaded = arena.enterRoom(world, "camp", 100, 610, true, alreadyLoaded);
+        reloaded.recoverAfterDefeat();
+        arena = reloaded.enterRoom(world, "jailer_arena", 100, 610, false, alreadyLoaded);
+        require(resumedBoss.hp == 0 && arena.canCollect("ember_reward", "collect_ember", null)
+            && !arena.progression().awardOnce(resumedBoss.spawnId, 150), "Boss đã thắng giữ vật chứng và sổ thưởng");
+        System.out.println("PASS Cai Ngục 40/330 qua cửa, reset 330 sau Continue tử trận, giữ vật chứng khi đã hạ");
+    }
+
+    private static void bountyProgression() {
+        JsonValue hero = HEROES.get(0), campaign = MANIFEST.require("campaign");
+        JsonValue contracts = campaign.require("bounties");
+        String ember = "jailer_defeated_and_ember_collected";
+        for (boolean optionalLore : new boolean[] {false, true}) {
+            PlatformSession camp = rpgCamp(hero, "native");
+            camp.useCampaign(campaign);
+            int openingXp = 0;
+            int roomCount = 0;
+            for (JsonValue room : campaign.require("rooms")) {
+                if (roomCount++ == 5) break;
+                for (JsonValue enemy : room.require("enemySpawns")) {
+                    openingXp += campaign.require("enemyXp").getInt(enemy.getString("asset"));
+                }
+            }
+            camp.progression().award(openingXp);
+            require(camp.startBounty("bounty.dungeon", "bounty.dungeon.1") == null, "Hợp đồng khóa trước khi lấy Mảnh Tàn Lửa");
+            if (optionalLore) camp.rememberFlag("blueprint_collected");
+            camp.rememberFlag(ember);
+            require(camp.progression().experience() == (optionalLore ? 382 : 337)
+                && !camp.meetsGateRequirement("forest_entry", ember), "Chương I chưa đủ cấp trước bounty");
+
+            BountyRun run = camp.startBounty("bounty.dungeon", "bounty.dungeon.1");
+            require(run != null && run.experience == 212, "Có thể nhận hợp đồng trước cổng cấp 5");
+            PlatformWorld world = rpgWorld();
+            DungeonEncounter.Rat[] clearedFixture = new DungeonEncounter.Rat[0];
+            PlatformSession hunt = camp.enterRoom(world, "holding_hall", 100, 610, false, () -> clearedFixture, run);
+            require(hunt.advanceBounty(() -> clearedFixture) == null, "Đợt đầu không thưởng");
+            require(hunt.advanceBounty(() -> clearedFixture) != null && hunt.advanceBounty(() -> clearedFixture) == null,
+                "Kiểm thưởng một lần trên mỗi lượt hợp đồng");
+            require(hunt.progression().experience() == (optionalLore ? 594 : 549) && hunt.meetsGateRequirement("forest_entry", ember),
+                "Hợp đồng đủ mở cổng cấp 5 theo cả hai nhánh");
+        }
+        for (JsonValue definition : contracts.require("bounties")) {
+            for (JsonValue variant : definition.require("variants")) {
+                BountyRun run = new BountyRun(definition, variant,
+                    contracts.require("overlevelScaling"), definition.getInt("recommendedMaxLevel") + 6);
+                require(run.experience == (int) (variant.getInt("xpOnClear") * 0.2) && run.lootMultiplier == 0.1f,
+                    "Giảm thưởng theo cấp nhận hợp đồng " + variant.getString("id"));
+                int waves = 0;
+                do {
+                    int size = 0;
+                    for (JsonValue group : run.enemies()) {
+                        campaign.require("enemies").require(group.getString("enemyAssetId"));
+                        size += group.getInt("count");
+                    }
+                    require(size > 0 && size <= run.maxWaveSize(), "Số địch trong đợt hợp lệ");
+                    waves++;
+                } while (run.nextWave());
+                require(waves == variant.require("waves").size, "Chạy đủ số đợt theo manifest");
+            }
+        }
+        System.out.println("PASS XP Chương I: 337/382 + 212 mở cổng cấp 5; dữ liệu đủ 10 biến thể hợp đồng");
+    }
+
+    private static void activeRune() {
+        JsonValue campaign = MANIFEST.require("campaign");
+        PlatformWorld world = rpgWorld();
+        JsonValue rune = campaign.require("items").require("fire_rune");
+        float cost = campaign.require("itemEffects").require("rune_fire").getFloat("emberCost");
+        String[] families = {"native", "bow", "magic", "native"};
+        for (int i = 0; i < HEROES.size; i++) {
+            JsonValue hero = HEROES.get(i);
+            PlatformSession camp = rpgCamp(hero, families[i]);
+            camp.useCampaign(campaign);
+            camp.rememberFlag("jailer_defeated_and_ember_collected");
+            PlatformRpg rpg = camp.rpg();
+            ForgeService.Offer socket = rpg.forgeOffers(ForgeService.Action.SOCKET).get(0);
+            require(rpg.executeForge(socket) != null && rpg.runeReady(), "Khảm Rune Lửa theo chương");
+            int durability = rpg.condition(rune).durability;
+            float ember = camp.combat().skills().ember();
+            camp.resolveCombat(false, false, false, false, false, true);
+            require(camp.committedRune() == null && rpg.condition(rune).durability == durability, "Không thi triển Rune trong Trại");
+
+            DungeonEncounter.Rat rat = R5GameplayData.readEnemy(campaign.require("enemies").require("enemy.rat"),
+                330, 610, camp.encounter());
+            rat.spawnId = "dungeon_entry/enemy.rat/385,295";
+            PlatformSession room = camp.enterRoom(world, "dungeon_entry", 160, 610, false, () -> new DungeonEncounter.Rat[] {rat});
+            room.resolveCombat(false, false, false, false, false, true);
+            require(room.committedRune() == null && rpg.condition(rune).durability == durability
+                && room.combat().skills().ember() == ember, "Rune hụt giữ Ember và độ bền");
+            rat.x = 212;
+            room.resolveCombat(true, false, false, false, false, true);
+            require("rune_fire".equals(room.committedRune()) && rat.hp < rat.maxHealth && !room.encounter().swinging()
+                && room.combat().skills().ember() == ember - cost && rpg.condition(rune).durability == durability - 1,
+                "Rune trúng một lần và ưu tiên trước đòn thường cùng tick");
+            room.resolveCombat(false, false, false, false, false, true);
+            require(room.committedRune() == null && rpg.activeRuneCooldown() > 0 && rpg.condition(rune).durability == durability - 1,
+                "Hồi chiêu khóa lần thi triển kế tiếp");
+
+            PlatformSave saved = PlatformSave.parse(room.snapshot("dungeon_entry", "camp.exit.0", hero.getString("id"), families[i]).toJson());
+            PlatformSession continued = rpgCamp(hero, families[i]);
+            continued.useCampaign(campaign);
+            continued.restore(saved, world);
+            require(continued.rpg().activeRuneCooldown() == rpg.activeRuneCooldown() && continued.rpg().condition(rune).durability == durability - 1,
+                "Continue giữ Rune, độ bền và hồi chiêu theo hiệu ứng");
+        }
+        System.out.println("PASS Rune active: 4 lớp, Native/Bow/Magic, nhả hụt, trúng một lần, hồi chiêu và Continue");
     }
 
     private static void chapterHazards() {

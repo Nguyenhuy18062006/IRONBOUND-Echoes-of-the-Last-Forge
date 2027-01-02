@@ -1,5 +1,21 @@
 # Tiến độ thực tế
 
+## Rà soát sau `f8bfc58` · Hồi sinh, hợp đồng Hầm Sắt và Rune
+
+Mốc nền tại `f8bfc583aa1952876c60cd0180af4258824a0edc`, nhánh `r521/architecture-refactor`. Đã đối chiếu SHA trên GitHub. Kế thừa bản vá hồi sinh đang có trong worktree và giữ sáu chỉnh sửa riêng trong hai tài liệu lịch sử cùng các công cụ R4 và tích lực. Ba chỉ thị cục bộ để ngoài commit.
+
+| Phạm vi | Kết quả |
+| --- | --- |
+| Hồi sinh Cai Ngục | **PASS mô phỏng và fixture LWJGL3.** Qua cửa khi còn sống giữ 40/330 HP. Đòn chí tử ghi trạng thái tử trận. Continue mở lại trạng thái đó, phím R đưa về chốt đã dọn ngoài đấu trường và Cai Ngục trở về 330 HP. Mô phỏng kiểm thêm hồi sinh tại Trại và giữ vật chứng chưa nhặt sau khi thắng. |
+| Hợp đồng Hầm Sắt | **PASS mô phỏng và fixture Desktop.** Hai biến thể đi qua bảng ở Trại. Bản sao chiến đấu tách khỏi trạng thái Hành lang giam giữ. Rút lui và tử trận không nhận thưởng hợp đồng. Dọn hai đợt nhận 212 XP, 10 xu và 1 sắt vụn một lần. Dữ liệu kiểm đủ mười biến thể và hệ số giảm thưởng. Bốn hợp đồng ở các chương sau chờ cảnh tương ứng được chuyển. |
+| Cổng cấp 5 | **PASS mô phỏng.** Tuyến Chương I cho 337 XP, cộng bản thiết kế lên 382 XP. Một hợp đồng hợp lệ đưa hai tuyến lên 549 hoặc 594 XP, qua mốc 530. Lính gác và quản thư mở bảng tuyến từ dữ liệu chiến dịch. Chương II chưa bật trong checkpoint này. |
+| Rune Lửa | **PASS mô phỏng, Desktop và WebGL.** Phím 3 theo binding hiện hành. Ca mô phỏng đại diện bốn lớp và ba họ vũ khí, kiểm hụt, trúng, tiêu hao Ember, độ bền và Continue. Replay chạy hiệu ứng trên cả hai nền tảng và kiểm giá trị hồi chiêu trong save Web. Còn nghiệm thu các Rune tùy chọn, âm thanh và trình bày. |
+| Build và render | **PASS** `:core:r521Regression :lwjgl3:installDist :html:standalone` và `git diff --check`. Chrome qua HTTP kiểm Continue v5, cửa phòng ẩn, bảng hợp đồng, lượt vào rồi rút lui và Rune. Kịch bản Chrome với save fixture chạy riêng khỏi lượt mở đầu. [Build và log QA](../build/qa/f8bfc58-rune) · [Lệnh chạy](../tools/qa/README.md#chương-i-platformer). |
+
+**Còn mở ở mốc này.** Lượt Chương I và hợp đồng bằng input ở chỉ số gốc, 14 cảnh Chương II–V, các kết thúc, Save/Continue mặc định và bản phát hành. Các ca tích hợp ở trên dùng trạng thái hoặc vị trí bố trí riêng. Tìm `IRONBOUND_CHAPTERS_LOADING.zip` trong workspace, Downloads và kho lịch sử chưa thấy tệp để nhập.
+
+**Dung lượng baseline.** 8.150.125.695 byte gồm 472.940.972 byte tracked, 7.215.807.805 byte ignored, 133.289 byte untracked và 461.243.629 byte `.git`. Không có điểm chuyển hướng được duyệt qua. [Kiểm kê cục bộ](../build/qa/f8bfc58-review/workspace-baseline.json).
+
 ## R5.3.2 · Đối chiếu chỉ thị Forge bổ sung
 
 Kế thừa giao diện tại `f955dc8` và checkpoint Chương I `ad0a667`. Đối chiếu bố cục, hai mặt chữ, năm tab và kết quả xem trước với chỉ thị Forge do chủ dự án gửi. Bản audit bổ sung ca replay trên UI và ô lưu riêng, dùng nguyên liệu, chi phí, chỉ số, điều kiện và RNG từ model hiện hành.

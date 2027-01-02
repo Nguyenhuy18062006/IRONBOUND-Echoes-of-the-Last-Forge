@@ -29,12 +29,14 @@ public final class PlatformSession implements CampaignPanels.Journal {
     private final String roomId;
     private final float moveScale, baseEmber;
     private final boolean safeArea;
-    private final int[] enemyHealthBefore;
+    private int[] enemyHealthBefore;
     private final PlatformTutorial tutorial;
     private int healthBefore, healthAfterCombat;
+    private String committedRune;
     private boolean questStarted, journalCollected;
     private PlatformRpg rpg;
     private PlatformCampaign campaign;
+    private final BountyRun bounty;
     private PlatformHazard[] hazards = new PlatformHazard[0];
 
     public PlatformSession(PlatformMotion motion, DodgeAction dodge, DungeonEncounter encounter, PlatformCombat combat,
@@ -42,14 +44,14 @@ public final class PlatformSession implements CampaignPanels.Journal {
                            float moveScale, float baseEmber, String roomId, boolean safeArea) {
         this(motion, dodge, encounter, combat, progression, enemyXp, weaponSchool, moveScale, baseEmber, roomId,
             safeArea, new HashMap<String, DungeonEncounter.Rat[]>(), new HashMap<String, PlatformSave.EnemyState>(),
-            new PlatformTutorial());
+            new PlatformTutorial(), null);
     }
 
     private PlatformSession(PlatformMotion motion, DodgeAction dodge, DungeonEncounter encounter, PlatformCombat combat,
                             LevelProgression progression, Map<String, Integer> enemyXp, String weaponSchool,
                             float moveScale, float baseEmber, String roomId, boolean safeArea,
                             Map<String, DungeonEncounter.Rat[]> roomEnemies, Map<String, PlatformSave.EnemyState> savedEnemies,
-                            PlatformTutorial tutorial) {
+                            PlatformTutorial tutorial, BountyRun bounty) {
         this.motion = motion;
         this.dodge = dodge;
         this.encounter = encounter;
@@ -60,7 +62,8 @@ public final class PlatformSession implements CampaignPanels.Journal {
         this.savedEnemies = savedEnemies;
         this.tutorial = tutorial;
         this.roomId = roomId;
-        roomEnemies.put(roomId, encounter.rats());
+        this.bounty = bounty;
+        if (bounty == null) roomEnemies.put(roomId, encounter.rats());
         this.weaponSchool = weaponSchool;
         this.moveScale = moveScale;
         this.baseEmber = baseEmber;
@@ -70,10 +73,16 @@ public final class PlatformSession implements CampaignPanels.Journal {
 
     public PlatformSession enterRoom(PlatformWorld world, String id, float x, float y, boolean safe,
                                      Supplier<DungeonEncounter.Rat[]> spawnEnemies) {
-        DungeonEncounter.Rat[] enemies = roomEnemies.get(id);
+        return enterRoom(world, id, x, y, safe, spawnEnemies, null);
+    }
+
+    public PlatformSession enterRoom(PlatformWorld world, String id, float x, float y, boolean safe,
+                                     Supplier<DungeonEncounter.Rat[]> spawnEnemies, BountyRun nextBounty) {
+        if (encounter.health() == 0) resetDefeatedEncounter();
+        DungeonEncounter.Rat[] enemies = nextBounty == null ? roomEnemies.get(id) : null;
         if (enemies == null) {
             enemies = spawnEnemies.get();
-            restoreEnemies(world, enemies);
+            if (nextBounty == null) restoreEnemies(world, enemies);
         }
         float[] skillPools = combat.skills().snapshot();
         encounter.transferTo(enemies);
@@ -84,7 +93,7 @@ public final class PlatformSession implements CampaignPanels.Journal {
         nextCombat.skills().capacity(combat.skills().maximum(), false);
         nextCombat.skills().restore(skillPools);
         PlatformSession next = new PlatformSession(nextMotion, dodge, encounter, nextCombat, progression, enemyXp, weaponSchool,
-            moveScale, baseEmber, id, safe, roomEnemies, savedEnemies, tutorial);
+            moveScale, baseEmber, id, safe, roomEnemies, savedEnemies, tutorial, nextBounty);
         next.questStarted = questStarted;
         next.journalCollected = journalCollected;
         next.campaign = campaign;
@@ -139,11 +148,34 @@ public final class PlatformSession implements CampaignPanels.Journal {
         }
     }
 
-    public void recoverAtCamp() {
+    private void resetDefeatedEncounter() {
+        for (DungeonEncounter.Rat enemy : encounter.rats()) {
+            if (enemy.hp > 0) enemy.reset();
+        }
+        for (PlatformHazard hazard : hazards) hazard.reset();
+        encounter.leaveRoom();
+    }
+
+    public void recoverAfterDefeat() {
         encounter.leaveRoom();
         encounter.restorePools(encounter.maxHealth(), encounter.savedAmmo());
         encounter.restorePrimaryCooldown(0);
-        restAtCamp();
+        refillPools();
+    }
+
+    public boolean clearedRoom(String scene) {
+        DungeonEncounter.Rat[] enemies = roomEnemies.get(scene);
+        if (enemies != null) {
+            for (DungeonEncounter.Rat enemy : enemies) if (enemy.hp > 0) return false;
+            return true;
+        }
+        boolean known = false;
+        for (Map.Entry<String, PlatformSave.EnemyState> entry : savedEnemies.entrySet()) {
+            if (!entry.getKey().startsWith(scene + "/")) continue;
+            if (entry.getValue().health > 0) return false;
+            known = true;
+        }
+        return known;
     }
 
     public boolean canRestAtCamp() {
@@ -152,6 +184,10 @@ public final class PlatformSession implements CampaignPanels.Journal {
 
     public void restAtCamp() {
         if (!canRestAtCamp()) return;
+        refillPools();
+    }
+
+    private void refillPools() {
         encounter.heal(encounter.maxHealth());
         dodge.restoreStamina(dodge.maxStamina(), progression.current().staminaBonus);
         combat.skills().refill();
@@ -180,13 +216,32 @@ public final class PlatformSession implements CampaignPanels.Journal {
 
     public PlatformRpg rpg() { return rpg; }
     boolean safeArea() { return safeArea; }
+    boolean inBounty() { return bounty != null; }
 
     public void useCampaign(JsonValue data) { campaign = new PlatformCampaign(data); }
 
     public void useHazards(PlatformHazard[] hazards) { this.hazards = hazards; }
 
+    public BountyRun startBounty(String definition, String variant) {
+        return campaign != null && safeArea && encounter.health() > 0
+            ? campaign.startBounty(definition, variant, progression.current().number) : null;
+    }
+
+    public String advanceBounty(Supplier<DungeonEncounter.Rat[]> spawnWave) {
+        if (bounty == null || bounty.finished() || encounter.health() == 0 || !encounter.cleared()) return null;
+        if (bounty.nextWave()) {
+            DungeonEncounter.Rat[] enemies = spawnWave.get();
+            encounter.transferTo(enemies);
+            enemyHealthBefore = new int[enemies.length];
+            return null;
+        }
+        int previousXp = progression.experience();
+        awardXp(null, bounty.experience);
+        return (progression.experience() - previousXp) + " EXP · " + rpg.grantBountyItems(bounty);
+    }
+
     private void recordArrival() {
-        if (campaign == null) return;
+        if (campaign == null || bounty != null) return;
         if (!safeArea && !"dungeon_entry".equals(roomId) && campaign.visit(roomId) && rpg != null) rpg.storyChanged();
         if (rpg != null) campaign.awardChapterRewards(safeArea, rpg);
     }
@@ -196,7 +251,8 @@ public final class PlatformSession implements CampaignPanels.Journal {
     }
 
     public boolean meetsGateRequirement(String scene, String requirement) {
-        return meetsGateRequirement(requirement) && (campaign == null || progression.current().number >= campaign.minimumLevel(scene));
+        return meetsGateRequirement(requirement) && (campaign == null || progression.current().number >= campaign.minimumLevel(scene)
+            && meetsGateRequirement(campaign.requiredStoryFlag(scene)));
     }
 
     @Override public String currentScene() { return roomId; }
@@ -319,7 +375,12 @@ public final class PlatformSession implements CampaignPanels.Journal {
     }
 
     public void resolveCombat(boolean primary, boolean secondary, boolean secondaryHeld, boolean guard, boolean reload) {
+        resolveCombat(primary, secondary, secondaryHeld, guard, reload, false);
+    }
+
+    public void resolveCombat(boolean primary, boolean secondary, boolean secondaryHeld, boolean guard, boolean reload, boolean rune) {
         healthBefore = healthAfterCombat = encounter.health();
+        committedRune = null;
         if (safeArea) {
             if (rpg != null) rpg.tick(PlatformMotion.STEP, healthBefore);
             return;
@@ -328,8 +389,10 @@ public final class PlatformSession implements CampaignPanels.Journal {
         for (int i = 0; i < enemies.length; i++) enemyHealthBefore[i] = enemies[i].hp;
         boolean onLadder = motion.climbing();
         boolean available = !onLadder && (rpg == null || !rpg.healing());
-        combat.step(motion, dodge, primary && available, secondary && available, secondaryHeld && available,
-            guard && available, reload && (rpg == null || !rpg.healing()));
+        if (rune && available && rpg != null) committedRune = rpg.castRune();
+        boolean weaponInput = available && committedRune == null;
+        combat.step(motion, dodge, primary && weaponInput, secondary && weaponInput, secondaryHeld && weaponInput,
+            guard && available, reload && committedRune == null && (rpg == null || !rpg.healing()));
         for (PlatformHazard hazard : hazards) hazard.step(motion, encounter, dodge);
         if (!tutorial.complete()) {
             if (encounter.attackCommitted() && !encounter.counterSwing()) {
@@ -338,15 +401,16 @@ public final class PlatformSession implements CampaignPanels.Journal {
             if (encounter.guarding()) tutorial.record(Lesson.GUARD);
         }
         healthAfterCombat = encounter.health();
-        for (int i = 0; i < enemies.length; i++) {
+        for (int i = 0; bounty == null && i < enemies.length; i++) {
             DungeonEncounter.Rat enemy = enemies[i];
             if (enemy.hp == 0 && enemyHealthBefore[i] > 0) awardEnemyXp(enemy);
         }
-        applyRoomClear();
+        if (bounty == null) applyRoomClear();
         if (rpg != null) rpg.tick(PlatformMotion.STEP, healthBefore);
     }
 
     public int healthBeforeCombat() { return healthBefore; }
+    public String committedRune() { return committedRune; }
     public int healthAfterCombat() { return healthAfterCombat; }
     public int enemyDamage(int index) { return Math.max(0, enemyHealthBefore[index] - encounter.rats()[index].hp); }
 
@@ -356,7 +420,8 @@ public final class PlatformSession implements CampaignPanels.Journal {
 
     private void awardXp(String id, int xp) {
         LevelProgression.Level before = progression.current();
-        progression.awardOnce(id, xp);
+        if (id == null) progression.award(xp);
+        else progression.awardOnce(id, xp);
         LevelProgression.Level after = progression.current();
         if (before == after) return;
         encounter.applyLevelBonuses(after.hpBonus, after.attackBonus, after.defenseBonus);

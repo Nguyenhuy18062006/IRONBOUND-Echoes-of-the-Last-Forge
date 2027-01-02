@@ -901,10 +901,12 @@ public final class DungeonEncounter {
             hp = maxHealth;
             facing = -1;
             patrolFacing = -1;
+            aimX = aimY = zoneX = zoneY = impactX = impactY = 0;
             windup = recovery = stagger = hurt = defeat = 0;
-            attackCursor = 0;
+            attackCursor = strikeNumber = 0;
             armorLoss = armorLossTime = 0;
-            runeSlowTime = burnTime = 0;
+            runeSlow = runeSlowTime = burnTime = burnTick = burnInterval = 0;
+            burnDamage = 0;
             parryImmunity = 0;
             attack = null;
             repeating = attackActive = false;

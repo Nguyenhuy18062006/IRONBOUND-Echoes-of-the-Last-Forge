@@ -9,4 +9,4 @@
 - Dùng tham chiếu để khảo sát kỹ thuật. Xây dựng bản đồ, nhân vật, giao diện và nhận diện riêng cho IRONBOUND.
 - Trước khi kết thúc thay đổi gameplay, build `:html:standalone` và `:lwjgl3:installDist`, sau đó thử trên hai nền tảng khi môi trường cho phép. Phân biệt rõ kiểm tra build, kiểm tra render và kiểm tra chơi.
 - Triển khai từng giai đoạn. Để xác thực, MySQL, multiplayer và deployment ở các giai đoạn đã định.
-- Theo dõi các cổng nghiệm thu R5.2.1 trong `docs/REFACTOR_PLAN_R521.md`. Ghi bằng chứng build, render và thao tác riêng cho mỗi checkpoint ổn định. Chỉ mở rộng 19 cảnh sau khi cổng bốn lớp đạt.
+- Theo dõi các cổng nghiệm thu R5.2.1 trong `docs/REFACTOR_PLAN_R521.md`. Ghi bằng chứng build, render và thao tác riêng cho mỗi checkpoint ổn định. Sửa lỗi chặn tiến độ và kiểm chức năng chung của từng chương trước khi mở tuyến đó. Nghiệm thu đủ bốn lớp và 19 cảnh trước phát hành.

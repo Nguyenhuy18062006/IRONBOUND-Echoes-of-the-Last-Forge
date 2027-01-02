@@ -4,6 +4,7 @@ import gearsmith.game.combat.DodgeAction;
 import gearsmith.game.combat.DungeonEncounter;
 import gearsmith.game.combat.ClassActions;
 import gearsmith.game.combat.ClassSkill;
+import gearsmith.game.combat.RuneCast;
 
 /** Bộ đệm đầu vào cho chuỗi ba đòn ở nhịp mô phỏng cố định. */
 public final class PlatformCombat {
@@ -98,6 +99,15 @@ public final class PlatformCombat {
             linkRemaining = buffered = 0;
             if (!encounter.swinging()) combo = 0;
         }
+    }
+
+    public boolean castRune(RuneCast rune, PlatformMotion motion, DodgeAction dodge) {
+        if (encounter.health() == 0 || encounter.actionLocked() || encounter.reloading() || skills.casting() != null
+            || dodge.active() || motion.climbing() || skills.ember() < rune.ember) return false;
+        if (!encounter.castRune(rune, motion.x(), motion.y(), motion.facing(), 0, space)) return false;
+        skills.spendEmber(rune.ember);
+        clearInput();
+        return true;
     }
 
     public void thermalResistance(int value) { thermalResistance = value; }

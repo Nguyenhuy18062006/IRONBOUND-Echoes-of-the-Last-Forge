@@ -13,6 +13,7 @@ import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
 import com.badlogic.gdx.utils.viewport.FitViewport;
+import gearsmith.game.application.BountyRun;
 import gearsmith.game.application.CampaignPanels;
 import gearsmith.game.application.PlatformSession;
 import gearsmith.game.application.PlatformRpg;
@@ -52,6 +53,7 @@ public final class PlatformerView implements Disposable {
     private static final float NPC_HEIGHT = 108f;
     private static final float INTERACTION_REACH = 56;
     private static final float PARRY_POSE_SECONDS = 0.18f;
+    private static final float RUNE_EFFECT_SECONDS = 0.28f;
     private static final String[] HEROES = {"smith", "runebound", "rogue", "gadgeteer"};
     private static final String[] NAMES = {"Smith", "Runebound Warrior", "Rogue Gunner", "Gadgeteer"};
     private static final String[] FAMILIES = {"native", "bow", "magic"};
@@ -101,7 +103,8 @@ public final class PlatformerView implements Disposable {
     private final float[][] enemyFeet;
     private final float[] enemyX, enemyMotionTime;
     private final float[] hitTime;
-    private final PlatformSceneData.Arrival spawn;
+    private final PlatformSceneData.Arrival spawn, bountyLauncher;
+    private final BountyRun bounty;
     private final String scene, terrain;
     private final Exploration.Prop[] props;
     private final PlatformHazard[] hazards;
@@ -117,6 +120,9 @@ public final class PlatformerView implements Disposable {
     private float accumulator, poseTime, defeatTime;
     private float parryPoseRemaining;
     private int parryFacing;
+    private String runeVisual;
+    private float runeVisualTime, runeX, runeY;
+    private int runeFacing;
     private boolean reduceShake, reduceFlash, showHelp, showEffects = true;
     private float shakeLevel = 1, hudScale = 1;
     private boolean controlHints = true;
@@ -128,7 +134,7 @@ public final class PlatformerView implements Disposable {
     private final com.badlogic.gdx.math.Matrix4 normalTransform = new com.badlogic.gdx.math.Matrix4();
     private float shakeTime, shakeStrength, visualTime;
     private float lightX, lightY;
-    private boolean showCollision, jumpPending, dropPending, dashPending, primaryPending, secondaryPending, reloadPending;
+    private boolean showCollision, jumpPending, dropPending, dashPending, primaryPending, secondaryPending, reloadPending, runePending;
     private String pose;
     private JsonValue drawnHeroBinding;
     private int drawnHeroFrame, drawnHeroFacing;
@@ -137,13 +143,15 @@ public final class PlatformerView implements Disposable {
 
     public PlatformerView(UiFonts fonts, Texture pixel, Resources resources, PlatformSceneData.Arrival arrival,
                           PlatformerView previous, PlatformSave save, PlatformerBindings controls,
-                          boolean developer, boolean qaShortcuts) {
+                          boolean developer, boolean qaShortcuts, BountyRun bounty) {
         this.controls = controls;
         font = fonts.body();
         heading = fonts.heading();
         this.pixel = pixel;
         this.developer = developer;
         this.qaShortcuts = qaShortcuts;
+        this.bounty = bounty;
+        bountyLauncher = bounty == null ? null : previous.spawn;
         art = resources.art;
         baseArt = resources.baseArt;
         lighting = resources.lighting;
@@ -158,7 +166,7 @@ public final class PlatformerView implements Disposable {
         actions = baseData.require("actions");
         scene = arrival.scene;
         layout = scenes.layout(scene);
-        gates = scenes.gates(scene);
+        gates = bounty == null ? scenes.gates(scene) : new PlatformSceneData.Gate[0];
         camp = "camp".equals(scene);
         terrain = layout.getString("terrainSet");
         background = camp ? baseArt.picture("backgrounds", layout.getString("baseBackground"))
@@ -178,8 +186,8 @@ public final class PlatformerView implements Disposable {
             surfaces[index++] = new PlatformWorld.Surface(rect[0], platform.getFloat("surfaceY"), rect[2],
                 rect[3], oneWay, surfaceMaterial(platform.getString("material", oneWay ? "metal" : "stone")));
         }
-        props = readProps(scene);
-        hazards = readHazards(layout.get("hazards"));
+        props = bounty == null ? readProps(scene) : new Exploration.Prop[0];
+        hazards = bounty == null ? readHazards(layout.get("hazards")) : new PlatformHazard[0];
         int obstacleCount = 0;
         for (Exploration.Prop prop : props) if ("dungeon.container".equals(prop.asset)) obstacleCount++;
         obstacles = new PlatformWorld.Surface[obstacleCount];
@@ -202,9 +210,10 @@ public final class PlatformerView implements Disposable {
         world = new PlatformWorld(extent[0], extent[1], collision, ladders);
         JsonValue spawns = layout.require("enemySpawns");
         enemyFeet = new float[spawns.size][];
-        enemyX = new float[spawns.size];
-        enemyMotionTime = new float[spawns.size];
-        hitTime = new float[spawns.size];
+        int enemyCapacity = bounty == null ? spawns.size : bounty.maxWaveSize();
+        enemyX = new float[enemyCapacity];
+        enemyMotionTime = new float[enemyCapacity];
+        hitTime = new float[enemyCapacity];
         index = 0;
         for (JsonValue enemy : spawns) enemyFeet[index++] = enemy.require("foot").asFloatArray();
         if (previous == null) {
@@ -226,7 +235,7 @@ public final class PlatformerView implements Disposable {
             hudScale = previous.hudScale;
             controlHints = previous.controlHints;
             session = previous.session.enterRoom(world, scene, spawn.x, spawn.y, camp,
-                () -> spawnEnemies(previous.encounter));
+                () -> bounty == null ? spawnEnemies(previous.encounter) : spawnBountyWave(previous.encounter, spawn.x), bounty);
             bindSession();
             resetPresentation();
         }
@@ -279,7 +288,7 @@ public final class PlatformerView implements Disposable {
     }
 
     public String pendingCinematic() {
-        if (encounter.health() == 0) return null;
+        if (bounty != null || encounter.health() == 0) return null;
         for (JsonValue sequence : baseArt.manifest().require("cinematics")) {
             if ("flag_set".equals(sequence.getString("trigger")) && scene.equals(sequence.getString("scene", null))
                 && session.hasFlag(sequence.getString("triggerFlag")) && !session.hasFlag(sequence.getString("setsFlag"))) return sequence.name;
@@ -352,6 +361,45 @@ public final class PlatformerView implements Disposable {
         return new DungeonEncounter.Rat[] {preview};
     }
 
+    private DungeonEncounter.Rat[] spawnBountyWave(DungeonEncounter activeCombat, float playerX) {
+        JsonValue definitions = baseArt.manifest().require("campaign").require("enemies");
+        int count = 0;
+        for (JsonValue group : bounty.enemies()) count += group.getInt("count");
+        DungeonEncounter.Rat[] result = new DungeonEncounter.Rat[count];
+        int index = 0;
+        boolean playerOnLeft = playerX < world.width / 2;
+        for (JsonValue group : bounty.enemies()) {
+            String asset = group.getString("enemyAssetId");
+            for (int i = 0; i < group.getInt("count"); i++) {
+                float offset = 0.54f + 0.26f * (index + 1) / (count + 1);
+                float x = world.width * (playerOnLeft ? offset : 1 - offset);
+                if (!world.groundEnemyStep(spawn.x, spawn.y, x, spawn.y)) {
+                    throw new IllegalArgumentException("Không có sàn an toàn cho hợp đồng tại " + scene);
+                }
+                DungeonEncounter.Rat enemy = R5GameplayData.readEnemy(definitions.require(asset), x, spawn.y, activeCombat);
+                enemy.setBodyHeight(enemyBodies.getFloat(asset));
+                result[index++] = enemy;
+            }
+        }
+        return result;
+    }
+
+    public BountyRun startBounty(String definition, String variant) { return session.startBounty(definition, variant); }
+
+    public String advanceBounty() {
+        if (bounty == null) return null;
+        return session.advanceBounty(() -> {
+            DungeonEncounter.Rat[] enemies = spawnBountyWave(encounter, motion.x());
+            for (int i = 0; i < enemies.length; i++) {
+                enemyX[i] = enemies[i].x;
+                enemyMotionTime[i] = hitTime[i] = 1;
+            }
+            return enemies;
+        });
+    }
+
+    public PlatformSceneData.Arrival bountyLauncher() { return bountyLauncher; }
+
     private void bindSession() {
         motion = session.motion();
         dodge = session.dodge();
@@ -384,7 +432,7 @@ public final class PlatformerView implements Disposable {
         if (baseScene != null) baseScene.dispose();
         baseScene = new R5SceneArt(baseArt, (int) world.height, heroId(), HERO_HEIGHT);
         camera.reset(world, spawn.x, spawn.y);
-        accumulator = poseTime = defeatTime = parryPoseRemaining = 0;
+        accumulator = poseTime = defeatTime = parryPoseRemaining = runeVisualTime = 0;
         hitstopTicks = 0;
         shakeTime = 1;
         effects.clear();
@@ -393,13 +441,13 @@ public final class PlatformerView implements Disposable {
         idleBreathing.restart();
         surfaceEffects.clear();
         jumpPending = dropPending = dashPending = false;
-        primaryPending = secondaryPending = reloadPending = false;
+        primaryPending = secondaryPending = reloadPending = runePending = false;
         pendingSkill = -1;
         controls.suspendGameplay();
         pose = "idle";
         lastFacing = motion.facing();
         for (int i = 0; i < hitTime.length; i++) {
-            enemyX[i] = i < encounter.rats().length ? encounter.rats()[i].x : enemyFeet[i][0];
+            enemyX[i] = i < encounter.rats().length ? encounter.rats()[i].x : 0;
             enemyMotionTime[i] = hitTime[i] = 1;
         }
     }
@@ -422,7 +470,8 @@ public final class PlatformerView implements Disposable {
     }
 
     public PlatformSave snapshot() {
-        return session.snapshot(scene, spawn.spawnId, heroId(), session.rpg().family());
+        PlatformSceneData.Arrival checkpoint = bounty == null ? spawn : bountyLauncher;
+        return session.snapshot(checkpoint.scene, checkpoint.spawnId, heroId(), session.rpg().family());
     }
 
     public boolean canSave() { return !qaShortcuts && enemyType == 0 && testLevel == 1; }
@@ -450,8 +499,13 @@ public final class PlatformerView implements Disposable {
 
     public boolean canRespawn() { return encounter.health() == 0 && defeatTime >= 0.64f; }
 
-    public void recoverAtCamp() {
-        session.recoverAtCamp();
+    public PlatformSceneData.Arrival retryCheckpoint() {
+        PlatformSceneData.Arrival retry = scenes.retryBefore(spawn);
+        return retry != null && session.clearedRoom(retry.scene) ? retry : null;
+    }
+
+    public void recoverAfterDefeat() {
+        session.recoverAfterDefeat();
         resetPresentation();
     }
 
@@ -497,7 +551,7 @@ public final class PlatformerView implements Disposable {
     }
 
     public void clearPendingInput() {
-        jumpPending = dropPending = dashPending = primaryPending = secondaryPending = reloadPending = false;
+        jumpPending = dropPending = dashPending = primaryPending = secondaryPending = reloadPending = runePending = false;
         pendingSkill = -1;
         combatInputs.clearInput();
     }
@@ -659,6 +713,11 @@ public final class PlatformerView implements Disposable {
         if (controls.pressed(Action.QUICK_ONE)) rpg().requestConsumable("health_potion");
         if (controls.pressed(Action.QUICK_TWO)) rpg().requestConsumable("energy_potion");
         if (controls.pressed(Action.INTERACT) && !encounter.actionLocked() && !dodge.active()) {
+            if (canRetreatBounty()) {
+                roomRequested = bountyLauncher;
+                clearPendingInput();
+                return;
+            }
             Exploration.Prop prop = nearbyOpeningProp();
             if (prop != null) {
                 switch (prop.interaction) {
@@ -666,7 +725,7 @@ public final class PlatformerView implements Disposable {
                     case "collect_journal": session.collectJournal(); break;
                     case "rest": session.restAtCamp(); break;
                     default:
-                        if (rpg().visitService(prop.interaction) || "open_storage".equals(prop.interaction)) serviceRequested = prop.interaction;
+                        if (rpg().visitService(prop.interaction) || campService(prop.interaction)) serviceRequested = prop.interaction;
                         else session.collectStoryProp(prop.id, prop.interaction, prop.flag);
                         break;
                 }
@@ -692,6 +751,7 @@ public final class PlatformerView implements Disposable {
         primaryPending |= attack.tap();
         secondaryPending |= attack.chargeStart();
         reloadPending |= controls.pressed(Action.RELOAD);
+        runePending |= controls.pressed(Action.RUNE);
         if (controls.pressed(Action.SKILL_ONE)) pendingSkill = 0;
         if (controls.pressed(Action.SKILL_TWO)) pendingSkill = 1;
         boolean secondaryHeld = attack.chargeHeld();
@@ -721,8 +781,7 @@ public final class PlatformerView implements Disposable {
             if (prop.interaction == null || !propReady(prop)) continue;
             boolean available = camp ? "talk_blacksmith".equals(prop.interaction) && !session.questStarted()
                 || "rest".equals(prop.interaction) && session.canRestAtCamp()
-                || "open_forge".equals(prop.interaction) || "open_shop".equals(prop.interaction)
-                || "talk_merchant".equals(prop.interaction) || "open_storage".equals(prop.interaction)
+                || campService(prop.interaction)
                 : "collect_journal".equals(prop.interaction) && !session.journalCollected();
             available |= !camp && session.canCollect(prop.id, prop.interaction, prop.flag);
             if ("collect_journal".equals(prop.interaction) && session.journalCollected()) continue;
@@ -733,6 +792,19 @@ public final class PlatformerView implements Disposable {
             }
         }
         return nearest;
+    }
+
+    private boolean campService(String interaction) {
+        switch (interaction) {
+            case "open_forge": case "open_shop": case "talk_merchant": case "open_storage":
+            case "open_quest_log": case "talk_guard": case "talk_archivist": return camp;
+            default: return false;
+        }
+    }
+
+    public boolean canTravel(JsonValue route) {
+        return bounty == null && scene.equals(route.getString("from")) && encounter.health() > 0
+            && session.meetsGateRequirement(route.getString("target"), route.getString("requires"));
     }
 
     private boolean propReady(Exploration.Prop prop) {
@@ -751,6 +823,7 @@ public final class PlatformerView implements Disposable {
         effects.advance(STEP);
         damageNumbers.advance(STEP);
         parryPoseRemaining = Math.max(0, parryPoseRemaining - STEP);
+        runeVisualTime = Math.max(0, runeVisualTime - STEP);
         dashEffects.advance(STEP);
         surfaceEffects.advance(STEP);
         boolean dashStarted = motion.dodgeResult() == DodgeAction.Result.STARTED && encounter.health() > 0;
@@ -771,7 +844,7 @@ public final class PlatformerView implements Disposable {
         if (!camp) updateCombat(secondaryHeld, guard);
         else {
             session.resolveCombat(false, false, false, false, false);
-            primaryPending = secondaryPending = reloadPending = false;
+            primaryPending = secondaryPending = reloadPending = runePending = false;
         }
         syncWeaponPresentation();
         String next = motionPose();
@@ -822,6 +895,11 @@ public final class PlatformerView implements Disposable {
         return false;
     }
 
+    private boolean canRetreatBounty() {
+        return bounty != null && encounter.health() > 0 && motion.grounded() && !nearbyEnemy()
+            && Math.abs(motion.x() - spawn.x) <= INTERACTION_REACH && Math.abs(motion.y() - spawn.y) < 4;
+    }
+
     private String motionPose() {
         if (dodge.active()) return motion.airDash() ? "dash_air" : "dash_ground";
         if (motion.climbing()) return "climb";
@@ -837,10 +915,11 @@ public final class PlatformerView implements Disposable {
         DungeonEncounter.Rat[] rats = encounter.rats();
         for (int i = 0; i < rats.length; i++) hitTime[i] += STEP;
         boolean wasSwinging = encounter.swinging();
-        session.resolveCombat(primaryPending, secondaryPending, secondaryHeld, guard, reloadPending);
-        primaryPending = secondaryPending = reloadPending = false;
+        session.resolveCombat(primaryPending, secondaryPending, secondaryHeld, guard, reloadPending, runePending);
+        primaryPending = secondaryPending = reloadPending = runePending = false;
         int before = session.healthBeforeCombat(), after = session.healthAfterCombat();
         if (before == 0) return;
+        if (session.committedRune() != null) presentRune(session.committedRune());
         if (showEffects) damageNumbers.emit(before - after, motion.x(),
             world.height - motion.y() + HERO_HEIGHT + 6, true);
         if (!wasSwinging && encounter.swinging()) emitHeroEffect("AttackStarted", weaponSchool);
@@ -947,6 +1026,9 @@ public final class PlatformerView implements Disposable {
         batch.begin();
         if (showEffects) effects.draw(batch, false, reduceFlash);
         drawEnemies(batch);
+        if (showEffects && runeVisualTime > 0) {
+            baseScene.impact(batch, runeVisual, runeX, runeY, RUNE_EFFECT_SECONDS - runeVisualTime, runeFacing);
+        }
         baseScene.gadgets(batch, combatInputs.skills());
         for (DungeonEncounter.Projectile shot : encounter.projectiles()) {
             if (shot.socketShot) {
@@ -1342,7 +1424,8 @@ public final class PlatformerView implements Disposable {
         hudPanel.panel(batch, 789, 501, 159, 27, 55, 8);
         UiFonts.hudSize(heading, 0.86f);
         heading.setColor(HUD_GOLD);
-        heading.draw(batch, camp ? "Trại Tro Tàn" : "Lối vào Hầm", 789, 521, 159, com.badlogic.gdx.utils.Align.center, false);
+        if (bounty == null) heading.draw(batch, camp ? "Trại Tro Tàn" : "Lối vào Hầm", 789, 521, 159, com.badlogic.gdx.utils.Align.center, false);
+        else heading.draw(batch, "Hợp đồng săn quái", 789, 521, 159, com.badlogic.gdx.utils.Align.center, false);
         if (controlHints) {
             UiFonts.hudSize(font, 0.70f);
             font.setColor(Color.WHITE);
@@ -1360,7 +1443,12 @@ public final class PlatformerView implements Disposable {
     }
 
     private String controlHint() {
-        if (encounter.health() == 0) return canRespawn() ? controls.label(Action.INTERACT) + " · Hồi sinh tại Trại" : "";
+        if (encounter.health() == 0) {
+            if (!canRespawn()) return "";
+            String campAction = controls.label(Action.INTERACT) + " · Hồi sinh tại Trại";
+            return retryCheckpoint() == null ? campAction : controls.label(Action.RELOAD) + " · Thử lại tại chốt  |  " + campAction;
+        }
+        if (bounty != null) return canRetreatBounty() ? controls.label(Action.INTERACT) + " · Rút về Trại" : bounty.objective();
         Exploration.Prop prop = nearbyOpeningProp();
         if (prop != null) {
             String action;
@@ -1371,6 +1459,9 @@ public final class PlatformerView implements Disposable {
                 case "open_shop":
                 case "talk_merchant": action = "Giao dịch với thương nhân"; break;
                 case "open_storage": action = "Mở kho đồ"; break;
+                case "open_quest_log": action = "Xem hợp đồng săn quái"; break;
+                case "talk_guard": action = "Hỏi lính gác về đường đi"; break;
+                case "talk_archivist": action = "Hỏi quản thư về đường đi"; break;
                 case "collect_journal": action = "Thu nhật ký"; break;
                 case "collect_prison_key": action = "Lấy chìa khóa hầm ngục"; break;
                 case "activate_secret": action = "Gạt cần mở phòng ẩn"; break;
@@ -1439,7 +1530,8 @@ public final class PlatformerView implements Disposable {
         float y = showHelp ? 118 : 10;
         batch.setColor(HUD_WARM);
         batch.draw(pixel, 414, y + 17, 21, 1);
-        batch.draw(pixel, 525, y + 17, 21, 1);
+        String rune = rpg().activeRune();
+        batch.draw(pixel, rune == null ? 525 : 569, y + 17, 21, 1);
         batch.setColor(Color.WHITE);
         for (int i = 0; i < definitions.length; i++) {
             ClassSkill skill = definitions[i];
@@ -1457,7 +1549,34 @@ public final class PlatformerView implements Disposable {
             UiFonts.fit(font, hudText, label, 42);
             font.draw(batch, hudText, x + (42 - hudText.width) / 2, y + 11);
         }
+        if (rune != null) {
+            float x = 525;
+            JsonValue icon = baseArt.manifest().require("campaign").require("itemIcons").require(rune);
+            slot.fit(batch, x, y + 7, 42, 40, true);
+            if (!rpg().runeReady()) batch.setColor(0.48f, 0.48f, 0.48f, 1);
+            baseArt.cell(icon.getString("assetId"), icon.getString("cell")).fit(batch, x + 10, y + 16, 22, 22, true);
+            batch.setColor(Color.WHITE);
+            float cooldown = rpg().activeRuneCooldown();
+            font.setColor(HUD_GOLD);
+            UiFonts.hudSize(font, 0.62f);
+            UiFonts.fit(font, hudText, cooldown > 0 ? (int) Math.ceil(cooldown) + "s" : controls.label(Action.RUNE), 42);
+            font.draw(batch, hudText, x + (42 - hudText.width) / 2, y + 11);
+        }
         font.setColor(Color.WHITE);
+    }
+
+    private void presentRune(String effect) {
+        switch (effect) {
+            case "rune_fire": runeVisual = "fire_cone"; audio.play("rune.fire"); break;
+            case "rune_ice": runeVisual = "ice_burst"; audio.play("rune.frost"); break;
+            case "rune_lightning": runeVisual = "lightning_arc"; audio.play("rune.lightning"); break;
+            case "rune_earth": runeVisual = "shield_arc"; audio.play("rune.earth"); break;
+            default: return;
+        }
+        runeVisualTime = RUNE_EFFECT_SECONDS;
+        runeX = motion.x();
+        runeY = motion.y() - HERO_HEIGHT * 0.45f;
+        runeFacing = motion.facing();
     }
 
     private void drawMeter(SpriteBatch batch, float x, float y, float width, Color color, float fill, String label) {
@@ -1544,6 +1663,10 @@ public final class PlatformerView implements Disposable {
         public PlatformSceneData.Arrival start(String scene) {
             return scenes.start(scene);
         }
+
+        public boolean supports(String scene) { return scenes.playable(scene); }
+
+        public String sceneName(String scene) { return scenes.layout(scene).getString("nameVi"); }
 
         public PlatformSceneData.Arrival resume(PlatformSave save) {
             int hero = heroIndex(save.hero);

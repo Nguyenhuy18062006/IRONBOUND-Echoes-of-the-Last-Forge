@@ -49,6 +49,8 @@ public final class PlatformSceneData {
 
     JsonValue canonical(String id) { return canonicalRooms.get(id); }
 
+    boolean playable(String id) { return scenes.require(id).getBoolean("previewPlayable", false); }
+
     JsonValue layout(String id) {
         JsonValue layout = scenes.require(id);
         if (!layout.getBoolean("previewPlayable", false)) {
@@ -68,9 +70,20 @@ public final class PlatformSceneData {
             for (Gate gate : gates(source.name)) {
                 Arrival arrival = gate.arrival;
                 if (scene.equals(arrival.scene) && spawnId.equals(arrival.spawnId)) return arrival;
+                if (gate.retry != null && scene.equals(gate.retry.scene) && spawnId.equals(gate.retry.spawnId)) return gate.retry;
             }
         }
         throw new IllegalArgumentException("Điểm đến platformer chưa khả dụng: " + scene + "/" + spawnId);
+    }
+
+    Arrival retryBefore(Arrival roomEntry) {
+        for (JsonValue source : scenes) {
+            if (!source.getBoolean("previewPlayable", false) || !roomEntry.spawnId.startsWith(source.name + ".exit.")) continue;
+            for (Gate gate : gates(source.name)) {
+                if (gate.arrival.scene.equals(roomEntry.scene) && gate.arrival.spawnId.equals(roomEntry.spawnId)) return gate.retry;
+            }
+        }
+        return null;
     }
 
     Gate[] gates(String scene) {
@@ -104,6 +117,7 @@ public final class PlatformSceneData {
 
     static final class Gate {
         final Arrival arrival;
+        final Arrival retry;
         final String destinationName;
         final String requirement;
         private final float center, radius, floor;
@@ -111,6 +125,8 @@ public final class PlatformSceneData {
         Gate(String source, JsonValue exit, String requirement, String destinationName) {
             arrival = new Arrival(exit.getString("target"), source + ".exit." + exit.getInt("canonicalIndex"),
                 exit.require("targetArrival"));
+            JsonValue retrySpawn = exit.get("retrySpawn");
+            retry = retrySpawn == null ? null : new Arrival(source, source + ".retry." + exit.getInt("canonicalIndex"), retrySpawn);
             this.destinationName = destinationName;
             this.requirement = requirement;
             JsonValue rect = exit.require("rect");

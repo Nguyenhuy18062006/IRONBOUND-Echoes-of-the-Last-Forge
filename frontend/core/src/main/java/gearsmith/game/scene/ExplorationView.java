@@ -13,6 +13,7 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
 import com.badlogic.gdx.utils.viewport.FitViewport;
+import gearsmith.game.application.BountyRun;
 import gearsmith.game.application.CampaignPanels;
 import gearsmith.game.assets.R5Assets;
 import gearsmith.game.config.R5GameplayData;
@@ -451,34 +452,11 @@ public final class ExplorationView implements CampaignPanels.Inventory, Campaign
     }
 
     private String bountyDrop() {
-        JsonValue table = null;
-        for (JsonValue candidate : campaign.require("bounties").require("rareDropRules").require("tables")) {
-            if (bounty.definition.getString("id").equals(candidate.getString("bountyId"))) table = candidate;
-        }
-        if (table == null) return null;
-        double roll = gear.nextRoll(1_000_000) / 10_000.0;
-        double threshold = 0;
-        for (String tier : new String[] {"legendary", "epic", "rare"}) {
-            threshold += table.getDouble(tier + "ChancePct") * bounty.xpMultiplier;
-            if (roll >= threshold) continue;
-            List<JsonValue> eligible = new ArrayList<>();
-            for (JsonValue id : table.require(tier + "Pool")) {
-                JsonValue item = campaign.require("items").require(id.asString());
-                if (ownedCount(item.name) > 0 || item.getBoolean("questProtected") || item.getInt("availableChapter") > storyChapter()) continue;
-                String flag = item.getString("requiredBossFlag", null);
-                if (flag != null && !hasFlag(flag)) continue;
-                JsonValue heroes = item.get("allowedHeroIds");
-                boolean allowed = heroes == null;
-                if (heroes != null) for (JsonValue hero : heroes) if (heroId.equals(hero.asString())) allowed = true;
-                if (allowed) eligible.add(item);
-            }
-            if (eligible.isEmpty()) return null;
-            JsonValue item = eligible.get(gear.nextRoll(eligible.size()));
-            grantItem(item.name, 1);
-            gear.item(item);
-            return item.getString("nameVi");
-        }
-        return null;
+        JsonValue item = bounty.rollGear(campaign, gear, storyChapter(), heroId, this::ownedCount, this::hasFlag);
+        if (item == null) return null;
+        grantItem(item.name, 1);
+        gear.item(item);
+        return item.getString("nameVi");
     }
 
     public String takeBountyResult() {
@@ -780,41 +758,11 @@ public final class ExplorationView implements CampaignPanels.Inventory, Campaign
     }
 
     private void restoreEmberFromGear(String trigger) {
-        JsonValue catalog = campaign.require("items");
-        for (String itemId : gear.equippedItems()) {
-            if (!items.containsKey(itemId)) continue;
-            JsonValue item = catalog.require(itemId);
-            JsonValue hidden = item.get("hiddenEffectIds");
-            if (hidden == null || gear.item(item).durability == 0) continue;
-            for (JsonValue id : hidden) {
-                JsonValue effect = campaign.require("itemEffects").require(id.asString());
-                if (!trigger.equals(effect.getString("trigger")) || !"restore_ember".equals(effect.getString("action"))) continue;
-                if (!isHiddenEffectRevealed(itemId, effect)) {
-                    JsonValue rule = effect.require("revealCondition");
-                    if ("counter_at_least".equals(rule.getString("type"))) {
-                        gear.countEffect(itemId, rule.getString("counter"), rule.getInt("value"));
-                        saveDirty = true;
-                    }
-                    continue;
-                }
-                if (gear.itemCooldown(id.asString()) > 0) continue;
-                exploration.restoreEmber(effect.require("params").getFloat("amount"));
-                gear.itemCooldown(id.asString(), effect.getFloat("cooldownSec"));
-                saveDirty = true;
-            }
-        }
+        saveDirty |= gear.triggerEmberEffects(campaign, items, trigger, this::hasFlag, exploration::restoreEmber);
     }
 
     public boolean isHiddenEffectRevealed(String itemId, JsonValue effect) {
-        JsonValue rule = effect.require("revealCondition");
-        if ("counter_at_least".equals(rule.getString("type"))) {
-            return gear.effectCount(itemId, rule.getString("counter")) >= rule.getInt("value");
-        }
-        if ("all_flags".equals(rule.getString("type"))) {
-            for (JsonValue flag : rule.require("flags")) if (!hasFlag(flag.asString())) return false;
-            return true;
-        }
-        return false;
+        return gear.effectRevealed(itemId, effect, this::hasFlag);
     }
 
     public String emberEffectDescription(String itemId, String effectId) {

@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 public final class GearLedger {
@@ -291,6 +292,45 @@ public final class GearLedger {
     }
 
     public String rune(String weapon) { return sockets.get(weapon); }
+
+    public boolean effectRevealed(String item, JsonValue effect, Predicate<String> hasFlag) {
+        JsonValue rule = effect.require("revealCondition");
+        if ("counter_at_least".equals(rule.getString("type"))) {
+            return effectCount(item, rule.getString("counter")) >= rule.getInt("value");
+        }
+        if ("all_flags".equals(rule.getString("type"))) {
+            for (JsonValue flag : rule.require("flags")) if (!hasFlag.test(flag.asString())) return false;
+            return true;
+        }
+        return false;
+    }
+
+    public boolean triggerEmberEffects(JsonValue campaign, Map<String, Integer> inventory, String trigger,
+                                       Predicate<String> hasFlag, Consumer<Float> restoreEmber) {
+        boolean changed = false;
+        for (String id : equippedItems()) {
+            if (!inventory.containsKey(id)) continue;
+            JsonValue definition = campaign.require("items").require(id);
+            JsonValue hidden = definition.get("hiddenEffectIds");
+            if (hidden == null || item(definition).durability == 0) continue;
+            for (JsonValue effectId : hidden) {
+                JsonValue effect = campaign.require("itemEffects").require(effectId.asString());
+                if (!trigger.equals(effect.getString("trigger")) || !"restore_ember".equals(effect.getString("action"))) continue;
+                if (!effectRevealed(id, effect, hasFlag)) {
+                    JsonValue reveal = effect.require("revealCondition");
+                    if ("counter_at_least".equals(reveal.getString("type"))) {
+                        countEffect(id, reveal.getString("counter"), reveal.getInt("value"));
+                        changed = true;
+                    }
+                } else if (itemCooldown(effectId.asString()) == 0) {
+                    restoreEmber.accept(effect.require("params").getFloat("amount"));
+                    itemCooldown(effectId.asString(), effect.getFloat("cooldownSec"));
+                    changed = true;
+                }
+            }
+        }
+        return changed;
+    }
 
     public void socket(String weapon, String rune) {
         if (rune.equals(sockets.get(weapon))) sockets.remove(weapon);
