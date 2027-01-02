@@ -1,14 +1,53 @@
 package gearsmith.game.scene;
 
 import com.badlogic.gdx.utils.JsonValue;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
 
 /** Bản đồ và cổng đã triển khai trong lát cắt platformer. */
 public final class PlatformSceneData {
     private final JsonValue scenes;
+    private final Map<String, JsonValue> canonicalRooms = new HashMap<>();
 
-    PlatformSceneData(JsonValue layouts) {
+    PlatformSceneData(JsonValue layouts, JsonValue campaign) {
         scenes = layouts.require("scenes");
+        for (JsonValue room : campaign.require("rooms")) {
+            String id = room.getString("id");
+            if (canonicalRooms.put(id, room) != null) throw new IllegalArgumentException("Trùng ID cảnh " + id);
+        }
+        if (scenes.size != canonicalRooms.size()) throw new IllegalArgumentException("Danh sách layout khác danh sách cảnh");
+        for (JsonValue layout : scenes) {
+            String id = layout.name;
+            JsonValue room = canonicalRooms.get(id);
+            if (room == null || !id.equals(layout.getString("sceneId"))) throw new IllegalArgumentException("Sai ID layout " + id);
+            validateEntries(id, room, layout, "props", "id");
+            validateEntries(id, room, layout, "enemySpawns", "asset");
+            validateEntries(id, room, layout, "exits", "target");
+            if (room.has("afterClear") || layout.has("afterClear")) validateEntries(id, room, layout, "afterClear", "id");
+        }
     }
+
+    private static void validateEntries(String id, JsonValue room, JsonValue layout, String group, String key) {
+        JsonValue definitions = room.require(group), placements = layout.require(group);
+        if (definitions.size != placements.size) throw new IllegalArgumentException("Thiếu vị trí " + id + "/" + group);
+        boolean[] seen = new boolean[definitions.size];
+        for (JsonValue placement : placements) {
+            int index = placement.getInt("canonicalIndex");
+            if (index < 0 || index >= seen.length || seen[index]) {
+                throw new IllegalArgumentException("Sai chỉ số canonical " + id + "/" + group + "/" + index);
+            }
+            JsonValue definition = definitions.get(index);
+            if (!definition.getString(key).equals(placement.getString(key)) || group.equals("exits")
+                && !Objects.equals(definition.getString("requires", null), placement.getString("requires", null))) {
+                throw new IllegalArgumentException("Layout khác manifest " + id + "/" + group + "/" + index);
+            }
+            seen[index] = true;
+        }
+    }
+
+    JsonValue canonical(String id) { return canonicalRooms.get(id); }
 
     JsonValue layout(String id) {
         JsonValue layout = scenes.require(id);
@@ -36,15 +75,17 @@ public final class PlatformSceneData {
 
     Gate[] gates(String scene) {
         JsonValue exits = layout(scene).require("exits");
+        JsonValue rules = canonical(scene).require("exits");
         Gate[] gates = new Gate[exits.size];
         int count = 0;
         for (JsonValue exit : exits) {
             String target = exit.getString("target");
             if (scenes.require(target).getBoolean("previewPlayable", false)) {
-                gates[count++] = new Gate(scene, exit, scenes.require(target).getString("nameVi"));
+                JsonValue rule = rules.get(exit.getInt("canonicalIndex"));
+                gates[count++] = new Gate(scene, exit, rule.getString("requires", null), scenes.require(target).getString("nameVi"));
             }
         }
-        return java.util.Arrays.copyOf(gates, count);
+        return Arrays.copyOf(gates, count);
     }
 
     public static final class Arrival {
@@ -67,11 +108,11 @@ public final class PlatformSceneData {
         final String requirement;
         private final float center, radius, floor;
 
-        Gate(String source, JsonValue exit, String destinationName) {
+        Gate(String source, JsonValue exit, String requirement, String destinationName) {
             arrival = new Arrival(exit.getString("target"), source + ".exit." + exit.getInt("canonicalIndex"),
                 exit.require("targetArrival"));
             this.destinationName = destinationName;
-            requirement = exit.getString("requires", null);
+            this.requirement = requirement;
             JsonValue rect = exit.require("rect");
             center = rect.getFloat(0) + rect.getFloat(2) / 2;
             radius = rect.getFloat(2) / 2 + 22;

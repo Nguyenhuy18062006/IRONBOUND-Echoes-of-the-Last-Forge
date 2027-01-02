@@ -5,6 +5,7 @@ import gearsmith.game.application.PlatformTutorial.Lesson;
 import gearsmith.game.combat.DodgeAction;
 import gearsmith.game.combat.DungeonEncounter;
 import gearsmith.game.platformer.PlatformCombat;
+import gearsmith.game.platformer.PlatformHazard;
 import gearsmith.game.platformer.PlatformMotion;
 import gearsmith.game.platformer.PlatformWorld;
 import gearsmith.game.progression.LevelProgression;
@@ -33,6 +34,8 @@ public final class PlatformSession implements CampaignPanels.Journal {
     private int healthBefore, healthAfterCombat;
     private boolean questStarted, journalCollected;
     private PlatformRpg rpg;
+    private PlatformCampaign campaign;
+    private PlatformHazard[] hazards = new PlatformHazard[0];
 
     public PlatformSession(PlatformMotion motion, DodgeAction dodge, DungeonEncounter encounter, PlatformCombat combat,
                            LevelProgression progression, Map<String, Integer> enemyXp, String weaponSchool,
@@ -84,10 +87,12 @@ public final class PlatformSession implements CampaignPanels.Journal {
             moveScale, baseEmber, id, safe, roomEnemies, savedEnemies, tutorial);
         next.questStarted = questStarted;
         next.journalCollected = journalCollected;
+        next.campaign = campaign;
         if (rpg != null) {
             rpg.leaveRoom();
             next.useRpg(rpg);
         }
+        next.recordArrival();
         return next;
     }
 
@@ -101,12 +106,13 @@ public final class PlatformSession implements CampaignPanels.Journal {
         return new PlatformSave(scene, spawn, hero, family, encounter.health(), encounter.savedAmmo(),
             progression.experience(), dodge.stamina(), dodge.cooldownRemaining(), encounter.primaryCooldownRemaining(),
             combat.skills().snapshot(), progression.rewardedSources(), enemies, questStarted, journalCollected, tutorial.snapshot(),
-            rpg == null ? null : rpg.snapshot());
+            rpg == null ? null : rpg.snapshot(), campaign == null ? new String[0] : campaign.snapshot());
     }
 
     public void restore(PlatformSave save, PlatformWorld world) {
         questStarted = save.questStarted;
         journalCollected = save.journalCollected;
+        if (campaign != null) campaign.restore(save.story);
         tutorial.restore(save.tutorialProgress);
         progression.restore(save.experience, save.rewarded);
         LevelProgression.Level level = progression.current();
@@ -121,6 +127,7 @@ public final class PlatformSession implements CampaignPanels.Journal {
         savedEnemies.clear();
         savedEnemies.putAll(save.enemies);
         restoreEnemies(world, encounter.rats());
+        recordArrival();
     }
 
     private void restoreEnemies(PlatformWorld world, DungeonEncounter.Rat[] enemies) {
@@ -174,8 +181,22 @@ public final class PlatformSession implements CampaignPanels.Journal {
     public PlatformRpg rpg() { return rpg; }
     boolean safeArea() { return safeArea; }
 
+    public void useCampaign(JsonValue data) { campaign = new PlatformCampaign(data); }
+
+    public void useHazards(PlatformHazard[] hazards) { this.hazards = hazards; }
+
+    private void recordArrival() {
+        if (campaign == null) return;
+        if (!safeArea && !"dungeon_entry".equals(roomId) && campaign.visit(roomId) && rpg != null) rpg.storyChanged();
+        if (rpg != null) campaign.awardChapterRewards(safeArea, rpg);
+    }
+
     public boolean meetsGateRequirement(String requirement) {
         return requirement == null || hasFlag(requirement);
+    }
+
+    public boolean meetsGateRequirement(String scene, String requirement) {
+        return meetsGateRequirement(requirement) && (campaign == null || progression.current().number >= campaign.minimumLevel(scene));
     }
 
     @Override public String currentScene() { return roomId; }
@@ -184,14 +205,43 @@ public final class PlatformSession implements CampaignPanels.Journal {
         if ("camp".equals(scene) || roomEnemies.containsKey(scene)) return true;
         String prefix = scene + "/";
         for (String id : savedEnemies.keySet()) if (id.startsWith(prefix)) return true;
-        return false;
+        return campaign != null && campaign.visited(scene);
     }
 
     @Override public boolean isCheckpoint(String scene) { return "camp".equals(scene); }
 
     @Override public boolean hasFlag(String flag) {
         if ("quest_ember_started".equals(flag)) return questStarted;
-        return "entry_clear".equals(flag) && questStarted && entryDefeated();
+        if ("entry_clear".equals(flag)) return questStarted && entryDefeated();
+        return campaign != null && campaign.hasFlag(flag);
+    }
+
+    public void rememberFlag(String flag) {
+        if (campaign == null || flag == null || !campaign.remember(flag)) return;
+        int xp = campaign.objectiveXp(flag);
+        if (xp > 0) awardXp("xp." + flag, xp);
+        if (rpg != null) {
+            rpg.storyChanged();
+            campaign.awardChapterRewards(safeArea, rpg);
+        }
+    }
+
+    public boolean canCollect(String id, String interaction, String flag) {
+        return campaign != null && (flag != null || campaign.recognizes(interaction)) && !campaign.claimed(roomId, id)
+            && (!campaign.requiresClear(roomId, id) || encounter.cleared());
+    }
+
+    public boolean claimed(String id) { return campaign != null && campaign.claimed(roomId, id); }
+
+    public void collectStoryProp(String id, String interaction, String flag) {
+        if (!canCollect(id, interaction, flag) || !campaign.collect(roomId, id, interaction, rpg)) return;
+        if (rpg != null) rpg.storyChanged();
+        rememberFlag(flag == null ? campaign.interactionFlag(interaction) : flag);
+        applyRoomClear();
+    }
+
+    private void applyRoomClear() {
+        if (campaign != null && !"dungeon_entry".equals(roomId) && encounter.cleared()) rememberFlag(campaign.clearFlag(roomId));
     }
 
     private boolean entryDefeated() {
@@ -214,12 +264,34 @@ public final class PlatformSession implements CampaignPanels.Journal {
 
     @Override public boolean objectiveComplete(JsonValue mission, JsonValue goal) {
         if ("canonical_flag".equals(goal.getString("kind"))) return hasFlag(goal.getString("flag"));
+        String scene = mission.getString("sceneId"), interaction = goal.getString("interaction", null);
+        if ("clear_scene_enemies".equals(goal.getString("kind"))) return defeatedEnemies(scene, goal.getString("enemyAssetId"));
         if (!"prop_interaction".equals(goal.getString("kind"))) return false;
-        String scene = mission.getString("sceneId"), interaction = goal.getString("interaction");
         if ("camp".equals(scene)) {
             return ("talk_blacksmith".equals(interaction) && questStarted) || (rpg != null && rpg.visitedService(interaction));
         }
-        return "dungeon_entry".equals(scene) && "collect_journal".equals(interaction) && journalCollected;
+        return "dungeon_entry".equals(scene) && "collect_journal".equals(interaction) && journalCollected
+            || campaign != null && campaign.claimed(scene, goal.getString("propId"));
+    }
+
+    private boolean defeatedEnemies(String scene, String asset) {
+        DungeonEncounter.Rat[] enemies = roomEnemies.get(scene);
+        boolean found = false;
+        if (enemies != null) {
+            for (DungeonEncounter.Rat enemy : enemies) {
+                if (!asset.equals(enemy.assetId)) continue;
+                if (enemy.hp > 0) return false;
+                found = true;
+            }
+        } else {
+            String prefix = scene + "/" + asset + "/";
+            for (Map.Entry<String, PlatformSave.EnemyState> enemy : savedEnemies.entrySet()) {
+                if (!enemy.getKey().startsWith(prefix)) continue;
+                if (enemy.getValue().health > 0) return false;
+                found = true;
+            }
+        }
+        return found;
     }
 
     public void move(int horizontal, int climb, boolean jump, boolean jumpHeld, boolean drop, boolean dash,
@@ -258,6 +330,7 @@ public final class PlatformSession implements CampaignPanels.Journal {
         boolean available = !onLadder && (rpg == null || !rpg.healing());
         combat.step(motion, dodge, primary && available, secondary && available, secondaryHeld && available,
             guard && available, reload && (rpg == null || !rpg.healing()));
+        for (PlatformHazard hazard : hazards) hazard.step(motion, encounter, dodge);
         if (!tutorial.complete()) {
             if (encounter.attackCommitted() && !encounter.counterSwing()) {
                 tutorial.record(encounter.heavySwing() ? Lesson.CHARGE : Lesson.ATTACK);
@@ -269,6 +342,7 @@ public final class PlatformSession implements CampaignPanels.Journal {
             DungeonEncounter.Rat enemy = enemies[i];
             if (enemy.hp == 0 && enemyHealthBefore[i] > 0) awardEnemyXp(enemy);
         }
+        applyRoomClear();
         if (rpg != null) rpg.tick(PlatformMotion.STEP, healthBefore);
     }
 
@@ -277,8 +351,12 @@ public final class PlatformSession implements CampaignPanels.Journal {
     public int enemyDamage(int index) { return Math.max(0, enemyHealthBefore[index] - encounter.rats()[index].hp); }
 
     private void awardEnemyXp(DungeonEncounter.Rat enemy) {
+        awardXp(enemy.spawnId, enemyXp.get(enemy.assetId));
+    }
+
+    private void awardXp(String id, int xp) {
         LevelProgression.Level before = progression.current();
-        progression.awardOnce(enemy.spawnId, enemyXp.get(enemy.assetId));
+        progression.awardOnce(id, xp);
         LevelProgression.Level after = progression.current();
         if (before == after) return;
         encounter.applyLevelBonuses(after.hpBonus, after.attackBonus, after.defenseBonus);

@@ -13,6 +13,7 @@ import gearsmith.game.combat.DungeonEncounter;
 import gearsmith.game.combat.EnemyAttack;
 import gearsmith.game.config.R5GameplayData;
 import gearsmith.game.platformer.PlatformCombat;
+import gearsmith.game.platformer.PlatformHazard;
 import gearsmith.game.platformer.AttackPress;
 import gearsmith.game.platformer.PlatformMotion;
 import gearsmith.game.platformer.PlatformWorld;
@@ -27,6 +28,8 @@ public final class R521CombatSmoke {
     private static final float STEP = PlatformMotion.STEP;
 
     public static void main(String[] args) {
+        campaignLayouts();
+        chapterHazards();
         for (JsonValue hero : HEROES) {
             Fixture fixture = new Fixture(hero, 800, 610);
             combo(fixture);
@@ -50,6 +53,49 @@ public final class R521CombatSmoke {
         platformRpg();
         attackGesture();
         System.out.println("PASS: chuỗi ba đòn của bốn lớp, tám kỹ năng, giới hạn tầng và tuần tra.");
+    }
+
+    private static void campaignLayouts() {
+        JsonValue layouts = new JsonReader().parse(new FileHandle("frontend/assets/r521/layouts.json"));
+        JsonValue campaign = MANIFEST.require("campaign");
+        PlatformSceneData scenes = new PlatformSceneData(layouts, campaign);
+        require(layouts.require("scenes").size == 19 && campaign.require("rooms").size == 19, "Đủ 19 ID cảnh canonical");
+        PlatformSceneData.Gate openingGate = scenes.gates("camp")[0];
+        require("quest_ember_started".equals(openingGate.requirement) && "dungeon_entry".equals(openingGate.arrival.scene),
+            "Giữ điều kiện cổng mở đầu từ manifest");
+        JsonValue gate = layouts.require("scenes").require("camp").require("exits").get(0);
+        gate.remove("requires");
+        try {
+            new PlatformSceneData(layouts, campaign);
+            throw new AssertionError("Layout thiếu điều kiện cổng phải bị từ chối");
+        } catch (IllegalArgumentException expected) {
+            require(expected.getMessage().contains("camp/exits/0"), "Xác định đúng cổng sai manifest");
+        }
+        System.out.println("PASS 19 layout canonical: ID cảnh, vị trí prop/địch và điều kiện cổng");
+    }
+
+    private static void chapterHazards() {
+        Fixture f = new Fixture(HEROES.get(0), 800, 610);
+        f.combat.activateEnemies(new DungeonEncounter.Rat[0]);
+        PlatformHazard spike = new PlatformHazard("spike_trap", 100, 610, 22, 32, 3.2f, 0.6f, 0.3f, 12, false);
+        PlatformHazard above = new PlatformHazard("steam_vent", 100, 410, 27, 68, 3.2f, 0.6f, 0.3f, 14, true);
+        int changes = 0, initialHp = f.combat.health();
+        boolean warned = false;
+        for (int i = 0; i < 380; i++) {
+            int hp = f.combat.health();
+            f.step(false, false);
+            spike.step(f.motion, f.combat, f.dodge);
+            warned |= spike.warning();
+            if (hp != f.combat.health()) {
+                require(warned && spike.active(), "Bẫy chỉ gây sát thương trong nhịp mở sau khi báo chiêu");
+                changes++;
+            }
+            int after = f.combat.health();
+            above.step(f.motion, f.combat, f.dodge);
+            require(after == f.combat.health(), "Bẫy không đánh xuyên tầng");
+        }
+        require(changes == 1 && f.combat.health() < initialHp, "Một lần sát thương trên mỗi nhịp mở");
+        System.out.printf("PASS Chương I hazard fixture: HP=%d->%d, active hits=%d%n", initialHp, f.combat.health(), changes);
     }
 
     private static void platformRpg() {

@@ -10,6 +10,7 @@ const gateReview = process.argv[5] === "gates";
 const saveReview = process.argv[5] === "save";
 const forgeReview = process.argv[5] === "forge";
 const browserWidth = Number(process.argv[6] ?? 960);
+const chapterOneSave = process.argv[7];
 const airWeapon = {"air-magic": "magic", "air-bow": "bow"}[process.argv[5]];
 const delay = run => new Promise(resolve => setTimeout(resolve, run));
 
@@ -319,6 +320,37 @@ with Image.open(sys.argv[1]) as screen:
         assert.equal(returned.health, 110, "F bên lửa trại hồi HP từ fixture 82");
         assert.equal(returned.ammunition, before.ammunition, "Nghỉ giữ đạn");
         console.log("PASS WebGL gặp thợ trưởng, lưu Hầm, Continue và nghỉ tại lửa trại");
+        if (chapterOneSave) {
+            const chapter = JSON.parse(fs.readFileSync(chapterOneSave, "utf8"));
+            assert.equal(chapter.version, 5);
+            assert.ok(chapter.story.includes("flag/memory_1_seen"));
+            chapter.scene = "holding_hall";
+            chapter.spawn = "secret_vault.exit.0";
+            const stored = await call("Runtime.evaluate", {
+                expression: `(() => {
+                    const key = Object.keys(localStorage).find(key => localStorage.getItem(key).includes('ironbound-platformer'));
+                    localStorage.setItem(key, ${JSON.stringify(JSON.stringify(chapter))});
+                    return true;
+                })()`, returnByValue: true
+            });
+            assert.equal(stored.result.value, true);
+            await call("Page.reload");
+            await delay(5000);
+            await key("ArrowDown", "ArrowDown", 40);
+            await key("Enter", "Enter", 13);
+            await delay(1800);
+            await shot("chapter-one-hall");
+            await key("a", "KeyA", 65, 245);
+            await delay(180);
+            await key("f", "KeyF", 70);
+            await delay(650);
+            await shot("chapter-one-vault");
+            const vault = await saveToMenu();
+            assert.equal(vault.scene, "secret_vault");
+            assert.equal(vault.version, 5);
+            assert.deepEqual(vault.story, chapter.story);
+            console.log("PASS WebGL Chương I: Continue v5, F qua cửa phòng ẩn và lưu lại các cờ truyện");
+        }
     } else if (gateReview && page.endsWith("dev.html")) {
         await key("F8", "F8", 119);
         await delay(800);

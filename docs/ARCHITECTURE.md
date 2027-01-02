@@ -58,7 +58,7 @@ flowchart TD
 
 `PlatformerView` đệm phím nhảy, lướt và đánh tới tick tiếp theo. `PlatformMotion` tính tọa độ chân, gia tốc, coyote và va chạm. AI trong phòng Hầm dùng truy vấn mặt đứng và đường ngắm của `PlatformWorld`. Hitstop chỉ bắt đầu từ kết quả trúng ở combat. Renderer đọc frame theo thời gian, chuyển tọa độ Y tăng xuống sang Y tăng lên một lần, áp dụng pivot và nội suy giữa tick. Rơi xuyên bục và thang dùng dữ liệu hình học riêng. Tại Trại, đòn đánh bị khóa theo phạm vi phòng thử an toàn.
 
-Các cảnh thử sử dụng `camp` và `dungeon_entry` từ overlay. Hệ thống nhiệm vụ, hội thoại, tương tác và chuyển cảnh chính thức vẫn nằm trong campaign R5. `ExplorationView` của chiến dịch giữ mô hình độ sâu cũ cho tới khi từng cảnh được chuyển. Lịch sử tọa độ 640 × 360, nhịp né bằng Space và atlas legacy nằm trong Git và nguồn R4.
+Platformer nạp hình học từ `r521/layouts.json`. `PlatformSceneData` đối chiếu ID và chỉ số prop, địch, cổng, phần thưởng sau giao chiến với manifest chiến dịch R5. Cổng lấy điều kiện từ manifest. Bản thử bật Trại và bốn cảnh Chương I. `PlatformCampaign` giữ cờ, mục tiêu, lần nhận thưởng và cấp yêu cầu. `ExplorationView` vẫn phục vụ hành trình năm chương trong luồng mặc định.
 
 ## New Game và Continue hiện tại
 
@@ -172,4 +172,4 @@ Cổng Trại/Hầm lấy vùng tương tác và điểm đến từ layout. L�
 
 `GearsmithGame` giữ atlas, shader, audio và cấu hình đã đọc của phòng thử theo vòng đời ứng dụng. Các view trong phiên chia sẻ tài nguyên này. Túi đồ, lò rèn và nhật ký nhận các hợp đồng của `CampaignPanels`. Luồng chiến dịch hiện cung cấp các hợp đồng đó qua `ExplorationView`.
 
-Phòng thử dùng `PlatformSave` với ID scene/spawn, trạng thái người chơi và sổ địch theo ID canonical. `PlatformSession` chụp và khôi phục tiến trình. Continue đọc lại cùng layout và chỉ nạp bản ghi của địch khi phòng tương ứng được mở. Ô lưu platformer tách khỏi `CampaignSave` cho tới khi chuyển xong luật nhiệm vụ và RPG.
+Platformer dùng `PlatformSave` với ID scene/spawn, trạng thái người chơi và sổ địch theo ID canonical. Schema v5 ghi thêm tiến trình nhiệm vụ, đạo cụ đã nhận, phòng đã ghé và sổ thưởng chương. Reader vẫn đọc v1–v4. `PlatformSession` chụp và khôi phục tiến trình. Continue đọc lại layout và nạp bản ghi địch theo phòng. Ô lưu platformer dùng đường dẫn riêng với `CampaignSave`.

@@ -12,7 +12,7 @@ import java.util.TreeMap;
 
 /** Điểm nghỉ và tiến trình của lát cắt platformer. */
 public final class PlatformSave {
-    private static final int VERSION = 4;
+    private static final int VERSION = 5;
     private static final String FORMAT = "ironbound-platformer";
     public final String scene, spawn, hero, family;
     public final int health, ammunition, experience;
@@ -21,6 +21,7 @@ public final class PlatformSave {
     public final float stamina, dashRecovery, attackRecovery;
     public final float[] skillPools;
     public final String[] rewarded;
+    public final String[] story;
     public final Map<String, EnemyState> enemies;
     public final Economy economy;
 
@@ -36,6 +37,15 @@ public final class PlatformSave {
                         int experience, float stamina, float dashRecovery, float attackRecovery,
                         float[] skillPools, String[] rewarded, Map<String, EnemyState> enemies,
                         boolean questStarted, boolean journalCollected, int tutorialProgress, Economy economy) {
+        this(scene, spawn, hero, family, health, ammunition, experience, stamina, dashRecovery, attackRecovery,
+            skillPools, rewarded, enemies, questStarted, journalCollected, tutorialProgress, economy, new String[0]);
+    }
+
+    public PlatformSave(String scene, String spawn, String hero, String family, int health, int ammunition,
+                        int experience, float stamina, float dashRecovery, float attackRecovery,
+                        float[] skillPools, String[] rewarded, Map<String, EnemyState> enemies,
+                        boolean questStarted, boolean journalCollected, int tutorialProgress, Economy economy, String[] story) {
+        if (story.length > 0 && economy == null) throw new IllegalArgumentException("Thiếu kho đồ của bản lưu chiến dịch");
         this.economy = economy;
         this.scene = scene;
         this.spawn = spawn;
@@ -52,6 +62,7 @@ public final class PlatformSave {
         this.attackRecovery = attackRecovery;
         this.skillPools = Arrays.copyOf(skillPools, skillPools.length);
         this.rewarded = Arrays.copyOf(rewarded, rewarded.length);
+        this.story = Arrays.copyOf(story, story.length);
         this.enemies = Collections.unmodifiableMap(new TreeMap<>(enemies));
     }
 
@@ -88,17 +99,25 @@ public final class PlatformSave {
         boolean journalCollected = version >= 2 && flag(data, "journalCollected");
         int tutorialProgress = version >= 3 ? integer(data.require("tutorialProgress")) : 0;
         if (!PlatformTutorial.valid(tutorialProgress)) throw new IllegalArgumentException("Tiến độ hướng dẫn không hợp lệ");
+        String[] story = new String[0];
+        if (version == 5) {
+            JsonValue entries = data.require("story");
+            if (!entries.isArray()) throw new IllegalArgumentException("Tiến trình truyện không hợp lệ");
+            story = new String[entries.size];
+            index = 0;
+            for (JsonValue entry : entries) story[index++] = identifier(entry);
+        }
         return new PlatformSave(scene, spawn,
             identifier(data.require("hero")), identifier(data.require("family")), integer(data.require("health")),
             integer(data.require("ammunition")), integer(data.require("experience")), nonnegative(data.require("stamina")),
             nonnegative(data.require("dashRecovery")), nonnegative(data.require("attackRecovery")), pools, rewarded, enemies,
-            questStarted, journalCollected, tutorialProgress, version >= 4 ? Economy.parse(data.require("economy")) : null);
+            questStarted, journalCollected, tutorialProgress, version >= 4 ? Economy.parse(data.require("economy")) : null, story);
     }
 
     public String toJson() {
         JsonValue data = new JsonValue(JsonValue.ValueType.object);
         data.addChild("format", new JsonValue(FORMAT));
-        data.addChild("version", new JsonValue(economy == null ? 3 : VERSION));
+        data.addChild("version", new JsonValue(economy == null ? 3 : story.length == 0 ? 4 : VERSION));
         data.addChild("scene", new JsonValue(scene));
         data.addChild("spawn", new JsonValue(spawn));
         data.addChild("hero", new JsonValue(hero));
@@ -127,7 +146,18 @@ public final class PlatformSave {
         }
         data.addChild("enemies", states);
         if (economy != null) data.addChild("economy", economy.encode());
+        if (story.length > 0) {
+            JsonValue entries = new JsonValue(JsonValue.ValueType.array);
+            for (String entry : story) entries.addChild(new JsonValue(entry));
+            data.addChild("story", entries);
+        }
         return data.toJson(JsonWriter.OutputType.json);
+    }
+
+    public boolean hasStoryFlag(String id) {
+        if ("quest_ember_started".equals(id)) return questStarted;
+        for (String entry : story) if (entry.equals("flag/" + id)) return true;
+        return false;
     }
 
     private static boolean visitedDungeon(String scene, String spawn, Map<String, EnemyState> enemies) {

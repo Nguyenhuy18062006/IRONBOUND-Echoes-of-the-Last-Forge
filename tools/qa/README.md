@@ -95,6 +95,19 @@ java --enable-native-access=ALL-UNNAMED -cp "$review;$libs" R531ReviewCapture 0 
 
 Hai số đầu chọn lớp 0–3 và họ 1 (Bow) hoặc 2 (Magic). Mỗi lượt kiểm bốn ca gồm đánh thường và tích lực ở hai hướng. Log `GROUND_VFX` ghi vị trí hiệu ứng và điểm phát vật phóng. Ca này kiểm frame và điểm đặt VFX.
 
+## Chương I platformer
+
+Replay LWJGL3 dùng vị trí và trạng thái địch bố trí riêng để kiểm cổng theo nhiệm vụ, hai bẫy, phòng ẩn, phần thưởng, ký ức, Continue và sổ thưởng. Replay WebGL dùng bản lưu v5 tạo ra từ lượt Desktop trong một hồ sơ Chrome riêng. Chọn thư mục mới cho mỗi lượt.
+
+```powershell
+$review = 'build/qa/chapter-one'
+$libs = 'frontend/lwjgl3/build/install/lwjgl3/lib/*'
+New-Item -ItemType Directory -Force "$review/classes" | Out-Null
+javac -encoding UTF-8 -cp $libs -d "$review/classes" tools/qa/ReviewBench.java tools/qa/R531ReviewCapture.java tools/qa/ReviewChapterOne.java
+java --enable-native-access=ALL-UNNAMED -cp "$review/classes;$libs" ReviewChapterOne "$review/desktop"
+python -X utf8 tools/qa/run_web_smoke.py --chapter-one-save "$review/desktop/chapter-one.json" --output "$review/web"
+```
+
 ## WebGL
 
 Máy chủ HTTP cục bộ phục vụ `frontend/html/build/standalone` cùng `dev.html` cho Developer Mode. Mở Chrome với hồ sơ kiểm thử riêng, `--window-size=960,540` và `--remote-debugging-port=19491`. Chạy bằng Node có WebSocket tích hợp và Python có Pillow.

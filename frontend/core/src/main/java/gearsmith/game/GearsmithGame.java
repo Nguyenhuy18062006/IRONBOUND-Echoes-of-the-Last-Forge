@@ -84,6 +84,7 @@ public final class GearsmithGame extends ApplicationAdapter {
     private float forgeScroll;
     private R5Audio audio;
     private CinematicView cinematic;
+    private Screen memoryReturn = Screen.CAMPAIGN;
     private R5ClassSelection classes;
     private R5InventoryView inventory;
     private R5JournalView journal;
@@ -290,6 +291,7 @@ public final class GearsmithGame extends ApplicationAdapter {
                             show(Screen.BOUNTY_RESULT);
                             notice = bountyResult;
                         } else if (pending != null) {
+                            memoryReturn = Screen.CAMPAIGN;
                             cinematic.start(pending);
                             show(Screen.MEMORY);
                         } else handleSceneRequest(exploration.takeRequest());
@@ -518,6 +520,14 @@ public final class GearsmithGame extends ApplicationAdapter {
 
     private void handlePlatformerService() {
         if (platformerRoom.rpg().takeSaveDirty()) savePreview();
+        String pending = platformerRoom.pendingCinematic();
+        if (pending != null) {
+            if (cinematic == null) cinematic = new CinematicView(assets, pixel, menuArt, settings, WIDTH, HEIGHT);
+            cinematic.start(pending);
+            memoryReturn = Screen.PLATFORMER_ROOM;
+            show(Screen.MEMORY);
+            return;
+        }
         String request = platformerRoom.takeServiceRequest();
         if ("open_forge".equals(request)) openForge();
         else if ("open_shop".equals(request) || "talk_merchant".equals(request)) openInventory(R5InventoryView.Mode.SHOP);
@@ -756,9 +766,14 @@ public final class GearsmithGame extends ApplicationAdapter {
                 classes = new R5ClassSelection(assets, menuArt, WIDTH, HEIGHT);
                 show(Screen.CLASS_SELECTION);
             } else if (flag != null && screen == Screen.MEMORY) {
-                exploration.remember(flag);
-                saveCampaign();
-                show(Screen.CAMPAIGN);
+                if (memoryReturn == Screen.PLATFORMER_ROOM) {
+                    platformerRoom.finishCinematic(flag);
+                    savePreview();
+                } else {
+                    exploration.remember(flag);
+                    saveCampaign();
+                }
+                show(memoryReturn);
                 return;
             } else if (flag != null) {
                 beginCampaign(classes.selected(), flag);

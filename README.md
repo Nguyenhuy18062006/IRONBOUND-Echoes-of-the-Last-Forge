@@ -4,9 +4,9 @@ IRONBOUND là game hành động nhập vai chơi đơn nhìn ngang, lấy bối
 
 ## Trạng thái bản thử R5.3.2
 
-Bản thử gồm Trại Tro Tàn và lối vào Hầm ngục. Hai cảnh dùng cùng vật lý platformer 120 Hz, gồm trọng lực, nhảy, lướt, thang, bục một chiều và va chạm. Bốn lớp là Smith, Runebound Warrior, Rogue Gunner và Gadgeteer.
+Bản thử gồm Trại Tro Tàn và bốn cảnh Chương I. Các cảnh dùng vật lý platformer 120 Hz, gồm trọng lực, nhảy, lướt, thang, bục một chiều và va chạm. Bốn lớp là Smith, Runebound Warrior, Rogue Gunner và Gadgeteer.
 
-Dùng phím tương tác tại cổng để đi giữa hai phòng. Bản thử có túi đồ, cửa hàng, kho, lò rèn và ô Save/Continue riêng. Hội thoại chiến dịch và hành trình năm chương hiện nằm trong R5.1. Xem trạng thái từng phần và kết quả kiểm thử trong [sổ tiến độ](docs/PROGRESS.md).
+Dùng phím tương tác tại cổng để chuyển phòng. Bản thử có tuyến Hầm ngục tới Cai Ngục, phòng ẩn, ký ức Chương I, túi đồ, cửa hàng, kho, lò rèn và ô Save/Continue riêng. Hành trình đủ năm chương hiện nằm trong R5.1. Xem trạng thái từng phần và kết quả kiểm thử trong [sổ tiến độ](docs/PROGRESS.md).
 
 ## Build từ bản clone sạch
 
@@ -47,7 +47,7 @@ $webRoot = (Resolve-Path frontend/html/build/standalone).Path
 java -m jdk.httpserver -b 127.0.0.1 -p 8091 -d $webRoot
 ```
 
-Trang standalone mặc định mở chiến dịch R5. Cách mở và chạy replay hai phòng platformer trên Chrome có trong [hướng dẫn QA](tools/qa/README.md).
+Trang standalone mặc định mở chiến dịch R5. Cách mở và chạy replay platformer trên Chrome có trong [hướng dẫn QA](tools/qa/README.md).
 
 ## Điều khiển phòng thử
 

@@ -64,7 +64,7 @@ public final class PlatformRpg implements CampaignPanels.Inventory, CampaignPane
         PlatformRpg rpg = new PlatformRpg(campaign, hero, save.family);
         rpg.load(save.economy);
         rpg.gear.validate(campaign, rpg.items, save.hero, rpg.nativeSchool,
-            flag -> "quest_ember_started".equals(flag) && save.questStarted);
+            save::hasStoryFlag);
         if (!rpg.school.equals(rpg.equippedSchool()) || (rpg.items.containsKey(rpg.journalItem()) != save.journalCollected)) {
             throw new IllegalArgumentException("Trang bị hoặc nhật ký platformer không khớp bản lưu");
         }
@@ -193,7 +193,13 @@ public final class PlatformRpg implements CampaignPanels.Inventory, CampaignPane
         return true;
     }
 
-    private int chapter() { return session.questStarted() ? 1 : 0; }
+    private int chapter() {
+        if (session.hasFlag("smith_identity_revealed")) return 5;
+        if (session.hasFlag("furnace_overseer_defeated_and_energy_key_collected")) return 4;
+        if (session.hasFlag("grove_sentinel_defeated_and_coordinates_collected")) return 3;
+        if (session.hasFlag("jailer_defeated_and_ember_collected")) return 2;
+        return session.questStarted() ? 1 : 0;
+    }
 
     @Override public boolean acceptsPurchase(JsonValue item) {
         String required = item.getString("requiredBossFlag", null);
@@ -248,6 +254,25 @@ public final class PlatformRpg implements CampaignPanels.Inventory, CampaignPane
         items.put(id, items.getOrDefault(id, 0) + amount);
         return true;
     }
+
+    boolean grantStoryItem(String id, int amount) {
+        if (!grant(id, amount)) return false;
+        saveDirty = true;
+        return true;
+    }
+
+    void grantChapterItems(JsonValue grants) {
+        for (JsonValue grant : grants) {
+            if ("coin".equals(grant.name)) gold += Math.min(Integer.MAX_VALUE - gold, grant.asInt());
+            else {
+                int space = catalog.require(grant.name).getInt("maxStack") - ownedCount(grant.name);
+                if (space > 0) grant(grant.name, Math.min(space, grant.asInt()));
+            }
+        }
+        saveDirty = true;
+    }
+
+    void storyChanged() { saveDirty = true; }
 
     private boolean consume(String id) {
         int count = items.getOrDefault(id, 0);

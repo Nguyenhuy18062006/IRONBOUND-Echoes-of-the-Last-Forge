@@ -1,12 +1,27 @@
 # Tiến độ thực tế
 
+## R5.3.2 · M5, tuyến Chương I platformer
+
+Kế thừa `562fdc8`. Bản thử mở thêm `holding_hall`, `secret_vault` và `jailer_arena`. `PlatformSceneData` đối chiếu đủ 19 ID cảnh, chỉ số đạo cụ, vị trí địch và điều kiện cổng với manifest gốc. Save v5 thêm sổ cờ truyện, phòng đã ghé, đạo cụ và thưởng chương. Reader tiếp tục nhận v1–v4.
+
+| Hạng mục | Kết quả |
+| --- | --- |
+| Chương I | Nối cờ dọn Hầm, cần gạt, chìa khóa, phòng ẩn, Cai Ngục, Mảnh Tàn Lửa, ký ức và phần thưởng tại Trại. Chọn vị trí mảnh thưởng trên sàn đấu và thông số thử cho hai bẫy dựa trên layout có sẵn. Vùng cảnh báo và sát thương của bẫy chạy cùng đồng hồ mô phỏng. Pose động của chông chờ đợt đối chiếu art. |
+| Mô phỏng | **PASS** `:core:r521Regression`. Kiểm đủ 19 layout, từ chối layout bỏ điều kiện cổng, bẫy chỉ gây sát thương sau báo chiêu và không đánh xuyên tầng. |
+| Desktop | **PASS render và thao tác với fixture.** `ReviewChapterOne` thử năm cảnh, hai bẫy thật, cổng khóa, hai vật chứng nhánh ẩn, bỏ qua ký ức, đóng và mở lại phiên từ save v5, nhận ấn rèn và xu một lần. Ca này đặt trước tọa độ và trạng thái địch. [Log](../build/qa/r532-final/m5-chapter1/runtime-verified/result.log) · [Cách chạy](../tools/qa/README.md#chương-i-platformer). |
+| WebGL | **PASS render và thao tác với fixture.** Chrome qua HTTP kiểm tiếp tục save v4, nghỉ tại Trại, nạp save v5 của lượt Desktop, đi qua cửa phòng ẩn với phím A/F và lưu lại đúng cờ truyện. [Log và ảnh](../build/qa/r532-final/m5-chapter1/web-verified). |
+| Build và tài nguyên | **PASS** `:core:r521Regression :lwjgl3:installDist :html:standalone`. JAR Desktop và Web cùng có 323 tệp runtime. Replay Rogue Magic ở chỉ số gốc qua lại tuyến hai phòng với 54 XP. [Build](../build/qa/r532-final/m5-chapter1/build-verified.log) · [Runtime](../build/qa/r532-final/m5-chapter1/runtime-assets.log) · [Replay](../build/qa/r532-final/m5-chapter1/opening-regression/result.log). |
+
+Đã đối chiếu DOCX truyện nguồn với `r5/assets.json` và layout. **Còn mở** lượt chơi Chương I ở chỉ số chuẩn, hội thoại NPC đầy đủ, các hợp đồng săn quái để đạt cấp mở Chương II, 14 cảnh còn lại và ba kết thúc trong platformer. Cây tài nguyên và luồng R5.1 tiếp tục phục vụ các chương chưa chuyển. M6 và M7 chờ hoàn thành chiến dịch. `IRONBOUND_CHAPTERS_LOADING.zip` vẫn chưa có bản đọc được ở các vị trí đã kiểm tra.
+
 ## R5.3.2 · M4, hình học vật phóng mặt đất
 
-Kế thừa `f955dc8`, `da96284` và `bafd9f4` sau mốc bàn giao `c38c7f9`. Forge đã có năm nghiệp vụ và bằng chứng bên dưới. Chưa tìm thấy `IRONBOUND_FORGE_UI_CODEX.md` trong workspace, lịch sử Git hoặc Drive kết nối nên chưa đối chiếu được tài liệu này.
+Kế thừa `f955dc8`, `da96284` và `bafd9f4` sau mốc bàn giao `c38c7f9`. Forge đã có năm nghiệp vụ và bằng chứng bên dưới. Chủ dự án đã cung cấp nội dung chỉ thị Forge trong phiên này để đối chiếu nghiệm thu.
 
 - Bow, Magic và ba nhịp Rogue Native dùng điểm nhả từ frame đang vẽ cho mô phỏng và VFX. Đạn hạ góc về quái thấp trước mặt trên cùng sàn, kể cả khi quái áp sát ngay dưới nòng. Va chạm quét theo đường bay, kiểm tường và bục. Hai viên Rogue giữ ID riêng và dùng chung điểm nhả của pose một nòng.
 - **PASS mô phỏng và build Desktop/Web** với `:core:r521Regression :lwjgl3:installDist :html:standalone`. Ca mới kiểm hai hướng, áp sát, ngoài tầm, quái sau lưng, khác tầng, tường và mục tiêu lộ thân phía trên vật cản. [Build](../build/qa/r532-final/m4-projectiles/build-final.log).
 - **PASS gameplay Desktop 9/9 tổ hợp bị ảnh hưởng.** `ReviewOpeningPlay` chạy bốn lớp Bow, bốn lớp Magic và Rogue Native qua Trại–Hầm–Trại. Mỗi lượt hạ ba chuột ở HP gốc, nhận đúng 54 XP và nghỉ hồi HP tại Trại. Ba Native còn lại kế thừa ma trận bên dưới. [Replay và ảnh](../build/qa/r532-final/m4-projectiles).
+- **PASS 32/32 replay Desktop** Bow và Magic đánh thường, tích lực ở hai hướng. `R531ReviewCapture --ground-release` đối chiếu frame, socket, điểm xuất phát mô phỏng và điểm VFX. [Replay `final-ground-*`](../build/qa/r532-final/m4-projectiles).
 - **PASS render và input Chrome WebGL.** `python -X utf8 tools/qa/run_web_smoke.py --air-bow --output build/qa/r532-final/m4-projectiles/final-web-air`. Chrome qua HTTP chọn cung, nhảy và nhả chuột. [Log](../build/qa/r532-final/m4-projectiles/final-web-air/result.log).
 - **Đợt nghiệm thu cuối:** rà pose và VFX của tích lực/đòn trên không Rogue Native, kỹ năng phóng và bình Gadgeteer, đối chiếu âm thanh, hiệu năng và trình bày ở các cảnh chiến dịch. Các ca cũ có bằng chứng ở từng checkpoint bên dưới.
 

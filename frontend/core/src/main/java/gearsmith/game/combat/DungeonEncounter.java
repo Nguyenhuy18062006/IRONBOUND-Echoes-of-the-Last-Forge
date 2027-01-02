@@ -500,16 +500,28 @@ public final class DungeonEncounter {
                 guarding = false;
             }
         }
+        damagePlayer(amount);
+        if (rat.attack.slowSeconds > 0) {
+            slowFraction = rat.attack.slowFraction;
+            slowRemaining = rat.attack.slowSeconds;
+        }
+    }
+
+    public boolean receiveHazard(int power, boolean thermal, DodgeAction dodge) {
+        if (health == 0 || hurtRemaining > 0 || dodge.invulnerable()) return false;
+        int amount = damage(power, 1, defense);
+        if (thermal) amount = Math.max(1, Math.round(amount * (1 - thermalResistance)));
+        damagePlayer(amount);
+        return true;
+    }
+
+    private void damagePlayer(int amount) {
         if (shieldTime > 0 && shield > 0) {
             int absorbed = Math.min(shield, amount);
             shield -= absorbed;
             amount -= absorbed;
         }
         health = Math.max(0, health - amount);
-        if (rat.attack.slowSeconds > 0) {
-            slowFraction = rat.attack.slowFraction;
-            slowRemaining = rat.attack.slowSeconds;
-        }
         reloadRemaining = 0;
         hurtRemaining = HURT_IMMUNITY;
     }
