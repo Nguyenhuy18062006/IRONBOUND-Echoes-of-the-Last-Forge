@@ -1,5 +1,18 @@
 # Tiến độ thực tế
 
+## Chương II theo input và lát cắt Chương III
+
+Kế thừa `9ad33de9c51be7b517c557253ca433ae9fb9654a` đã xác minh trên GitHub. Platformer mở 13/19 cảnh, thêm `mine_entry`, `mine_pressure_hall`, `mine_cooling_station` và `mine_boss`. Cổng mỏ dùng cờ Grove Sentinel và cấp 9. Van làm nguội tắt cả hai bẫy của nhánh phụ qua cờ `coolant_flow_restored`. Thông số bẫy nhiệt dùng vùng va chạm và thời gian báo chiêu cùng chuẩn với hơi nóng Chương I. Bẫy ở hành lang tắt sau khi điều áp và dọn phòng.
+
+| Phạm vi | Kết quả |
+| --- | --- |
+| Chương II ở chỉ số gốc | **PASS replay input LWJGL3.** Rogue Native Continue từ lượt Chương I có phòng bí mật. Một lượt đi qua Nhà kính và ghi save thật tại cửa Sentinel, lượt tiếp theo Continue từ save đó và hạ Sentinel đủ 520 HP. Nhặt tọa độ, xem ký ức bằng thao tác game và thắng một hợp đồng Rừng Câm. XP 1.328 → 1.658, đủ ngưỡng 1.620 mở Mỏ Tro Đỏ. [Đường đi](../build/qa/f8bfc58-forest-play/route.log) · [Sentinel và hợp đồng](../build/qa/f8bfc58-forest-play/resume-muted.log). |
+| Chương III trên Desktop | **PASS fixture LWJGL3.** Mở cổng từ save cấp 9. Kiểm xe quặng và vật chứng, bẫy ở ba phòng, van tắt nhiệt trên hai tầng, Rune Băng và bộ sửa chữa, chìa dẫn năng lượng sau boss, ký ức và thưởng tại Trại. Ca này bố trí vị trí và HP địch. [Log](../build/qa/f8bfc58-chapter-three/desktop.log). |
+| Chương III trên Web | **PASS render và input Chrome.** Mở tuyến mỏ qua lính gác, lưu và tiếp tục ở `mine_entry`, qua cổng về Trại. [Log và ảnh](../build/qa/f8bfc58-chapter-three/web). |
+| Build và tài nguyên | **PASS** `:core:r521Regression :lwjgl3:installDist :html:standalone` và `git diff --check`. Trình kiểm asset xác nhận 323 tệp runtime trên Desktop và Web. Các replay này kiểm thao tác và render ở chế độ tắt tiếng. [Build](../build/qa/f8bfc58-chapter-three/build.log) · [Lệnh chạy](../tools/qa/README.md#chương-iii-platformer). |
+
+**Tiếp theo.** Chơi toàn Chương III ở chỉ số gốc và kiểm hợp đồng Mỏ Tro Đỏ trước cổng cấp 13. Còn sáu cảnh Chương IV–V, ba kết thúc, nghe phối âm, tranh loading và luồng phát hành.
+
 ## Chương I theo input và lát cắt Chương II
 
 Kế thừa checkpoint `ccec8ae1753529c1ec2444f6ba24da9b3f3aa78f` đã xác minh trên GitHub. Platformer hiện chuyển được 9/19 cảnh. Chương II mở `forest_entry`, `forest_relay_path`, `forest_glasshouse` và `forest_boss` qua lính gác tại Trại. Lối nhà kính là nhánh tùy chọn. Đã nối vật chứng trạm dẫn, tọa độ sau Grove Sentinel, ký ức và thưởng khi về Trại. Dùng tranh nền đã đóng gói cho nhà kính và đấu trường. Bào tử dùng thông số mô phỏng trong layout và đèn cảnh báo. Trạng thái relay đã kích hoạt dùng biến đổi màu của sprite có sẵn.

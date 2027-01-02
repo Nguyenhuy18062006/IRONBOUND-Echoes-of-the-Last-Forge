@@ -23460,6 +23460,7 @@
       "decode_full_memory": "memory_console_decoded",
       "project_memory": "memory_projector_active",
       "open_lore_chest": null,
+      "break_cart": null,
       "clear_roots": null,
       "activate_relay": null,
       "regulate_pressure": null,

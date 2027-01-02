@@ -13,8 +13,11 @@ import gearsmith.game.application.PlatformTutorial.Lesson;
 import gearsmith.game.combat.DungeonEncounter;
 import gearsmith.game.scene.PlatformerView;
 import gearsmith.game.platformer.PlatformMotion;
+import gearsmith.game.platformer.PlatformWorld;
 import gearsmith.desktop.DesktopSaveStore;
+import java.io.IOException;
 import java.lang.reflect.Proxy;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.HashSet;
 import java.util.Set;
@@ -25,7 +28,10 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
     private final String hero, output;
     private final int family;
     private final boolean chapter, secret;
+    private final Path forestSave;
+    private final DesktopSaveStore routeSave;
     private ChapterStep chapterStep = ChapterStep.HALL_ENTRANCE;
+    private ForestStep forestStep = ForestStep.REST;
     private final Set<Integer> held = new HashSet<>();
     private int pressed = -1, jump, stage, tick, lastHp, lastXp, ammoBeforeRest, healthBeforeRest;
     private boolean mouse, lastMouse, guard;
@@ -37,19 +43,27 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
         RETURN, REST, BOARD, CONTRACT, VARIANT, WAVES
     }
 
-    private ReviewOpeningPlay(String hero, String output, int family, boolean chapter, boolean secret) {
+    private enum ForestStep {
+        REST, GUIDE, ENTER, CLEAR_ENTRY, ROOTS, RELAY_GATE, CLEAR_RELAY, RECORD, RELAY,
+        GREENHOUSE_LEVER, GREENHOUSE_GATE, CLEAR_GREENHOUSE, GREENHOUSE_RELAY, EARTH, SPRING, GREENHOUSE_EXIT,
+        BOSS_GATE, SENTINEL, COORDINATES, RETURN, HUNT_REST, BOARD, CONTRACT, VARIANT, WAVES
+    }
+
+    private ReviewOpeningPlay(String hero, String output, int family, boolean chapter, boolean secret, Path forestSave) {
         this.hero = hero;
         this.output = output;
         this.family = family;
         this.chapter = chapter;
         this.secret = secret;
-        game = chapter ? GearsmithGame.platformerPreview(false, new DesktopSaveStore(Paths.get(output, "route.json")))
-            : GearsmithGame.platformerPreview(family != 0);
+        this.forestSave = forestSave;
+        routeSave = chapter || forestSave != null ? new DesktopSaveStore(Paths.get(output, "route.json")) : null;
+        game = routeSave == null ? GearsmithGame.platformerPreview(family != 0) : GearsmithGame.platformerPreview(false, routeSave);
     }
 
     public static void main(String[] args) {
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
         config.setInitialVisible(false);
+        config.disableAudio(true);
         int width = args.length > 2 ? Integer.parseInt(args[2]) : 960;
         config.setWindowedMode(width, width * 9 / 16);
         config.setForegroundFPS(0);
@@ -59,17 +73,23 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
         if (family < 0 || family > 2) throw new IllegalArgumentException("Họ vũ khí phải từ 0 đến 2");
         boolean secret = args.length > 4 && "--chapter-lore".equals(args[4]);
         boolean chapter = secret || args.length > 4 && "--chapter".equals(args[4]);
-        if (chapter && (!"hero.rogue".equals(args[0]) || family != 0)) {
-            throw new IllegalArgumentException("Replay Chương I dùng Rogue Native");
+        Path forestSave = args.length > 5 && "--forest".equals(args[4]) ? Paths.get(args[5]) : null;
+        if ((chapter || forestSave != null) && (!"hero.rogue".equals(args[0]) || family != 0)) {
+            throw new IllegalArgumentException("Replay chiến dịch dùng Rogue Native");
         }
-        new Lwjgl3Application(new ReviewOpeningPlay(args[0], args[1], family, chapter, secret), config);
+        new Lwjgl3Application(new ReviewOpeningPlay(args[0], args[1], family, chapter, secret, forestSave), config);
     }
 
     private PlatformerView view() { return (PlatformerView) ReviewBench.get(game, "platformerRoom"); }
 
     @Override public void create() {
+        if (forestSave != null) {
+            if (routeSave.read() != null) throw new IllegalArgumentException("Chọn thư mục QA mới cho lượt Rừng");
+            try { routeSave.write(java.nio.file.Files.readString(forestSave)); }
+            catch (IOException error) { throw new IllegalArgumentException("Không đọc được save đã qua Chương I", error); }
+        }
         game.create();
-        if (!chapter) view().selectHero(hero);
+        if (routeSave == null) view().selectHero(hero);
         Input input = Gdx.input;
         Graphics graphics = Gdx.graphics;
         Gdx.input = (Input) Proxy.newProxyInstance(Input.class.getClassLoader(), new Class<?>[] {Input.class},
@@ -85,6 +105,16 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
             (proxy, method, args) -> method.getName().equals("getDeltaTime") ? PlatformMotion.STEP
                 : method.invoke(graphics, args));
         if (chapter) startChapter();
+        if (forestSave != null) {
+            tap(Input.Keys.DOWN);
+            tap(Input.Keys.ENTER);
+            if (!hero.equals(view().heroId()) || !"PLATFORMER_ROOM".equals(screen())) {
+                throw new AssertionError("Continue phải dùng save Rogue Native ở Trại");
+            }
+            PlatformSession resumed = (PlatformSession) ReviewBench.get(view(), "session");
+            if ("forest_boss".equals(resumed.currentScene())) forestStep = ForestStep.SENTINEL;
+            else if (!"camp".equals(resumed.currentScene())) throw new AssertionError("Cần ô lưu tại Trại hoặc trước Sentinel");
+        }
     }
 
     private void startChapter() {
@@ -179,6 +209,13 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
         PlatformMotion motion = session.motion();
         float delta = enemy.x - motion.x();
         int facing = delta >= 0 ? 1 : -1;
+        if (enemy.windup > 0 && !enemy.attack.blockable && enemy.windup < (enemy.boss() ? 0.43f : 0.6f)) {
+            if (enemy.attack.hits(motion.x() - enemy.zoneX, motion.y() - enemy.zoneY, enemy.aimX, enemy.aimY)) {
+                held.add(facing > 0 ? Input.Keys.A : Input.Keys.D);
+                if (enemy.windup < 0.13f) pressed = Input.Keys.SHIFT_LEFT;
+            }
+            return;
+        }
         if (encounter.ammunition() < 2) {
             if (!encounter.reloading() && !encounter.actionLocked()) {
                 if (Math.abs(delta) < 85 && motion.x() > 130 && motion.x() < 1400) {
@@ -191,10 +228,6 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
         if (enemy.windup > 0 && enemy.attack.hits(motion.x() - enemy.zoneX, motion.y() - enemy.zoneY, enemy.aimX, enemy.aimY)) {
             if (enemy.attack.blockable && enemy.windup < 0.12f && motion.facing() == facing && !encounter.actionLocked()) {
                 guard = true;
-                return;
-            } else if (!enemy.attack.blockable) {
-                held.add(facing > 0 ? Input.Keys.A : Input.Keys.D);
-                if (enemy.windup < 0.13f) pressed = Input.Keys.SHIFT_LEFT;
                 return;
             }
         }
@@ -331,6 +364,158 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
         lastXp = session.progression().experience();
     }
 
+    private void floorAction(PlatformMotion motion, float targetX, float targetY) {
+        if (motion.y() == targetY && motion.grounded()) {
+            goTo(motion, targetX, 25);
+        } else moveToFloor(motion, targetY);
+    }
+
+    private void moveToFloor(PlatformMotion motion, float targetY) {
+        if (motion.y() < targetY) {
+            dropToGround(motion);
+        } else if (motion.climbing()) {
+            held.add(Input.Keys.W);
+        } else if (motion.grounded()) {
+            PlatformWorld.Ladder[] ladders = (PlatformWorld.Ladder[]) ReviewBench.get(view(), "ladders");
+            for (PlatformWorld.Ladder ladder : ladders) {
+                if (ladder.bottom == motion.y() && ladder.top >= targetY) {
+                    climbTo(motion, ladder.x);
+                    return;
+                }
+            }
+            throw new AssertionError("Không có thang từ " + motion.y() + " đến " + targetY);
+        }
+    }
+
+    private void clearForestRoom(PlatformSession session) {
+        DungeonEncounter.Rat[] enemies = session.encounter().rats();
+        for (int i = 0; i < enemies.length; i++) {
+            if (enemies[i].hp <= 0) continue;
+            PlatformMotion motion = session.motion();
+            if (motion.y() != enemies[i].y || !motion.grounded()) moveToFloor(motion, enemies[i].y);
+            else fightChapter(session, i);
+            break;
+        }
+    }
+
+    private void playForest(PlatformSession session) {
+        PlatformMotion motion = session.motion();
+        DungeonEncounter encounter = session.encounter();
+        ForestStep previous = forestStep;
+        switch (forestStep) {
+            case REST, HUNT_REST -> {
+                if (encounter.health() == encounter.maxHealth()) forestStep = forestStep == ForestStep.REST ? ForestStep.GUIDE : ForestStep.BOARD;
+                else goTo(motion, 949, 18);
+            }
+            case GUIDE -> {
+                if ("ROUTES".equals(screen())) forestStep = ForestStep.ENTER;
+                else goTo(motion, 1578, 25);
+            }
+            case ENTER -> {
+                if ("forest_entry".equals(session.currentScene())) forestStep = ForestStep.CLEAR_ENTRY;
+                else pressed = Input.Keys.ENTER;
+            }
+            case CLEAR_ENTRY, CLEAR_RELAY, CLEAR_GREENHOUSE, SENTINEL -> {
+                if (encounter.cleared()) forestStep = ForestStep.values()[forestStep.ordinal() + 1];
+                else clearForestRoom(session);
+            }
+            case ROOTS -> {
+                if (session.hasFlag("forest_entry_clear_and_roots_cleared")) forestStep = ForestStep.RELAY_GATE;
+                else floorAction(motion, 1540, 610);
+            }
+            case RELAY_GATE -> {
+                if ("forest_relay_path".equals(session.currentScene())) forestStep = ForestStep.CLEAR_RELAY;
+                else floorAction(motion, 1719, 610);
+            }
+            case RECORD -> {
+                if (session.hasFlag("relay_record_collected")) forestStep = ForestStep.RELAY;
+                else floorAction(motion, 1009, 610);
+            }
+            case RELAY -> {
+                if (session.hasFlag("relay_activated_and_path_clear")) forestStep = ForestStep.GREENHOUSE_LEVER;
+                else floorAction(motion, 1269, 610);
+            }
+            case GREENHOUSE_LEVER -> {
+                if (session.hasFlag("greenhouse_route_open")) forestStep = ForestStep.GREENHOUSE_GATE;
+                else floorAction(motion, 832, 610);
+            }
+            case GREENHOUSE_GATE -> {
+                if ("forest_glasshouse".equals(session.currentScene())) forestStep = ForestStep.CLEAR_GREENHOUSE;
+                else floorAction(motion, 832, 210);
+            }
+            case GREENHOUSE_RELAY -> {
+                if (session.hasFlag("glasshouse_relay_active")) forestStep = ForestStep.EARTH;
+                else floorAction(motion, 948, 610);
+            }
+            case EARTH -> {
+                if (session.hasFlag("glasshouse_rune_collected")) forestStep = ForestStep.SPRING;
+                else floorAction(motion, 1006, 610);
+            }
+            case SPRING -> {
+                if (session.hasFlag("glasshouse_spring_collected")) forestStep = ForestStep.GREENHOUSE_EXIT;
+                else floorAction(motion, 740, 410);
+            }
+            case GREENHOUSE_EXIT -> {
+                if ("forest_relay_path".equals(session.currentScene())) forestStep = ForestStep.BOSS_GATE;
+                else floorAction(motion, 65, 610);
+            }
+            case BOSS_GATE -> {
+                if ("forest_boss".equals(session.currentScene())) {
+                    if (encounter.rats()[0].hp != encounter.rats()[0].maxHealth) throw new AssertionError("Grove Sentinel phải bắt đầu đủ HP");
+                    forestStep = ForestStep.SENTINEL;
+                } else if (!reloadBetweenFights(encounter)) floorAction(motion, 1498, 210);
+            }
+            case COORDINATES -> {
+                if (session.hasFlag("grove_sentinel_defeated_and_coordinates_collected")) forestStep = ForestStep.RETURN;
+                else goTo(motion, 1120, 36);
+            }
+            case RETURN -> {
+                if ("MEMORY".equals(screen())) pressed = Input.Keys.SPACE;
+                else if ("camp".equals(session.currentScene())) forestStep = ForestStep.HUNT_REST;
+                else goTo(motion, 1471, 22);
+            }
+            case BOARD -> {
+                if ("BOUNTIES".equals(screen())) {
+                    pressed = Input.Keys.DOWN;
+                    forestStep = ForestStep.CONTRACT;
+                } else goTo(motion, 1008, 16);
+            }
+            case CONTRACT -> {
+                if ("BOUNTY_VARIANTS".equals(screen())) forestStep = ForestStep.VARIANT;
+                else pressed = Input.Keys.ENTER;
+            }
+            case VARIANT -> {
+                if ("forest_relay_path".equals(session.currentScene())) forestStep = ForestStep.WAVES;
+                else pressed = Input.Keys.ENTER;
+            }
+            case WAVES -> {
+                if ("BOUNTY_RESULT".equals(screen())) {
+                    if (session.meetsGateRequirement("mine_entry", null)) {
+                        if (!session.hasFlag("memory_2_seen") || !session.hasFlag("relay_record_collected")
+                            || session.rpg().ownedCount("earth_rune") != 1) throw new AssertionError("Thiếu vật chứng Chương II");
+                        capture("forest-bounty-result");
+                        System.out.printf("PASS Chương II, Nhà kính và hợp đồng bằng input. HP=%d, XP=%d%n", encounter.health(),
+                            session.progression().experience());
+                        Gdx.app.exit();
+                    } else {
+                        pressed = Input.Keys.ENTER;
+                        forestStep = ForestStep.HUNT_REST;
+                    }
+                } else clearForestRoom(session);
+            }
+        }
+        if (previous != forestStep || tick % 240 == 0 || encounter.health() != lastHp || session.progression().experience() != lastXp) {
+            System.out.printf("FOREST %d %s %s x=%.1f y=%.1f HP=%d XP=%d%n", tick, forestStep, session.currentScene(),
+                motion.x(), motion.y(), encounter.health(), session.progression().experience());
+            if (forestStep == ForestStep.SENTINEL) {
+                DungeonEncounter.Rat boss = encounter.rats()[0];
+                System.out.printf("SENTINEL x=%.1f HP=%d ammo=%d/%d%n", boss.x, boss.hp, encounter.ammunition(), encounter.magazineCapacity());
+            }
+        }
+        lastHp = encounter.health();
+        lastXp = session.progression().experience();
+    }
+
     @Override public void render() {
         held.clear();
         pressed = -1;
@@ -346,6 +531,12 @@ public final class ReviewOpeningPlay extends ApplicationAdapter {
         }
         if (family != 0 && tick == 7 && (int) ReviewBench.get(view(), "family") != family)
             throw new AssertionError("Developer Menu chưa chọn đúng họ vũ khí");
+        if (forestSave != null) {
+            if (encounter.health() <= 0 || tick++ > 27_000) throw new AssertionError("Rừng dừng tại " + forestStep);
+            playForest(session);
+            game.render();
+            return;
+        }
         if (encounter.health() <= 0 || tick++ > (chapter ? 22_000 : 4300)) throw new AssertionError("stage=" + stage + "/" + chapterStep + " x=" + motion.x()
             + " y=" + motion.y() + " hp=" + encounter.health() + " xp=" + session.progression().experience());
         if (chapter && stage == 8) {

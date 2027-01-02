@@ -393,7 +393,10 @@ public final class PlatformSession implements CampaignPanels.Journal {
         boolean weaponInput = available && committedRune == null;
         combat.step(motion, dodge, primary && weaponInput, secondary && weaponInput, secondaryHeld && weaponInput,
             guard && available, reload && committedRune == null && (rpg == null || !rpg.healing()));
-        for (PlatformHazard hazard : hazards) hazard.step(motion, encounter, dodge);
+        for (PlatformHazard hazard : hazards) {
+            if (hazard.disabledBy != null && hasFlag(hazard.disabledBy)) hazard.reset();
+            else hazard.step(motion, encounter, dodge);
+        }
         if (!tutorial.complete()) {
             if (encounter.attackCommitted() && !encounter.counterSwing()) {
                 tutorial.record(encounter.heavySwing() ? Lesson.CHARGE : Lesson.ATTACK);

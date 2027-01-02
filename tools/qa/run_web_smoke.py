@@ -18,6 +18,7 @@ mode.add_argument('--forge', action='store_true')
 mode.add_argument('--forge-save', type=Path, help='Bản lưu fixture từ ReviewControls532 forge-late')
 mode.add_argument('--chapter-one-save', type=Path, help='Bản lưu fixture từ ReviewChapterOne')
 mode.add_argument('--chapter-two-save', type=Path, help='Bản lưu đã đạt cấp mở Chương II')
+mode.add_argument('--chapter-three-save', type=Path, help='Bản lưu đã đạt cấp mở Chương III')
 args = parser.parse_args()
 web, output, chrome = args.web.resolve(), args.output.resolve(), args.chrome.resolve()
 output.mkdir(parents=True, exist_ok=True)
@@ -63,7 +64,7 @@ with ExitStack() as stack:
         stack.callback(close)
         return process
     server=start([sys.executable,'tools/qa/serve_r531_web.py',str(http),'--directory',str(web)],'http.log')
-    browser=start([str(chrome),'--headless=new','--no-sandbox','--no-first-run','--no-default-browser-check','--disable-background-networking',
+    browser=start([str(chrome),'--headless=new','--mute-audio','--no-sandbox','--no-first-run','--no-default-browser-check','--disable-background-networking',
                    f'--user-data-dir={profile}',f'--remote-debugging-port={debug}','--window-size=960,540',
                    '--force-device-scale-factor=1','--disable-crash-reporter','--disable-breakpad',
                    '--disable-gpu-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','about:blank'],
@@ -79,10 +80,11 @@ with ExitStack() as stack:
             time.sleep(.2)
     else: raise RuntimeError('Chrome CDP chưa sẵn sàng')
     test = ('forge' if args.forge or args.forge_save else 'gates' if args.gates else 'forest' if args.chapter_two_save
+            else 'mine' if args.chapter_three_save
             else 'save' if args.save or args.chapter_one_save else 'air-magic' if args.air_magic
             else 'air-bow' if args.air_bow else 'r532')
     command = [node,'tools/qa/check_r531_web.cjs',str(output),url,str(debug),test,str(args.width)]
-    fixture = args.chapter_one_save or args.chapter_two_save or args.forge_save
+    fixture = args.chapter_one_save or args.chapter_two_save or args.chapter_three_save or args.forge_save
     if fixture:
         command.append(str(fixture.resolve(strict=True)))
     result=subprocess.run(command,

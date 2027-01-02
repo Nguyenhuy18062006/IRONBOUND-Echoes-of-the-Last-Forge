@@ -280,7 +280,7 @@ public final class PlatformerView implements Disposable {
             if (anchor == null) throw new IllegalArgumentException("Bẫy thiếu vị trí " + scene + "/" + id);
             result[index++] = new PlatformHazard(id, anchor.x, anchor.y, definition.getFloat("halfWidth"), definition.getFloat("height"),
                 definition.getFloat("period"), definition.getFloat("warning"), definition.getFloat("active"), definition.getInt("damage"),
-                definition.getBoolean("thermal", false));
+                definition.getBoolean("thermal", false), definition.getString("disabledBy", null));
         }
         return result;
     }
@@ -1010,13 +1010,15 @@ public final class PlatformerView implements Disposable {
         for (Exploration.Prop prop : props) {
             if (prop.afterClear && !encounter.cleared() || "collect_journal".equals(prop.interaction) && session.journalCollected()
                 || session.claimed(prop.id) && ("item.lore".equals(prop.asset) || "item.loot".equals(prop.asset)
-                    || "clear_roots".equals(prop.interaction))) continue;
+                    || "clear_roots".equals(prop.interaction) || "break_cart".equals(prop.interaction))
+                || "unlock_after_pressure".equals(prop.interaction) && session.hasFlag("pressure_regulated_and_hall_clear")) continue;
             if (prop.asset.startsWith("npc.")) baseScene.shadow(batch, prop.x, prop.y, 41, 11, 0.82f);
-            boolean relayActive = session.claimed(prop.id) && ("activate_relay".equals(prop.interaction)
-                || "activate_glasshouse_relay".equals(prop.interaction));
-            if (relayActive) batch.setColor(0.72f, 1, 0.79f, 1);
+            boolean activatedMechanism = session.claimed(prop.id) && ("activate_relay".equals(prop.interaction)
+                || "activate_glasshouse_relay".equals(prop.interaction) || "regulate_pressure".equals(prop.interaction)
+                || "restore_coolant_flow".equals(prop.interaction));
+            if (activatedMechanism) batch.setColor(0.72f, 1, 0.79f, 1);
             baseScene.prop(batch, prop, prop.cell, NPC_HEIGHT);
-            if (relayActive) batch.setColor(Color.WHITE);
+            if (activatedMechanism) batch.setColor(Color.WHITE);
         }
         batch.end();
         Gdx.gl.glEnable(GL20.GL_BLEND);
@@ -1024,6 +1026,7 @@ public final class PlatformerView implements Disposable {
         debug.begin(ShapeRenderer.ShapeType.Filled);
         for (PlatformHazard hazard : hazards) {
             if (!hazard.warning() && !hazard.active()) continue;
+            if (hazard.disabledBy != null && session.hasFlag(hazard.disabledBy)) continue;
             debug.setColor(1, hazard.active() ? 0.28f : 0.66f, 0.17f, hazard.active() ? 0.34f : 0.22f);
             debug.rect(hazard.x - hazard.halfWidth, world.height - hazard.y, 2 * hazard.halfWidth,
                 hazard.active() ? hazard.height : 4);
@@ -1478,6 +1481,13 @@ public final class PlatformerView implements Disposable {
                 case "open_greenhouse_route": action = "Mở lối vào nhà kính"; break;
                 case "collect_relay_record": action = "Đọc ghi chép trạm dẫn"; break;
                 case "collect_core_coordinates": action = "Thu tọa độ Ember Core"; break;
+                case "break_cart": action = "Phá xe quặng"; break;
+                case "collect_hot_ore": action = "Nhặt quặng nóng"; break;
+                case "regulate_pressure": action = "Điều áp"; break;
+                case "open_cooling_route": action = "Mở lối vào trạm làm nguội"; break;
+                case "restore_coolant_flow": action = "Mở dòng làm nguội"; break;
+                case "collect_mine_memory": case "collect_final_mine_record": action = "Đọc ghi chép trong mỏ"; break;
+                case "collect_energy_key": action = "Thu chìa dẫn năng lượng"; break;
                 default: action = "Tương tác";
             }
             return controls.label(Action.INTERACT) + " · " + action;

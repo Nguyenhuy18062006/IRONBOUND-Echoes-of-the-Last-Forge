@@ -21,28 +21,32 @@ import java.nio.file.Paths;
 /** Kiểm input cổng, phần thưởng và Continue ở Chương I với vị trí và HP địch bố trí riêng. */
 public final class ReviewChapterOne extends ApplicationAdapter {
     private final DesktopSaveStore saves;
-    private final Path chapterOneSave;
+    private final Path previousChapterSave;
+    private final boolean mine;
     private GearsmithGame game;
     private int pressed = -1;
 
-    private ReviewChapterOne(String path, Path chapterOneSave) {
-        this.chapterOneSave = chapterOneSave;
-        saves = new DesktopSaveStore(Paths.get(path, chapterOneSave == null ? "chapter-one.json" : "chapter-two.json"));
+    private ReviewChapterOne(String path, Path previousChapterSave, boolean mine) {
+        this.previousChapterSave = previousChapterSave;
+        this.mine = mine;
+        saves = new DesktopSaveStore(Paths.get(path, mine ? "chapter-three.json" : previousChapterSave == null ? "chapter-one.json" : "chapter-two.json"));
     }
 
     public static void main(String[] args) {
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
         config.setInitialVisible(false);
+        config.disableAudio(true);
         config.setWindowedMode(960, 540);
         config.setPreferencesConfig(args[0] + "/prefs/", Files.FileType.Local);
-        new Lwjgl3Application(new ReviewChapterOne(args[0], args.length > 1 ? Paths.get(args[1]) : null), config);
+        new Lwjgl3Application(new ReviewChapterOne(args[0], args.length > 1 ? Paths.get(args[1]) : null,
+            args.length > 2 && "--mine".equals(args[2])), config);
     }
 
     @Override public void create() {
         require(saves.read() == null, "Chọn thư mục QA mới cho lượt chạy");
-        if (chapterOneSave != null) {
-            try { saves.write(java.nio.file.Files.readString(chapterOneSave)); }
-            catch (IOException error) { throw new IllegalArgumentException("Không đọc được bản lưu Chương I", error); }
+        if (previousChapterSave != null) {
+            try { saves.write(java.nio.file.Files.readString(previousChapterSave)); }
+            catch (IOException error) { throw new IllegalArgumentException("Không đọc được bản lưu chương trước", error); }
         }
         startGame();
         Input input = Gdx.input;
@@ -101,8 +105,9 @@ public final class ReviewChapterOne extends ApplicationAdapter {
     private void defeatFixture() { for (DungeonEncounter.Rat enemy : session().encounter().rats()) enemy.hp = 0; }
 
     @Override public void render() {
-        if (chapterOneSave != null) {
-            forestChapter();
+        if (previousChapterSave != null) {
+            if (mine) mineChapter();
+            else forestChapter();
             Gdx.app.exit();
             return;
         }
@@ -312,6 +317,81 @@ public final class ReviewChapterOne extends ApplicationAdapter {
             && after.experience == xp + 115 && session().rpg().ownedCount("grove_forge_seal") == 1
             && after.economy.gold == gold + 80, "Về Trại nhận thưởng, save giữ ký ức, vật chứng và XP Chương II");
         System.out.println("PASS Chapter II LWJGL3 fixture: unlocked route, spores, relay, optional greenhouse, boss reward and memory");
+    }
+
+    private void mineChapter() {
+        input(Input.Keys.DOWN);
+        input(Input.Keys.ENTER);
+        scene("camp");
+        int gold = session().rpg().gold();
+        int initialOre = session().rpg().ownedCount("hot_ore");
+        interact(1578, 610);
+        input(Input.Keys.DOWN);
+        input(Input.Keys.ENTER);
+        scene("mine_entry");
+        interact(1596, 610);
+        scene("mine_entry");
+        interact(447, 610);
+        interact(1248, 610);
+        require(session().claimed("ore_cart") && session().rpg().ownedCount("hot_ore") == initialOre + 2, "Xe và quặng ở lối vào mỏ");
+        defeatFixture();
+        input(-1);
+        hazard(845, 410, "mine_entry/heat_vent");
+        interact(1596, 610);
+        scene("mine_pressure_hall");
+        interact(1718, 210);
+        scene("mine_pressure_hall");
+        defeatFixture();
+        input(-1);
+        hazard(420, 610, "mine_pressure_hall/vent1");
+        interact(825, 610);
+        verifyCoolFloor(420, 610);
+        interact(1060, 410);
+        interact(1011, 610);
+        interact(1014, 210);
+        scene("mine_cooling_station");
+        interact(980, 610);
+        require(!session().hasFlag("coolant_flow_restored"), "Van làm nguội khóa khi còn địch");
+        defeatFixture();
+        input(-1);
+        hazard(380, 610, "mine_cooling_station/coolant_vent1");
+        interact(980, 610);
+        verifyCoolFloor(380, 610);
+        verifyCoolFloor(680, 410);
+        int xp = session().progression().experience();
+        int repairKits = session().rpg().ownedCount("repair_kit");
+        interact(1030, 610);
+        interact(680, 410);
+        interact(1030, 610);
+        require(session().rpg().ownedCount("ice_rune") == 1 && session().rpg().ownedCount("repair_kit") == repairKits + 1,
+            "Rune Băng và bộ sửa chữa nhận một lần");
+        interact(65, 610);
+        scene("mine_pressure_hall");
+        interact(1718, 210);
+        scene("mine_boss");
+        require(session().encounter().rats()[0].hp == 700, "Giám quản Lò Nung có đủ HP gốc");
+        interact(1110, 610);
+        require(!session().hasFlag("furnace_overseer_defeated_and_energy_key_collected"), "Chìa khóa chờ hạ boss");
+        defeatFixture();
+        interact(1110, 610);
+        require("MEMORY".equals(ReviewBench.get(game, "screen").toString()), "Ký ức Mỏ Tro Đỏ");
+        input(Input.Keys.SPACE);
+        interact(1240, 610);
+        interact(1471, 610);
+        scene("camp");
+        PlatformSave result = PlatformSave.parse(saves.read());
+        require(result.hasStoryFlag("mine_memory_collected") && result.hasStoryFlag("memory_3_seen")
+            && result.experience == xp + 150 && result.economy.gold == gold + 100
+            && session().rpg().ownedCount("furnace_forge_seal") == 1 && session().rpg().ownedCount("lightning_rune") == 1,
+            "Lưu vật chứng trong mỏ, ký ức và thưởng Chương III");
+        System.out.println("PASS Chapter III LWJGL3 fixture: thermal hazards, coolant shutdown, optional rewards, boss key and memory");
+    }
+
+    private void verifyCoolFloor(float x, float y) {
+        place(x, y);
+        int hp = session().encounter().health();
+        for (int tick = 0; tick < 520; tick++) game.render();
+        require(hp == session().encounter().health(), "Van đã tắt bẫy tại " + x + "," + y);
     }
 
     @Override public void dispose() { game.dispose(); }

@@ -7,8 +7,8 @@ const debugPort = process.argv[4] ?? "19491";
 const dashReview = process.argv[5] === "dash-b";
 const idleReview = process.argv[5] === "r532";
 const gateReview = process.argv[5] === "gates";
-const forestReview = process.argv[5] === "forest";
-const saveReview = process.argv[5] === "save" || forestReview;
+const chapterRoute = ["forest", "mine"].includes(process.argv[5]) ? process.argv[5] : null;
+const saveReview = process.argv[5] === "save" || chapterRoute !== null;
 const forgeReview = process.argv[5] === "forge";
 const browserWidth = Number(process.argv[6] ?? 960);
 const saveFixture = process.argv[7];
@@ -292,7 +292,7 @@ with Image.open(sys.argv[1]) as screen:
         if (saveFixture) {
             const initialized = await saveToMenu();
             assert.equal(initialized.scene, "camp");
-            if (forestReview) await reviewForestEntrance();
+            if (chapterRoute) await reviewChapterEntrance(chapterRoute);
             else await reviewChapterFixture();
         } else await reviewPlatformerSave();
 
@@ -384,9 +384,12 @@ with Image.open(sys.argv[1]) as screen:
             console.log("PASS WebGL gặp thợ trưởng, lưu Hầm, Continue và nghỉ tại lửa trại");
         }
 
-        async function reviewForestEntrance() {
+        async function reviewChapterEntrance(route) {
             const chapter = JSON.parse(fs.readFileSync(saveFixture, "utf8"));
-            assert.ok(chapter.experience >= 530 && chapter.story.includes("flag/jailer_defeated_and_ember_collected"));
+            const mine = route === "mine";
+            const expectedFlag = mine ? "grove_sentinel_defeated_and_coordinates_collected" : "jailer_defeated_and_ember_collected";
+            const expectedRoom = route + "_entry";
+            assert.ok(chapter.experience >= (mine ? 1620 : 530) && chapter.story.includes("flag/" + expectedFlag));
             await replacePreviewSave({...chapter, scene: "camp", spawn: "dungeon_entry.exit.0"});
             await call("Page.reload");
             await delay(5000);
@@ -395,12 +398,13 @@ with Image.open(sys.argv[1]) as screen:
             await delay(850);
             await key("a", "KeyA", 65, 385);
             await key("f", "KeyF", 70);
-            await shot("forest-route-board");
+            await shot(route + "-route-board");
+            if (mine) await key("ArrowDown", "ArrowDown", 40);
             await key("Enter", "Enter", 13);
             await delay(600);
-            await shot("forest-entry");
+            await shot(route + "-entry");
             const entered = await saveToMenu();
-            assert.equal(entered.scene, "forest_entry");
+            assert.equal(entered.scene, expectedRoom);
             assert.equal(entered.experience, chapter.experience);
             await key("ArrowDown", "ArrowDown", 40);
             await key("Enter", "Enter", 13);
@@ -410,9 +414,9 @@ with Image.open(sys.argv[1]) as screen:
             await delay(400);
             const returned = await saveToMenu();
             assert.equal(returned.scene, "camp");
-            assert.equal(returned.spawn, "forest_entry.exit.0");
+            assert.equal(returned.spawn, expectedRoom + ".exit.0");
             assert.equal(returned.experience, chapter.experience);
-            console.log("PASS WebGL Chương II: lính gác mở tuyến, Continue trong Rừng và về Trại qua cổng");
+            console.log(`PASS WebGL Chương ${mine ? "III" : "II"}: lính gác mở tuyến, Continue và về Trại qua cổng`);
         }
 
         async function reviewChapterFixture() {

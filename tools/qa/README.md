@@ -132,6 +132,21 @@ java --enable-native-access=ALL-UNNAMED -cp "$review/classes;$libs" ReviewChapte
 python -X utf8 tools/qa/run_web_smoke.py --chapter-two-save "$review/main/route.json" --output "$review/forest-web"
 ```
 
+Replay input dùng save chính thức từ lượt Chương I và đi qua Nhà kính, Grove Sentinel và hợp đồng Rừng Câm. Có thể chạy tiếp bằng save hợp lệ khi vào đấu trường Sentinel nếu cần kiểm riêng từ chốt đó.
+
+```powershell
+java --enable-native-access=ALL-UNNAMED -cp "$review/classes;$libs" ReviewOpeningPlay hero.rogue "$review/forest-play" 960 0 --forest "$review/lore/route.json"
+```
+
+## Chương III platformer
+
+Dùng save thật sau khi đã đạt cấp 9. Ca Desktop bố trí vị trí và HP để kiểm bốn cảnh mỏ, van tắt bẫy, chìa dẫn năng lượng, ký ức và thưởng. Các replay điều khiển Chương I–III và Chrome chạy ở chế độ tắt tiếng. Việc nghe âm thanh thực hiện trong lượt kiểm riêng.
+
+```powershell
+java --enable-native-access=ALL-UNNAMED -cp "$review/classes;$libs" ReviewChapterOne "$review/mine" "$review/forest-play/route.json" --mine
+python -X utf8 tools/qa/run_web_smoke.py --chapter-three-save "$review/forest-play/route.json" --output "$review/mine-web"
+```
+
 ## WebGL
 
 Máy chủ HTTP cục bộ phục vụ `frontend/html/build/standalone` cùng `dev.html` cho Developer Mode. Mở Chrome với hồ sơ kiểm thử riêng, `--window-size=960,540` và `--remote-debugging-port=19491`. Chạy bằng Node có WebSocket tích hợp và Python có Pillow.

@@ -68,4 +68,6 @@ Công nghệ backend và deployment theo [ROADMAP.md](ROADMAP.md).
 - [x] Kiểm hồi sinh Cai Ngục và chốt trước đấu trường từ Continue. Nối hợp đồng Hầm Sắt, kiểm thưởng và ngưỡng cấp 5 theo hai nhánh XP.
 - [x] Replay Rogue Native qua Chơi mới, Cai Ngục đủ HP và hợp đồng Hầm Sắt ở chỉ số gốc. Cả tuyến chính và nhánh phòng bí mật đạt cấp 5.
 - [x] Chuyển bốn cảnh Chương II và kiểm cổng, trạm dẫn, nhánh nhà kính và phần thưởng bằng fixture Desktop. Xem [tiến độ](PROGRESS.md).
-- [ ] Kiểm toàn tuyến Chương II ở chỉ số gốc và chuyển Chương III.
+- [x] Kiểm tuyến Chương II ở chỉ số gốc với nhánh Nhà kính, Sentinel và hợp đồng Rừng Câm, đạt ngưỡng mở mỏ.
+- [x] Chuyển bốn cảnh Chương III. Kiểm bẫy, làm nguội, thưởng và ký ức bằng fixture Desktop, kiểm cổng và Continue trên Web.
+- [ ] Chơi toàn Chương III ở chỉ số gốc, kiểm hợp đồng Mỏ Tro Đỏ và cổng Chương IV.
