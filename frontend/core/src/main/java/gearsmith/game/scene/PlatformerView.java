@@ -1766,6 +1766,10 @@ public final class PlatformerView implements Disposable {
 
         public String sceneName(String scene) { return scenes.layout(scene).getString("nameVi"); }
 
+        public Texture chapterBackdrop(String scene) {
+            return baseArt.picture("backgrounds", scenes.layout(scene).getString("baseBackground"));
+        }
+
         public PlatformSceneData.Arrival resume(PlatformSave save) {
             int hero = heroIndex(save.hero);
             indexOf(FAMILIES, save.family);

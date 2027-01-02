@@ -13,6 +13,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.ScreenUtils;
+import com.badlogic.gdx.utils.TimeUtils;
 import com.badlogic.gdx.utils.JsonValue;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.viewport.FitViewport;
@@ -48,11 +49,12 @@ public final class GearsmithGame extends ApplicationAdapter {
     }
 
     private enum Screen { MENU, SETTINGS, PAUSE, CONFIRM_EXIT, CONFIRM_NEW, DEATH, INTRO, CLASS_SELECTION, AWAKENING, MEMORY,
-        ROUTES, BOUNTIES, BOUNTY_VARIANTS, BOUNTY_RESULT, INVENTORY, FORGE, COMPANION, COMPANION_RESULT,
+        ROUTES, CHAPTER_LOADING, BOUNTIES, BOUNTY_VARIANTS, BOUNTY_RESULT, INVENTORY, FORGE, COMPANION, COMPANION_RESULT,
         ENDINGS, CONFIRM_ENDING, EPILOGUE, CREDITS, JOURNAL, CAMPAIGN, DEVELOPER_ROOM, PLATFORMER_ROOM }
     private enum SettingsPage { HOME, GRAPHICS, AUDIO, GAMEPLAY }
 
     private static final int WIDTH = 960, HEIGHT = 540;
+    private static final float ROOM_FADE_SECONDS = 0.14f;
     private static final Color COPPER = Color.valueOf("d7a562");
     private static final Color IVORY = Color.valueOf("f6e8ca");
     private static final String[] R5_OPTIONS = {"Chơi mới", "Tiếp tục", "Cài đặt", "Thoát"};
@@ -106,6 +108,9 @@ public final class GearsmithGame extends ApplicationAdapter {
     private String notice = "";
     private String saveNotice = "";
     private String introFlag;
+    private PlatformSceneData.Arrival loadingChapter;
+    private long chapterLoadStarted;
+    private float roomFadeRemaining;
     private final List<JsonValue> choices = new ArrayList<>();
     private JsonValue ending;
     private final List<JsonValue> epilogueQuests = new ArrayList<>();
@@ -240,6 +245,10 @@ public final class GearsmithGame extends ApplicationAdapter {
             drawEpilogue();
             return;
         }
+        if (screen == Screen.CHAPTER_LOADING) {
+            loadChapter(dt);
+            return;
+        }
         boolean journalKey = controls.pressed(Action.JOURNAL);
         boolean mapKey = controls.pressed(Action.MAP);
         boolean journalAvailable = screen == Screen.CAMPAIGN && !developerMode && !exploration.dead()
@@ -276,6 +285,10 @@ public final class GearsmithGame extends ApplicationAdapter {
         }
         if (screen != Screen.CAMPAIGN && screen != Screen.DEVELOPER_ROOM && screen != Screen.PLATFORMER_ROOM) {
             updateMenu();
+            if (screen == Screen.CHAPTER_LOADING) {
+                drawChapterLoading();
+                return;
+            }
             if (screen == Screen.INTRO) {
                 renderOpening(0);
                 return;
@@ -333,6 +346,12 @@ public final class GearsmithGame extends ApplicationAdapter {
                     savePreview();
                 } else if (arrival != null) {
                     boolean returningFromBounty = platformerRoom.bountyLauncher() != null;
+                    if (!returningFromBounty && "camp".equals(platformerRoom.journal().currentScene())
+                        && "dungeon_entry".equals(arrival.scene) && !platformerRoom.journal().visited(arrival.scene)) {
+                        beginChapterLoad(arrival);
+                        drawChapterLoading();
+                        return;
+                    }
                     openPlatformerRoom(arrival, true, null);
                     if (returningFromBounty) savePreview();
                 }
@@ -363,6 +382,15 @@ public final class GearsmithGame extends ApplicationAdapter {
     private void drawPlatformer(float dt) {
         ScreenUtils.clear(0.04f, 0.03f, 0.03f, 1);
         platformerRoom.render(batch, dt);
+        if (roomFadeRemaining <= 0) return;
+        viewport.apply();
+        batch.setProjectionMatrix(viewport.getCamera().combined);
+        batch.begin();
+        batch.setColor(0, 0, 0, 0.52f * roomFadeRemaining / ROOM_FADE_SECONDS);
+        batch.draw(pixel, 0, 0, WIDTH, HEIGHT);
+        batch.setColor(Color.WHITE);
+        batch.end();
+        roomFadeRemaining = Math.max(0, roomFadeRemaining - dt);
     }
 
     private void show(Screen next) {
@@ -408,7 +436,70 @@ public final class GearsmithGame extends ApplicationAdapter {
             }
             platformerRoom.resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         } else platformerRoom.reset();
+        roomFadeRemaining = transferSession ? ROOM_FADE_SECONDS : 0;
         show(Screen.PLATFORMER_ROOM);
+    }
+
+    private void openChapter(String target) {
+        PlatformSceneData.Arrival arrival = platformerResources().start(target);
+        if (platformerRoom.journal().visited(target)) {
+            openPlatformerRoom(arrival, true, null);
+            return;
+        }
+        beginChapterLoad(arrival);
+    }
+
+    private void beginChapterLoad(PlatformSceneData.Arrival arrival) {
+        loadingChapter = arrival;
+        chapterLoadStarted = TimeUtils.nanoTime();
+        show(Screen.CHAPTER_LOADING);
+    }
+
+    private void drawChapterLoading() {
+        String target = loadingChapter.scene;
+        Texture art = null;
+        try {
+            art = platformerResources().chapterBackdrop(target);
+        } catch (RuntimeException error) {
+            Gdx.app.error("ChapterLoad", "Không đọc được tranh chương " + target, error);
+        }
+        viewport.apply();
+        ScreenUtils.clear(0.04f, 0.03f, 0.03f, 1);
+        batch.setProjectionMatrix(viewport.getCamera().combined);
+        batch.begin();
+        if (art != null) batch.draw(art, 0, 0, WIDTH, HEIGHT);
+        menuArt.panel(batch, 120, 53, WIDTH - 240, 110);
+        BitmapFont title = uiFonts.heading();
+        UiFonts.size(title, 1.5f);
+        title.setColor(IVORY);
+        title.draw(batch, platformerResources().sceneName(target), 140, 137, WIDTH - 280, Align.center, true);
+        UiFonts.size(font, 1);
+        font.setColor(COPPER);
+        font.draw(batch, "Đang tải…", 140, 91, WIDTH - 280, Align.center, true);
+        menuArt.frame(batch);
+        batch.end();
+    }
+
+    private void loadChapter(float dt) {
+        PlatformSave camp = platformerRoom.snapshot();
+        PlatformSceneData.Arrival arrival = loadingChapter;
+        loadingChapter = null;
+        try {
+            openPlatformerRoom(arrival, true, null);
+        } catch (RuntimeException error) {
+            Gdx.app.error("ChapterLoad", "Không tải được chương " + arrival.scene, error);
+            openPlatformerRoom(platformerResources().resume(camp), false, camp);
+            show(Screen.ROUTES);
+            if ("dungeon_entry".equals(arrival.scene)) {
+                routeReturn = Screen.PLATFORMER_ROOM;
+                choices.clear();
+                notice = "Không tải được Hầm ngục. Quay lại cổng để thử lại.";
+            } else notice = "Không tải được tuyến đường. Chọn tuyến để thử lại.";
+            drawMenu();
+            return;
+        }
+        drawPlatformer(dt);
+        Gdx.app.log("ChapterLoad", arrival.scene + " " + (TimeUtils.nanoTime() - chapterLoadStarted) / 1_000_000 + " ms");
     }
 
     private void updateMenu() {
@@ -1071,7 +1162,7 @@ public final class GearsmithGame extends ApplicationAdapter {
             if (selection == choices.size()) show(routeReturn);
             else if (routeReturn == Screen.PLATFORMER_ROOM) {
                 JsonValue route = choices.get(selection);
-                if (platformerRoom.canTravel(route)) openPlatformerRoom(platformerResources.start(route.getString("target")), true, null);
+                if (platformerRoom.canTravel(route)) openChapter(route.getString("target"));
             } else if (exploration.travel(choices.get(selection))) {
                 saveCampaign();
                 show(Screen.CAMPAIGN);

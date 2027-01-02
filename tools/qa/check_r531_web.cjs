@@ -32,9 +32,14 @@ const delay = run => new Promise(resolve => setTimeout(resolve, run));
     const requests = new Map();
     const errors = [];
     const received = [];
+    const chapterLoads = [];
     socket.onmessage = event => {
         const message = JSON.parse(event.data);
         if (message.method === "Runtime.exceptionThrown") errors.push(message.params.exceptionDetails.exception?.description ?? message.params.exceptionDetails.text);
+        if (message.method === "Runtime.consoleAPICalled") {
+            const line = message.params.args.map(arg => arg.value ?? "").join(" ");
+            if (line.includes("ChapterLoad")) chapterLoads.push(line);
+        }
         if (message.method === "Network.requestWillBeSent") {
             requests.set(message.params.requestId, message.params.request.url);
         }
@@ -276,19 +281,45 @@ with Image.open(sys.argv[1]) as screen:
             return JSON.parse(value.result.value);
         };
         assert.equal(await readProductionSave(), null);
-        await key("Enter", "Enter", 13);
-        await shot("production-intro");
-        await key(" ", "Space", 32);
-        await key("ArrowRight", "ArrowRight", 39);
-        await key("Enter", "Enter", 13);
-        await shot("production-awakening");
-        await key(" ", "Space", 32);
-        await delay(700);
-        const started = await readProductionSave();
-        assert.equal(started.scene, "camp");
-        assert.equal(started.hero, "hero.runebound");
-        assert.ok(started.story.includes("flag/intro_seen") && started.story.includes("flag/awakening_seen"));
-        await shot("production-camp");
+        let started;
+        if (saveFixture) {
+            const source = fs.readFileSync(saveFixture, "utf8");
+            const legacy = JSON.parse(source);
+            const storageKey = "ironbound-r5-campaign:campaigns";
+            await call("Runtime.evaluate", {expression: `localStorage.setItem(${JSON.stringify(storageKey)}, ${JSON.stringify(source)})`});
+            await call("Page.reload");
+            await delay(5000);
+            assert.equal(await readProductionSave(), null);
+            await key("ArrowDown", "ArrowDown", 40);
+            await key("Enter", "Enter", 13);
+            await delay(600);
+            started = await readProductionSave();
+            assert.equal(started.scene, legacy.checkpoint);
+            assert.equal(started.hero, legacy.hero);
+            assert.equal(started.experience, legacy.experience);
+            assert.equal(started.economy.gold, legacy.gold);
+            assert.deepEqual(started.economy.items, legacy.items);
+            assert.equal(Object.keys(started.enemies).length, legacy.defeated.length);
+            const retained = await call("Runtime.evaluate", {
+                expression: `localStorage.getItem(${JSON.stringify(storageKey)})`, returnByValue: true
+            });
+            assert.equal(retained.result.value, source);
+            await shot("production-migrated");
+        } else {
+            await key("Enter", "Enter", 13);
+            await shot("production-intro");
+            await key(" ", "Space", 32);
+            await key("ArrowRight", "ArrowRight", 39);
+            await key("Enter", "Enter", 13);
+            await shot("production-awakening");
+            await key(" ", "Space", 32);
+            await delay(700);
+            started = await readProductionSave();
+            assert.equal(started.scene, "camp");
+            assert.equal(started.hero, "hero.runebound");
+            assert.ok(started.story.includes("flag/intro_seen") && started.story.includes("flag/awakening_seen"));
+            await shot("production-camp");
+        }
         await call("Page.reload");
         await delay(5000);
         await key("ArrowDown", "ArrowDown", 40);
@@ -297,7 +328,8 @@ with Image.open(sys.argv[1]) as screen:
         await key("Tab", "Tab", 9);
         await shot("production-continued-inventory");
         assert.deepEqual(await readProductionSave(), started);
-        console.log("PASS WebGL index.html: intro, chọn lớp, thức tỉnh, lưu Trại platformer và Continue");
+        console.log(saveFixture ? "PASS WebGL index.html: chuyển lưu R5, giữ slot nguồn và Continue"
+            : "PASS WebGL index.html: intro, chọn lớp, thức tỉnh, lưu Trại platformer và Continue");
     } else if (saveReview && page.endsWith("dev.html")) {
         const readSave = async () => {
             const value = await call("Runtime.evaluate", {
@@ -451,6 +483,11 @@ with Image.open(sys.argv[1]) as screen:
             const entered = await saveToMenu();
             assert.equal(entered.scene, expectedRoom);
             assert.equal(entered.experience, chapter.experience);
+            if (!chapter.story.includes("visit/" + expectedRoom)) {
+                const loads = chapterLoads.filter(entry => new RegExp(`${expectedRoom} \\d+ ms`).test(entry));
+                assert.equal(loads.length, 1, `Một lần tải chương khi mở ${expectedRoom}: ${chapterLoads.join(" | ")}`);
+                console.log(loads[0]);
+            }
             await key("ArrowDown", "ArrowDown", 40);
             await key("Enter", "Enter", 13);
             await delay(500);

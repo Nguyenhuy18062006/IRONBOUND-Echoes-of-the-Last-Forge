@@ -1,12 +1,24 @@
 # Tiến độ thực tế
 
+## Tải chương và bản Windows QA
+
+Kế thừa `2d766ad`. Lần đầu vào một chương, game vẽ tranh nền runtime và dòng “Đang tải…” trước khi nạp phòng ở frame tiếp theo. Qua lại phòng hoặc ghé lại chương dùng fade ngắn. Thẻ tải hiện dùng tranh có sẵn trong lúc chờ `IRONBOUND_CHAPTERS_LOADING.zip`.
+
+- **PASS Desktop fixture** mở Hầm và Thành phố, giữ input khi nạp, kể cả cổng và Continue. Thành phố ghé lần hai không phát lại thẻ. Mẫu từ nhận cổng đến frame nhận input là 266 ms ở Hầm và 528 ms ở Thành phố. [Log](../build/qa/f8bfc58-loading) · [Ảnh](../build/qa/f8bfc58-loading/desktop-final/chapter-loading.png).
+- **PASS WebGL** mở Thành phố, Continue và về Trại. Log console ghi một lần tải 160 ms. **PASS `index.html`** chuyển fixture R5 đã dọn Hầm vào platformer, giữ slot nguồn và Continue sau tải lại. [Tải chương](../build/qa/f8bfc58-loading/web-final) · [Chuyển lưu](../build/qa/f8bfc58-production/web-legacy).
+- **PASS** `:core:r521Regression :lwjgl3:installDist :html:standalone` và `git diff --check`. [Build](../build/qa/f8bfc58-loading/build-verified.log).
+- **PASS đối chiếu tài nguyên** 323 tệp runtime giống byte giữa nguồn, JAR Desktop và Web. [Log verifier](../build/qa/f8bfc58-loading/runtime-assets.log).
+- **PASS EXE khởi chạy và render.** Dựng app-image QA mới với JVM đi kèm từ luồng mặc định. Sau khi bản mới chạy, đã dọn 319 tệp app-image QA của lượt trước, tổng 414.115.295 byte. [EXE QA hiện hành](../build/qa/f8bfc58-loading/windows/IRONBOUND/IRONBOUND.exe) · [Log smoke](../build/qa/f8bfc58-loading/exe/exe-smoke.log).
+
+**Còn mở trước phát hành.** Kiểm toàn chiến dịch với Smith, Runebound và Gadgeteer, nghe phối âm, đo hiệu năng và tích hợp bộ tranh tải đã duyệt. Gộp cây asset và gỡ luồng lịch sử sau khi xác minh các công cụ và dữ liệu còn phụ thuộc. Bộ duyệt tự động chặn push và yêu cầu chủ dự án xác nhận trực tiếp đích GitHub cùng mã nguồn gửi đi. Các checkpoint đang ở local.
+
 ## Đường chạy mặc định Desktop và Web
 
 Kế thừa `ee4ddc1`. Launcher Desktop và `index.html` dùng cùng gameplay platformer và giữ chuỗi phim mở đầu, chọn lớp, thức tỉnh và hướng dẫn. Tiếp tục đọc slot platformer v1–v5. Nếu slot này chưa tồn tại, game kiểm bản R5, ghép các ID địch theo manifest, chuyển cờ, đạo cụ, vật phẩm, trang bị, xu và EXP rồi ghi slot platformer khi chọn Tiếp tục. Tệp R5 nguồn được giữ riêng. Slot platformer lỗi bị từ chối để người chơi có thể kiểm tra tệp hiện hành.
 
 - **PASS thao tác Desktop** Chơi mới, chọn Runebound, lưu Trại, đóng và Continue. Kiểm một save R5 của lượt QA cũ và một fixture đã dọn Hầm, xác minh lớp, cảnh, XP, xu, túi, địch đã hạ và tệp nguồn. [Log](../build/qa/f8bfc58-production) · [Lệnh chạy](../tools/qa/README.md#đường-chạy-mặc-định).
 - **PASS render và input Web** từ `index.html`, gồm intro, thức tỉnh, save mới và Continue sau khi tải lại trang. [Log và ảnh](../build/qa/f8bfc58-production/web).
-- **PASS build** `:core:r521Regression :lwjgl3:installDist :html:standalone`. **PASS khởi chạy và render** với app-image `IRONBOUND.exe` có JVM đi kèm, không truyền cờ launcher. [Build](../build/qa/f8bfc58-production/build-final.log) · [EXE QA](../build/qa/f8bfc58-production/windows/IRONBOUND/IRONBOUND.exe) · [Log smoke](../build/qa/f8bfc58-production/exe/exe-smoke.log).
+- **PASS build** `:core:r521Regression :lwjgl3:installDist :html:standalone`. **PASS khởi chạy và render** với app-image `IRONBOUND.exe` có JVM đi kèm, không truyền cờ launcher. [Build](../build/qa/f8bfc58-production/build-final.log) · [Log smoke](../build/qa/f8bfc58-production/exe/exe-smoke.log).
 
 **Còn mở.** Loading chuyển chương, nghe phối âm, nghiệm thu toàn chiến dịch cho Smith, Runebound và Gadgeteer, kiểm hiệu năng và hợp nhất cây asset/legacy. EXE ở trên là đầu ra QA.
 

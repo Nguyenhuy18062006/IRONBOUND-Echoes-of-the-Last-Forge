@@ -191,7 +191,10 @@ javac -encoding UTF-8 -cp "$review/classes;$libs" -d "$review/classes" tools/qa/
 java --enable-native-access=ALL-UNNAMED -cp "$review/classes;$libs" ReviewProduction "$review/default-new"
 java --enable-native-access=ALL-UNNAMED -cp "$review/classes;$libs" ReviewProduction "$review/default-migrate" "$review/legacy-campaign.json"
 python -X utf8 tools/qa/run_web_smoke.py --production --output "$review/default-web"
+python -X utf8 tools/qa/run_web_smoke.py --production-legacy "$review/legacy-campaign.json" --output "$review/default-web-migrate"
 ```
+
+Fixture Chương IV cũng kiểm thẻ tải, nhấn giữ Enter qua lúc đổi cảnh và ghé lại sau khi đã lưu. Log `ChapterLoad` đo từ thao tác mở tuyến đến frame phòng nhận input. Trang `dev.html` ghi phép đo chương trong console.
 
 ## WebGL
 

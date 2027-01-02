@@ -23,6 +23,7 @@ mode.add_argument('--chapter-four-save', type=Path, help='Bản lưu đã đạt
 mode.add_argument('--ending-save', type=Path, help='Bản lưu đã hạ Người Gác và chưa chọn kết thúc')
 mode.add_argument('--companions-save', type=Path, help='Bản lưu đã đủ điều kiện trả nhiệm vụ cá nhân ở Trại')
 mode.add_argument('--production', action='store_true', help='Chơi mới và Tiếp tục qua trang index.html')
+mode.add_argument('--production-legacy', type=Path, help='Chuyển bản lưu R5 qua Tiếp tục ở trang index.html')
 args = parser.parse_args()
 web, output, chrome = args.web.resolve(), args.output.resolve(), args.chrome.resolve()
 output.mkdir(parents=True, exist_ok=True)
@@ -35,7 +36,7 @@ def port():
         return server.getsockname()[1]
 
 http,debug=port(),port()
-url=f'http://127.0.0.1:{http}/' + ('index.html' if args.production else 'dev.html')
+url=f'http://127.0.0.1:{http}/' + ('index.html' if args.production or args.production_legacy else 'dev.html')
 with ExitStack() as stack:
     profile = Path(tempfile.mkdtemp(prefix='chrome-', dir=output))
 
@@ -85,12 +86,12 @@ with ExitStack() as stack:
     else: raise RuntimeError('Chrome CDP chưa sẵn sàng')
     test = ('forge' if args.forge or args.forge_save else 'gates' if args.gates else 'forest' if args.chapter_two_save
             else 'mine' if args.chapter_three_save else 'city' if args.chapter_four_save else 'ending' if args.ending_save
-            else 'companions' if args.companions_save else 'production' if args.production
+            else 'companions' if args.companions_save else 'production' if args.production or args.production_legacy
             else 'save' if args.save or args.chapter_one_save else 'air-magic' if args.air_magic
             else 'air-bow' if args.air_bow else 'r532')
     command = [node,'tools/qa/check_r531_web.cjs',str(output),url,str(debug),test,str(args.width)]
     fixture = (args.chapter_one_save or args.chapter_two_save or args.chapter_three_save or args.chapter_four_save
-               or args.ending_save or args.companions_save or args.forge_save)
+               or args.ending_save or args.companions_save or args.forge_save or args.production_legacy)
     if fixture:
         command.append(str(fixture.resolve(strict=True)))
     result=subprocess.run(command,

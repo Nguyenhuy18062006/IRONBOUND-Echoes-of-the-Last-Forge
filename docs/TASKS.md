@@ -77,4 +77,5 @@ Công nghệ backend và deployment theo [ROADMAP.md](ROADMAP.md).
 - [x] Replay Rogue Native qua Chương V ở chỉ số gốc, hai biến thể Tuần Tra Lò Rèn Cuối, ba phase Người Gác và Tái sinh.
 - [x] Nối ba nhiệm vụ cá nhân và các trang hậu truyện tương ứng, kiểm giao dịch thưởng một lần.
 - [x] Chuẩn hóa Chơi mới/Tiếp tục mặc định trên Desktop và Web, kiểm chuyển lưu R5 và giữ tệp nguồn.
-- [ ] Nghiệm thu đủ bốn lớp, loading, âm thanh và bản đóng gói phát hành.
+- [x] Vẽ thẻ tải thật khi mở chương, kiểm lượt ghé lại trên Desktop và Continue trên Web.
+- [ ] Nhập bộ tranh loading đã duyệt, nghiệm thu đủ bốn lớp, âm thanh và bản đóng gói phát hành.

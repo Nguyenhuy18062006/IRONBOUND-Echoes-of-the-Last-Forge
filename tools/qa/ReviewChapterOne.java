@@ -5,6 +5,8 @@ import com.badlogic.gdx.Graphics;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
+import com.badlogic.gdx.graphics.Pixmap;
+import com.badlogic.gdx.graphics.PixmapIO;
 import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
 import com.badlogic.gdx.utils.JsonWriter;
@@ -82,6 +84,7 @@ public final class ReviewChapterOne extends ApplicationAdapter {
         game.render();
         pressed = -1;
         game.render();
+        if ("CHAPTER_LOADING".equals(ReviewBench.get(game, "screen").toString())) game.render();
     }
 
     private PlatformSession session() {
@@ -414,7 +417,14 @@ public final class ReviewChapterOne extends ApplicationAdapter {
         scene("camp");
         int crystals = session().rpg().ownedCount("memory_crystal");
         interact(1164, 610);
-        input(Input.Keys.ENTER);
+        pressed = Input.Keys.ENTER;
+        game.render();
+        require("CHAPTER_LOADING".equals(ReviewBench.get(game, "screen").toString()), "Vẽ thẻ chương trước khi nạp phòng");
+        Pixmap image = Pixmap.createFromFrameBuffer(0, 0, Gdx.graphics.getBackBufferWidth(), Gdx.graphics.getBackBufferHeight());
+        try { PixmapIO.writePNG(Gdx.files.local(output.resolve("chapter-loading.png").toString()), image, -1, true); }
+        finally { image.dispose(); }
+        game.render();
+        pressed = -1;
         scene("city_street");
         interact(1781, 610);
         scene("city_street");
@@ -454,6 +464,12 @@ public final class ReviewChapterOne extends ApplicationAdapter {
         require(result.hasStoryFlag("smith_identity_revealed") && result.hasStoryFlag("city_record_collected")
             && result.experience == xp && session().rpg().ownedCount("memory_crystal") == crystals + 1,
             "Save mang theo vật chứng, thân phận và thưởng Chương IV");
+        interact(1164, 610);
+        pressed = Input.Keys.ENTER;
+        game.render();
+        pressed = -1;
+        require("PLATFORMER_ROOM".equals(ReviewBench.get(game, "screen").toString()), "Quay lại cảnh đã ghé không chiếu lại thẻ chương");
+        scene("city_street");
         System.out.printf("PASS Chương IV fixture LWJGL3: cổng, ghi chép, ký ức, thưởng và save. XP=%d%n", xp);
     }
 
