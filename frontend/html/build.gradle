@@ -18,7 +18,6 @@ def frontend = projectDir.parentFile
 def gameAssets = new File(frontend, 'assets')
 def runtimeAssets = rootProject.ext.runtimeAssets
 def gwtRoot = layout.buildDirectory.dir('gwt-web')
-def npm = System.getProperty('os.name').startsWith('Windows') ? 'npm.cmd' : 'npm'
 
 tasks.register('compileGwt', JavaExec) {
     classpath = sourceSets.main.runtimeClasspath + configurations.gwtCompiler +
@@ -34,32 +33,6 @@ tasks.register('compileGwt', JavaExec) {
     args '-war', gwtRoot.get().asFile.absolutePath,
         '-extra', layout.buildDirectory.dir('gwt-extras').get().asFile.absolutePath,
         '-style', 'OBF', '-localWorkers', '1', '-logLevel', 'WARN', '-failOnError', 'gearsmith.GearsmithWeb'
-}
-
-tasks.register('installFrontend', Exec) {
-    workingDir = frontend
-    commandLine npm, 'ci'
-    inputs.files(new File(frontend, 'package.json'), new File(frontend, 'package-lock.json'))
-    outputs.dir(new File(frontend, 'node_modules'))
-}
-
-tasks.register('buildFrontend', Exec) {
-    dependsOn 'installFrontend'
-    workingDir = frontend
-    commandLine npm, 'run', 'build'
-    inputs.files(fileTree(frontend) {
-        include 'package.json', 'package-lock.json', 'index.html', 'main.jsx', 'game.css'
-    })
-    outputs.dir(new File(frontend, 'build/dist'))
-}
-
-tasks.register('dist', Sync) {
-    dependsOn 'compileGwt', 'buildFrontend'
-    from(gwtRoot) {
-        include 'game/**', 'assets/**'
-    }
-    from new File(frontend, 'build/dist')
-    into layout.buildDirectory.dir('dist')
 }
 
 tasks.register('standalone', Sync) {
@@ -85,7 +58,7 @@ tasks.register('standalone', Sync) {
         }
     }
     from 'src/main/standalone'
-    from(new File(gameAssets, 'r5/icons/ironbound_32.png')) {
+    from(new File(gameAssets, 'ui/icons/ironbound_32.png')) {
         rename { 'favicon.png' }
     }
     into layout.buildDirectory.dir('standalone')

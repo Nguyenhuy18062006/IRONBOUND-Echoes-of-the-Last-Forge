@@ -5,10 +5,17 @@
 Build chuẩn từ gốc dự án sau khi có Gradle 9.4.1 và phụ thuộc được phép truy cập.
 
 ```powershell
-.\gradlew.bat :html:standalone :lwjgl3:installDist
+.\gradlew.bat :core:r521Regression :html:standalone :lwjgl3:installDist
+python -X utf8 tools/check_runtime_assets.py --jar frontend/lwjgl3/build/install/lwjgl3/lib/lwjgl3.jar --web frontend/html/build/standalone/assets
 ```
 
 Cả hai tác vụ đã build thành công với Gradle 9.4.1, JDK 26.0.1 và cache dưới `.gradle/tool-home` trong dự án.
+
+Dùng [bộ replay platformer](../tools/qa/README.md) để kiểm đường chạy phát hành, chuyển save và từng chương. Bằng chứng mới nhất ở [tiến độ](PROGRESS.md).
+
+## Kiểm thử lịch sử R4/R5
+
+Các lệnh và điều khiển phía dưới mô tả runtime trước khi hợp nhất. Chạy chúng tại checkpoint lịch sử tương ứng. `CombatSmoke` đã được đưa vào `:core:r521Regression` trên nhánh hiện hành.
 
 ```powershell
 $out = (New-Item -ItemType Directory -Force build/r4-check/classes).FullName

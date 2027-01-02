@@ -13,9 +13,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 public final class R521Assets implements Disposable {
-    private final FileHandle root;
+    private final R5Assets sharedTextures;
     private final JsonValue manifest, definitions, presentation;
-    private final FileHandle expansion, lightingPack;
     private final JsonValue extraAssets, extraBindings, attacks, candidates;
     private final JsonValue newAssets, newHeroBindings, newAttacks, sync, newEffects, materials, backgroundLights;
     private final Map<String, Texture> textures = new HashMap<>();
@@ -24,7 +23,12 @@ public final class R521Assets implements Disposable {
     private AssetManager idlePages;
     private String idleAsset, idleSprite, idleMaterial;
 
-    public R521Assets() { this(Gdx.files.internal("r521"), Gdx.files.internal("r522"), Gdx.files.internal("r53")); }
+    public static final String PRESENTATION = "data/presentation/";
+
+    public R521Assets(R5Assets textures) {
+        this(Gdx.files.internal(PRESENTATION + "base"), Gdx.files.internal(PRESENTATION + "combat"),
+            Gdx.files.internal(PRESENTATION + "lighting"), textures);
+    }
 
     public R521Assets(FileHandle root) { this(root, null); }
 
@@ -33,9 +37,11 @@ public final class R521Assets implements Disposable {
     }
 
     public R521Assets(FileHandle root, FileHandle expansion, FileHandle lightingPack) {
-        this.root = root;
-        this.expansion = expansion;
-        this.lightingPack = lightingPack;
+        this(root, expansion, lightingPack, null);
+    }
+
+    private R521Assets(FileHandle root, FileHandle expansion, FileHandle lightingPack, R5Assets sharedTextures) {
+        this.sharedTextures = sharedTextures;
         JsonReader reader = new JsonReader();
         manifest = reader.parse(root.child("art.json"));
         definitions = manifest.require("assets");
@@ -188,7 +194,7 @@ public final class R521Assets implements Disposable {
 
     public Texture material(JsonValue binding) {
         String path = materials == null ? null : materials.getString(binding.getString("asset"), null);
-        if (path != null && path.startsWith("r53/idle532/")) {
+        if (path != null && idlePage(path)) {
             return idlePages != null && idlePages.isLoaded(path, Texture.class) ? idlePages.get(path, Texture.class) : null;
         }
         return path == null ? null : texture(path);
@@ -334,16 +340,16 @@ public final class R521Assets implements Disposable {
         return cache[index];
     }
 
+    public static boolean idlePage(String path) {
+        return path.startsWith("characters/idle/") || path.startsWith("lighting/idle/");
+    }
+
     private Texture texture(String path) {
-        if (path.startsWith("r53/idle532/")) return idlePages.get(path, Texture.class);
+        if (idlePage(path)) return idlePages.get(path, Texture.class);
+        if (sharedTextures != null) return sharedTextures.texture(path);
         Texture result = textures.get(path);
         if (result == null) {
-            FileHandle file;
-            if (path.startsWith("r53/")) file = lightingPack.child(path.substring(4));
-            else if (path.startsWith("r522/")) file = expansion.child(path.substring(5));
-            else file = root.child(path);
-            result = new Texture(file);
-            Gdx.app.debug("IRONBOUND texture", file.path());
+            result = new Texture(Gdx.files.internal(path));
             result.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
             textures.put(path, result);
         }

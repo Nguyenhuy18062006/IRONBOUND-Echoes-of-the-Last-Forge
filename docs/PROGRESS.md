@@ -1,5 +1,19 @@
 # Tiến độ thực tế
 
+## M6 · Hợp nhất runtime platformer
+
+Mốc nền `0ee35f0`. Java/libGDX chạy chiến dịch platformer trên Desktop và Web. Đã chuyển 309 đường dẫn runtime sang nhóm chức năng, giữ ID và thứ tự lớp phủ. Đã gỡ đường khám phá 2,5D, màn F2 trong ứng dụng và shell React/Vite. Mô phỏng ba đợt F2 còn trong source set hồi quy. Bộ đọc và chuyển save R5 vẫn có trong bootstrap. Bản đồ đường dẫn cũ và mới ở [path-map.json](../build/qa/m6-assets/path-map.json).
+
+| Phạm vi | Kết quả |
+| --- | --- |
+| Core và build hai nền tảng | **PASS** `.\\gradlew.bat --offline :core:r521Regression :lwjgl3:installDist :html:standalone`. [Log](../build/qa/m6-checkpoint/gradle.log). |
+| Đóng gói tài nguyên | **PASS** `python -X utf8 tools/check_runtime_assets.py --jar frontend/lwjgl3/build/install/lwjgl3/lib/lwjgl3.jar --web frontend/html/build/standalone/assets`. 323 tệp giống byte giữa nguồn, JAR và Web. [Log](../build/qa/m6-checkpoint/asset-verifier.log). |
+| Desktop · bootstrap và input | **PASS** `ReviewProduction` với Chơi mới, Tiếp tục, chuyển fixture save R5 và từ chối slot lỗi. Lượt kiểm dùng cửa sổ LWJGL3 ẩn, tắt tiếng. [Chơi mới](../build/qa/m6-checkpoint/desktop-new.log) · [Chuyển lưu](../build/qa/m6-checkpoint/desktop-legacy.log). |
+| Web · render và input | **PASS** `run_web_smoke.py --production` và `--production-legacy` qua `index.html` trên Chrome WebGL. Kiểm lưu nguồn nguyên vẹn và Tiếp tục sau tải lại. [Chơi mới](../build/qa/m6-checkpoint/web-new/result.log) · [Chuyển lưu](../build/qa/m6-checkpoint/web-legacy/result.log). |
+| Backend | **PASS** `:backend:processResources` đưa Web standalone vào static và `-PapiOnly` dọn đầu ra static. **BLOCKED** `:backend:test :backend:bootJar` do thiếu Spring Boot 4.0.7 trong cache và kết nối Maven bị từ chối. [Static](../build/qa/m6-checkpoint/backend-static.log) · [API](../build/qa/m6-checkpoint/backend-api-only.log) · [Maven](../build/qa/m6-checkpoint/backend-online.log). |
+
+Còn mở M7 gồm ba lượt chơi Smith, Runebound và Gadgeteer, nghe phối âm, đo hiệu năng, build clone sạch và chạy EXE phát hành. Tranh chương đang dùng tài nguyên có sẵn. Tra Downloads và Google Drive chưa thấy `IRONBOUND_CHAPTERS_LOADING.zip`. Công cụ và tài liệu riêng của chủ dự án cùng file chỉ thị cục bộ được giữ ngoài commit.
+
 ## Tải chương và bản Windows QA
 
 Kế thừa `2d766ad`. Lần đầu vào một chương, game vẽ tranh nền runtime và dòng “Đang tải…” trước khi nạp phòng ở frame tiếp theo. Qua lại phòng hoặc ghé lại chương dùng fade ngắn. Thẻ tải hiện dùng tranh có sẵn trong lúc chờ `IRONBOUND_CHAPTERS_LOADING.zip`.

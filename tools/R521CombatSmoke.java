@@ -23,8 +23,8 @@ import gearsmith.game.progression.ForgeService;
 import gearsmith.game.save.PlatformSave;
 
 public final class R521CombatSmoke {
-    private static final JsonValue BASE = new JsonReader().parse(new FileHandle("frontend/assets/exploration/scenes.json"));
-    private static final JsonValue MANIFEST = new JsonReader().parse(new FileHandle("frontend/assets/r5/assets.json"));
+    private static final JsonValue BASE = new JsonReader().parse(new FileHandle("frontend/assets/data/progression/rules.json"));
+    private static final JsonValue MANIFEST = new JsonReader().parse(new FileHandle("frontend/assets/data/campaign.json"));
     private static final JsonValue HEROES = MANIFEST.require("heroes");
     private static final float STEP = PlatformMotion.STEP;
 
@@ -60,7 +60,7 @@ public final class R521CombatSmoke {
     }
 
     private static void campaignLayouts() {
-        JsonValue layouts = new JsonReader().parse(new FileHandle("frontend/assets/r521/layouts.json"));
+        JsonValue layouts = new JsonReader().parse(new FileHandle("frontend/assets/data/scenes/platform-layouts.json"));
         JsonValue campaign = MANIFEST.require("campaign");
         PlatformSceneData scenes = new PlatformSceneData(layouts, campaign);
         require(layouts.require("scenes").size == 19 && campaign.require("rooms").size == 19, "Đủ 19 ID cảnh canonical");

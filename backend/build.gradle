@@ -19,8 +19,8 @@ tasks.named('processResources') {
         include 'schema.sql'
     }
     if (!providers.gradleProperty('apiOnly').isPresent()) {
-        dependsOn ':html:dist'
-        from(project(':html').layout.buildDirectory.dir('dist')) {
+        dependsOn ':html:standalone'
+        from(project(':html').layout.buildDirectory.dir('standalone')) {
             into 'static'
         }
     }

@@ -66,7 +66,7 @@ public final class R521DesktopSmoke extends ApplicationAdapter {
         campTour = "--camp-tour".equals(mode);
         directPreview = expansionReplay || "--direct".equals(mode) || "--direct-record".equals(mode) || campTour;
         menuPreview = "--menu".equals(mode);
-        game = directPreview ? GearsmithGame.platformerPreview() : new GearsmithGame(true, null);
+        game = directPreview ? GearsmithGame.platformerPreview() : GearsmithGame.developerPlatformer();
     }
 
     public static void main(String[] args) {

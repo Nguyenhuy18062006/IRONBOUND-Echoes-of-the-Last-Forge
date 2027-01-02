@@ -19,9 +19,8 @@ public final class WebLauncher extends GwtApplication {
     public ApplicationListener createApplicationListener() {
         Element container = RootPanel.get("game").getElement();
         boolean developer = "true".equals(container.getAttribute("data-developer-mode"));
-        boolean reportRuns = developer && "true".equals(container.getAttribute("data-report-runs"));
         if (developer) setLogLevel(LOG_INFO);
-        GearsmithGame game = developer ? new GearsmithGame(true, reportRuns ? this::publishResult : null)
+        GearsmithGame game = developer ? GearsmithGame.developerPlatformer()
             : GearsmithGame.platformerCampaign(null, null);
         clearInputOnBlur(game);
         return game;
@@ -33,9 +32,4 @@ public final class WebLauncher extends GwtApplication {
         }));
     }-*/;
 
-    private native void publishResult(boolean won, int gold, int wave, int durationMs) /*-{
-        $wnd.dispatchEvent(new $wnd.CustomEvent("gearsmith:run-finished", {
-            detail: { won: won, gold: gold, wave: wave, durationMs: durationMs }
-        }));
-    }-*/;
 }

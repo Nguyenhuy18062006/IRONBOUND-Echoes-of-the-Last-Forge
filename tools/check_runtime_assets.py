@@ -17,31 +17,39 @@ def allowed(path):
 
 
 def required_assets(root):
-    new = root / 'r53'
-    load = lambda name: json.loads((new / name).read_bytes())
-    textures = {page for asset in load('art.json')['assets'].values() for page in asset['textures']}
-    materials = set(load('materials.json').values())
-    air = {layer['overlay'] for layer in load('air/layers.json').values()}
-    shaders = {f'r53/shaders/{name}' for name in ('sprite.vert', 'lite.frag', 'lit.frag')}
-    manifests = {p.relative_to(root).as_posix() for p in new.rglob('*.json')}
-    audio = json.loads((root / 'r5/assets.json').read_bytes())['audio']['tracks']
-    catalog = set(RUNTIME['files']) | {'exploration/licenses/NotoSans-OFL.txt'}
+    catalog = set(RUNTIME['files'])
     for directory in RUNTIME['trees']:
         catalog.update(p.relative_to(root).as_posix() for p in (root / directory).rglob('*') if p.is_file())
-    return textures | materials | air | shaders | manifests | catalog | {track['path'] for track in audio.values()}
+    for manifest in sorted(path for path in catalog if path.startswith('data/') and path.endswith('.json')):
+        missing = set(runtime_references(json.loads((root / manifest).read_bytes()))) - catalog
+        assert not missing, f'{manifest}: tham chiếu ngoài danh mục {sorted(missing)}'
+    return catalog
 
 
-def validate_jar(path, required):
+def runtime_references(value):
+    if isinstance(value, dict):
+        for child in value.values():
+            yield from runtime_references(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from runtime_references(child)
+    elif isinstance(value, str) and value.partition('/')[0] in RUNTIME_ROOTS and value.endswith(('.png', '.wav', '.ogg', '.json')):
+        yield value
+
+
+def validate_jar(path, required, source):
     with ZipFile(path) as archive:
         entries = {item.filename for item in archive.infolist() if not item.is_dir()}
+        assert not (required - entries), f'{path}: thiếu {sorted(required - entries)}'
+        for asset in sorted(required):
+            assert archive.read(asset) == (source / asset).read_bytes(), f'{path}: payload sai tại {asset}'
     assets = {name for name in entries if name.partition('/')[0] in
               {'characters', 'enemies', 'effects', 'assets', 'maps', 'props', 'items'} | RUNTIME_ROOTS}
-    assert not (required - entries), f'{path}: thiếu {sorted(required - entries)}'
     assert all(allowed(name) for name in assets), f'{path}: sinh thêm {sorted(p for p in assets if not allowed(p))}'
     print(f'{path}: PASS {len(assets)} runtime files, {path.stat().st_size:,} byte')
 
 
-def validate_web(root, required):
+def validate_web(root, required, source):
     entries = {}
     manifest = (root / 'assets.txt').read_bytes()
     assert b'\r' not in manifest, 'GWT preloader yêu cầu manifest phân cách bằng LF'
@@ -52,6 +60,8 @@ def validate_web(root, required):
             assert (root / encoded).is_file(), f'Web alias thiếu: {encoded}'
             entries[name] = encoded
     assert not (required - entries.keys()), f'Web standalone thiếu {sorted(required - entries.keys())}'
+    for asset in sorted(required):
+        assert (root / entries[asset]).read_bytes() == (source / asset).read_bytes(), f'Web: payload sai tại {asset}'
     file_paths = {p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file()}
     assert file_paths == set(entries.values()) | {'assets.txt'}, 'Web có payload ngoài manifest'
     print(f'{root}: PASS {len(entries)} runtime files, {sum((root / entry).stat().st_size for entry in file_paths):,} byte')
@@ -65,8 +75,8 @@ def main():
     args = parser.parse_args()
     required = required_assets(args.assets)
     for path in args.jar:
-        validate_jar(path, required)
-    validate_web(args.web, required)
+        validate_jar(path, required, args.assets)
+    validate_web(args.web, required, args.assets)
 
 
 if __name__ == '__main__':

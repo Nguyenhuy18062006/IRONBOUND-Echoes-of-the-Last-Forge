@@ -108,7 +108,7 @@ public final class PlatformerView implements Disposable {
     private final PlatformSceneData.Arrival spawn, bountyLauncher;
     private final BountyRun bounty;
     private final String scene, sceneTitle, terrain;
-    private final Exploration.Prop[] props;
+    private final SceneProp[] props;
     private final PlatformHazard[] hazards;
     private PlatformMotion motion;
     private DodgeAction dodge;
@@ -175,7 +175,7 @@ public final class PlatformerView implements Disposable {
         boolean separateBackdrop = camp || layout.getBoolean("separateBackdrop", false);
         background = separateBackdrop ? baseArt.picture("backgrounds", layout.getString("baseBackground"))
             : art.background(layout.getString("background"));
-        String framePath = separateBackdrop ? "r5/" + baseArt.manifest().require("backgrounds").getString(layout.getString("baseBackground")) : "";
+        String framePath = separateBackdrop ? baseArt.manifest().require("backgrounds").getString(layout.getString("baseBackground")) : "";
         backgroundLight = art.backgroundLight(framePath, background);
         JsonValue atmosphere = baseArt.manifest().require("scenes").require(scene).require("layerPlan").require("atmosphere");
         ambienceArt = baseArt.cell(atmosphere.getString("assetId"), atmosphere.getString("cell"));
@@ -190,13 +190,13 @@ public final class PlatformerView implements Disposable {
             surfaces[index++] = new PlatformWorld.Surface(rect[0], platform.getFloat("surfaceY"), rect[2],
                 rect[3], oneWay, surfaceMaterial(platform.getString("material", oneWay ? "metal" : "stone")));
         }
-        props = bounty == null ? readProps(scene) : new Exploration.Prop[0];
+        props = bounty == null ? readProps(scene) : new SceneProp[0];
         hazards = bounty == null ? readHazards(layout.get("hazards")) : new PlatformHazard[0];
         int obstacleCount = 0;
-        for (Exploration.Prop prop : props) if ("dungeon.container".equals(prop.asset)) obstacleCount++;
+        for (SceneProp prop : props) if ("dungeon.container".equals(prop.asset)) obstacleCount++;
         obstacles = new PlatformWorld.Surface[obstacleCount];
         index = 0;
-        for (Exploration.Prop prop : props) {
+        for (SceneProp prop : props) {
             if (!"dungeon.container".equals(prop.asset)) continue;
             float width = "barrel_1".equals(prop.id) ? 22 : 27;
             obstacles[index++] = new PlatformWorld.Surface(prop.x - width / 2, prop.y - 27, width, 27, false);
@@ -252,21 +252,21 @@ public final class PlatformerView implements Disposable {
         throw new IllegalArgumentException("Unknown surface material: " + name);
     }
 
-    private Exploration.Prop[] readProps(String scene) {
+    private SceneProp[] readProps(String scene) {
         JsonValue room = scenes.canonical(scene), positions = layout.require("props");
         JsonValue afterClear = layout.get("afterClear");
-        Exploration.Prop[] result = new Exploration.Prop[positions.size + (afterClear == null ? 0 : afterClear.size)];
+        SceneProp[] result = new SceneProp[positions.size + (afterClear == null ? 0 : afterClear.size)];
         placeProps(result, 0, positions, room.require("props"), false);
         if (afterClear != null) placeProps(result, positions.size, afterClear, room.require("afterClear"), true);
         return result;
     }
 
-    private static void placeProps(Exploration.Prop[] result, int index, JsonValue placements, JsonValue definitions, boolean afterClear) {
+    private static void placeProps(SceneProp[] result, int index, JsonValue placements, JsonValue definitions, boolean afterClear) {
         for (JsonValue position : placements) {
             JsonValue prop = definitions.get(position.getInt("canonicalIndex"));
             JsonValue foot = position.require("foot"), requirements = prop.get("requires");
-            result[index++] = new Exploration.Prop(prop.getString("id"), prop.getString("asset"), prop.getString("cell", null),
-                prop.getString("interaction", null), foot.getFloat(0), foot.getFloat(1), null, afterClear || prop.getBoolean("afterClear", false),
+            result[index++] = new SceneProp(prop.getString("id"), prop.getString("asset"), prop.getString("cell", null),
+                prop.getString("interaction", null), foot.getFloat(0), foot.getFloat(1), afterClear || prop.getBoolean("afterClear", false),
                 prop.getString("setsFlag", null), requirements == null ? new String[0] : requirements.asStringArray());
         }
     }
@@ -277,8 +277,8 @@ public final class PlatformerView implements Disposable {
         int index = 0;
         for (JsonValue definition : definitions) {
             String id = definition.getString("prop");
-            Exploration.Prop anchor = null;
-            for (Exploration.Prop prop : props) if (id.equals(prop.id)) anchor = prop;
+            SceneProp anchor = null;
+            for (SceneProp prop : props) if (id.equals(prop.id)) anchor = prop;
             if (anchor == null) throw new IllegalArgumentException("Bẫy thiếu vị trí " + scene + "/" + id);
             result[index++] = new PlatformHazard(id, anchor.x, anchor.y, definition.getFloat("halfWidth"), definition.getFloat("height"),
                 definition.getFloat("period"), definition.getFloat("warning"), definition.getFloat("active"), definition.getInt("damage"),
@@ -516,12 +516,12 @@ public final class PlatformerView implements Disposable {
 
     public JsonValue readyCompanion(String interaction) {
         if (interaction == null) return null;
-        Exploration.Prop prop = nearbyOpeningProp();
+        SceneProp prop = nearbyOpeningProp();
         return prop == null ? null : session.readyCompanion(prop.id, interaction, heroId());
     }
 
     public boolean completeCompanion(JsonValue quest, JsonValue choice, java.util.function.BooleanSupplier persist) {
-        Exploration.Prop prop = nearbyOpeningProp();
+        SceneProp prop = nearbyOpeningProp();
         if (prop == null) return false;
         PlatformSave before = snapshot();
         if (!session.completeCompanion(prop.id, prop.interaction, heroId(), quest, choice)) return false;
@@ -767,7 +767,7 @@ public final class PlatformerView implements Disposable {
                 clearPendingInput();
                 return;
             }
-            Exploration.Prop prop = nearbyOpeningProp();
+            SceneProp prop = nearbyOpeningProp();
             if (prop != null) {
                 switch (prop.interaction) {
                     case "talk_blacksmith": session.acceptQuest(); break;
@@ -823,11 +823,11 @@ public final class PlatformerView implements Disposable {
         return null;
     }
 
-    private Exploration.Prop nearbyOpeningProp() {
+    private SceneProp nearbyOpeningProp() {
         if (!motion.grounded() || encounter.health() == 0) return null;
-        Exploration.Prop nearest = null;
+        SceneProp nearest = null;
         float reach = INTERACTION_REACH;
-        for (Exploration.Prop prop : props) {
+        for (SceneProp prop : props) {
             if (prop.interaction == null || !propReady(prop)) continue;
             boolean available = camp ? "talk_blacksmith".equals(prop.interaction) && !session.questStarted()
                 || "rest".equals(prop.interaction) && session.canRestAtCamp()
@@ -858,7 +858,7 @@ public final class PlatformerView implements Disposable {
             && session.meetsGateRequirement(route.getString("target"), route.getString("requires"));
     }
 
-    private boolean propReady(Exploration.Prop prop) {
+    private boolean propReady(SceneProp prop) {
         if (prop.afterClear && !encounter.cleared()) return false;
         for (String flag : prop.requires) if (!session.hasFlag(flag)) return false;
         return true;
@@ -1057,7 +1057,7 @@ public final class PlatformerView implements Disposable {
                 ladderTile.ladderAt(batch, ladder.x, world.height - ladder.top - length * i, ladder.halfWidth * 2, length);
             }
         }
-        for (Exploration.Prop prop : props) {
+        for (SceneProp prop : props) {
             if (prop.afterClear && !encounter.cleared() || "collect_journal".equals(prop.interaction) && session.journalCollected()
                 || session.claimed(prop.id) && ("item.lore".equals(prop.asset) || "item.loot".equals(prop.asset)
                     || "clear_roots".equals(prop.interaction) || "break_cart".equals(prop.interaction))
@@ -1521,7 +1521,7 @@ public final class PlatformerView implements Disposable {
             return retryCheckpoint() == null ? campAction : controls.label(Action.RELOAD) + " · Thử lại tại chốt  |  " + campAction;
         }
         if (bounty != null) return canRetreatBounty() ? controls.label(Action.INTERACT) + " · Rút về Trại" : bounty.objective();
-        Exploration.Prop prop = nearbyOpeningProp();
+        SceneProp prop = nearbyOpeningProp();
         if (prop != null) {
             String action;
             switch (prop.interaction) {
@@ -1742,19 +1742,21 @@ public final class PlatformerView implements Disposable {
     }
 
     public static final class Resources implements Disposable {
-        private final R521Assets art = new R521Assets();
-        private final R5Assets baseArt = new R5Assets();
+        private final R521Assets art;
+        private final R5Assets baseArt;
         private final ForgeLighting lighting = new ForgeLighting();
         private final R5Audio audio;
         private final JsonValue baseData;
         private final JsonValue enemyBodies;
         private final PlatformSceneData scenes;
 
-        public Resources(R5Audio.Mix mix) {
+        public Resources(R5Assets baseArt, R5Audio.Mix mix) {
+            this.baseArt = baseArt;
+            art = new R521Assets(baseArt);
             JsonReader reader = new JsonReader();
-            baseData = reader.parse(Gdx.files.internal("exploration/scenes.json"));
-            enemyBodies = reader.parse(Gdx.files.internal("r521/enemy-bodies.json"));
-            scenes = new PlatformSceneData(reader.parse(Gdx.files.internal("r521/layouts.json")), baseArt.manifest().require("campaign"));
+            baseData = reader.parse(Gdx.files.internal("data/progression/rules.json"));
+            enemyBodies = reader.parse(Gdx.files.internal("data/combat/enemy-bodies.json"));
+            scenes = new PlatformSceneData(reader.parse(Gdx.files.internal("data/scenes/platform-layouts.json")), baseArt.manifest().require("campaign"));
             audio = new R5Audio(baseArt.manifest().require("audio"), mix);
         }
 
@@ -1789,7 +1791,6 @@ public final class PlatformerView implements Disposable {
             audio.dispose();
             lighting.dispose();
             art.dispose();
-            baseArt.dispose();
         }
     }
 }

@@ -1,0 +1,184 @@
+{
+  "boss.png": {
+    "original": "environments/backgrounds/boss.png",
+    "overlay": "environments/overlays/boss.png",
+    "originalPixels": [
+      1104,
+      621
+    ],
+    "pixels": [
+      276,
+      155
+    ],
+    "alpha": 0.33
+  },
+  "camp.png": {
+    "original": "environments/backgrounds/camp.png",
+    "overlay": "environments/overlays/camp.png",
+    "originalPixels": [
+      1104,
+      621
+    ],
+    "pixels": [
+      276,
+      155
+    ],
+    "alpha": 0.33
+  },
+  "city_street.png": {
+    "original": "environments/backgrounds/city_street.png",
+    "overlay": "environments/overlays/city_street.png",
+    "originalPixels": [
+      1104,
+      621
+    ],
+    "pixels": [
+      276,
+      155
+    ],
+    "alpha": 0.33
+  },
+  "dungeon.png": {
+    "original": "environments/backgrounds/dungeon.png",
+    "overlay": "environments/overlays/dungeon.png",
+    "originalPixels": [
+      1104,
+      621
+    ],
+    "pixels": [
+      276,
+      155
+    ],
+    "alpha": 0.33
+  },
+  "dungeon_vault.png": {
+    "original": "environments/backgrounds/dungeon_vault.png",
+    "overlay": "environments/overlays/dungeon_vault.png",
+    "originalPixels": [
+      1104,
+      621
+    ],
+    "pixels": [
+      276,
+      155
+    ],
+    "alpha": 0.33
+  },
+  "ember_core_chamber.png": {
+    "original": "environments/backgrounds/ember_core_chamber.png",
+    "overlay": "environments/overlays/ember_core_chamber.png",
+    "originalPixels": [
+      1104,
+      621
+    ],
+    "pixels": [
+      276,
+      155
+    ],
+    "alpha": 0.33
+  },
+  "forest_arena.png": {
+    "original": "environments/backgrounds/forest_arena.png",
+    "overlay": "environments/overlays/forest_arena.png",
+    "originalPixels": [
+      1104,
+      621
+    ],
+    "pixels": [
+      276,
+      155
+    ],
+    "alpha": 0.33
+  },
+  "forest_glasshouse.png": {
+    "original": "environments/backgrounds/forest_glasshouse.png",
+    "overlay": "environments/overlays/forest_glasshouse.png",
+    "originalPixels": [
+      1104,
+      621
+    ],
+    "pixels": [
+      276,
+      155
+    ],
+    "alpha": 0.33
+  },
+  "forest_path.png": {
+    "original": "environments/backgrounds/forest_path.png",
+    "overlay": "environments/overlays/forest_path.png",
+    "originalPixels": [
+      1104,
+      621
+    ],
+    "pixels": [
+      276,
+      155
+    ],
+    "alpha": 0.33
+  },
+  "last_forge_approach.png": {
+    "original": "environments/backgrounds/last_forge_approach.png",
+    "overlay": "environments/overlays/last_forge_approach.png",
+    "originalPixels": [
+      1104,
+      621
+    ],
+    "pixels": [
+      276,
+      155
+    ],
+    "alpha": 0.33
+  },
+  "memory_archive.png": {
+    "original": "environments/backgrounds/memory_archive.png",
+    "overlay": "environments/overlays/memory_archive.png",
+    "originalPixels": [
+      1104,
+      621
+    ],
+    "pixels": [
+      276,
+      155
+    ],
+    "alpha": 0.33
+  },
+  "mine_arena.png": {
+    "original": "environments/backgrounds/mine_arena.png",
+    "overlay": "environments/overlays/mine_arena.png",
+    "originalPixels": [
+      1104,
+      621
+    ],
+    "pixels": [
+      276,
+      155
+    ],
+    "alpha": 0.33
+  },
+  "mine_cooling.png": {
+    "original": "environments/backgrounds/mine_cooling.png",
+    "overlay": "environments/overlays/mine_cooling.png",
+    "originalPixels": [
+      1104,
+      621
+    ],
+    "pixels": [
+      276,
+      155
+    ],
+    "alpha": 0.33
+  },
+  "mine_path.png": {
+    "original": "environments/backgrounds/mine_path.png",
+    "overlay": "environments/overlays/mine_path.png",
+    "originalPixels": [
+      1104,
+      621
+    ],
+    "pixels": [
+      276,
+      155
+    ],
+    "alpha": 0.33
+  }
+}

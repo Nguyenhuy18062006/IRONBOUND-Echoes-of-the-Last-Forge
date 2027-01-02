@@ -1,7 +1,6 @@
 package gearsmith.game.assets;
 
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.Disposable;
@@ -11,8 +10,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 public final class R5Assets implements Disposable {
-    private final FileHandle root = Gdx.files.internal("r5");
-    private final JsonValue manifest = new JsonReader().parse(root.child("assets.json"));
+    public static final String CATALOG = "data/campaign.json";
+    private final JsonValue manifest = new JsonReader().parse(Gdx.files.internal(CATALOG));
     private final Map<String, Texture> textures = new HashMap<>();
     private final Map<JsonValue, Frame> frames = new HashMap<>();
 
@@ -54,12 +53,11 @@ public final class R5Assets implements Disposable {
         return manifest.require("groups").require(id);
     }
 
-    private Texture texture(String path) {
+    Texture texture(String path) {
         Texture texture = textures.get(path);
         if (texture == null) {
-            FileHandle file = root.child(path);
-            texture = new Texture(file);
-            Gdx.app.debug("IRONBOUND texture", file.path());
+            texture = new Texture(Gdx.files.internal(path));
+            Gdx.app.debug("IRONBOUND texture", path);
             texture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
             textures.put(path, texture);
         }

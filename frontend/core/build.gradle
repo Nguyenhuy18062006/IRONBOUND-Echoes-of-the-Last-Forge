@@ -7,7 +7,7 @@ dependencies {
 sourceSets {
     smoke {
         java.srcDir rootProject.file('tools')
-        java.include 'CombatSmoke.java', 'ForgeSmoke.java', 'R521ArtSmoke.java', 'R521MotionSmoke.java', 'R521CombatSmoke.java'
+        java.include 'CellarRun.java', 'CombatSmoke.java', 'ForgeSmoke.java', 'R521ArtSmoke.java', 'R521MotionSmoke.java', 'R521CombatSmoke.java'
         compileClasspath += sourceSets.main.output + configurations.compileClasspath
         runtimeClasspath += sourceSets.main.output + configurations.runtimeClasspath
     }

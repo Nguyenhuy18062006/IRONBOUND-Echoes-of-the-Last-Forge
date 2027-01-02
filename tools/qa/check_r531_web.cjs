@@ -174,7 +174,7 @@ with Image.open(sys.argv[1]) as screen:
         await delay(224);
         await shot(airWeapon + "-air");
         await event("keyUp", " ", "Space", 32);
-        assert.ok(received.some(url => url.includes("/r521/enemy-bodies-")), "Có dữ liệu thân địch trong Web");
+        assert.ok(received.some(url => url.includes("/data/combat/enemy-bodies-")), "Có dữ liệu thân địch trong Web");
         assert.notDeepEqual(fs.readFileSync(output + "/" + airWeapon + "-air.png"), fs.readFileSync(output + "/" + airWeapon + "-ground.png"));
         console.log("PASS WebGL chọn " + airWeapon + ", nhảy và nhả chuột");
     } else if (forgeReview && page.endsWith("dev.html")) {
@@ -651,7 +651,7 @@ with Image.open(sys.argv[1]) as screen:
         await delay(1200);
         const camp = await label("gate-camp");
         assert.ok(camp.includes("1") && distance(camp, dungeon) > 30, "F tại cửa Hầm phải về Trại");
-        assert.ok(received.some(url => url.includes("/r5/backgrounds/camp-")), "Đã tải nền Trại");
+        assert.ok(received.some(url => url.includes("/environments/backgrounds/camp-")), "Đã tải nền Trại");
         await key("d", "KeyD", 68, 275);
         await delay(160);
         await key("f", "KeyF", 70);
@@ -666,9 +666,9 @@ with Image.open(sys.argv[1]) as screen:
         assert.ok(distance(returned, camp) < distance(returned, dungeon), "F tại cửa Hầm về lại Trại");
         console.log("PASS WebGL qua cổng hai chiều bằng A/D và F");
     } else if (idleReview && page.endsWith("dev.html")) {
-        const idleSource = /\/idle532\/sprites\/smith_native-/;
-        const lightSource = /\/idle532\/light\/smith_native-/;
-        assert.equal(received.some(url => url.includes("/idle532/")), false, "Idle không được nạp trước ở menu");
+        const idleSource = /\/characters\/idle\/smith_native-/;
+        const lightSource = /\/lighting\/idle\/smith_native-/;
+        assert.equal(received.some(url => url.includes("/characters/idle/") || url.includes("/lighting/idle/")), false, "Idle không được nạp trước ở menu");
         const waitAsset = async pattern => {
             for (let i = 0; i < 48 && !received.some(url => pattern.test(url)); ++i) await delay(180);
             assert.equal(received.some(url => pattern.test(url)), true, `Thiếu request lazy ${pattern}`);

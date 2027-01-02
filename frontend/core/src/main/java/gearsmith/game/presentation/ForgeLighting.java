@@ -22,7 +22,7 @@ public final class ForgeLighting implements Disposable {
     }
 
     private static ShaderProgram compile(String fragment) {
-        String folder = "r53/shaders/";
+        String folder = "lighting/shaders/";
         try {
             ShaderProgram shader = new ShaderProgram(Gdx.files.internal(folder + "sprite.vert"),
                 Gdx.files.internal(folder + fragment));

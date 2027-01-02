@@ -8,7 +8,7 @@ Hành trình tiếp tục qua Khu rừng biết thở, Mỏ lửa vĩnh cửu, T
 
 ## Cảnh và nhiệm vụ canonical
 
-Các ID dưới đây đối chiếu giữa `IRONBOUND_Cot_Truyen_Game.docx`, `R5_NARRATIVE_IMPLEMENTATION.md` và manifest từng chương. Dữ liệu runtime ở `frontend/assets/r5/assets.json`. Nguồn và thứ tự ưu tiên ở [hợp đồng R5](R5_MASTER_CHECKLIST.md).
+Các ID dưới đây đối chiếu giữa `IRONBOUND_Cot_Truyen_Game.docx`, `R5_NARRATIVE_IMPLEMENTATION.md` và manifest từng chương. Dữ liệu runtime ở `frontend/assets/data/campaign.json`. Nguồn và thứ tự ưu tiên ở [hợp đồng R5](R5_MASTER_CHECKLIST.md).
 
 | Chặng | ID cảnh | Cờ hoặc sự kiện đưa tuyến chính đi tiếp |
 | --- | --- | --- |

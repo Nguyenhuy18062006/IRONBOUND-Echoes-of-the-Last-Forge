@@ -78,4 +78,6 @@ Công nghệ backend và deployment theo [ROADMAP.md](ROADMAP.md).
 - [x] Nối ba nhiệm vụ cá nhân và các trang hậu truyện tương ứng, kiểm giao dịch thưởng một lần.
 - [x] Chuẩn hóa Chơi mới/Tiếp tục mặc định trên Desktop và Web, kiểm chuyển lưu R5 và giữ tệp nguồn.
 - [x] Vẽ thẻ tải thật khi mở chương, kiểm lượt ghé lại trên Desktop và Continue trên Web.
+- [x] Hợp nhất payload runtime theo chức năng và chuyển cả hai launcher sang bootstrap platformer. Kiểm 323 asset trong JAR/Web, Chơi mới/Tiếp tục và chuyển save R5 trên hai nền tảng. Xem [checkpoint M6](PROGRESS.md#m6--hợp-nhất-runtime-platformer).
+- [ ] Kiểm bộ đóng gói backend sau khi tải được phụ thuộc Spring Boot. Đã kiểm tác vụ chép Web standalone và chế độ API riêng.
 - [ ] Nhập bộ tranh loading đã duyệt, nghiệm thu đủ bốn lớp, âm thanh và bản đóng gói phát hành.

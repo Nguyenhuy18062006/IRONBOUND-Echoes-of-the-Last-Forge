@@ -14,17 +14,12 @@ import java.util.Map;
 final class R5SceneArt {
     private static final String SMITH = "hero.smith/native";
     private static final String RAT = "enemy.rat";
-    private static final String VFX = "vfx.combat";
     private final R5Assets assets;
     private final Texture shadow;
     private final int height;
     private final float heroHeight, heroScale, ratScale;
     private final Map<String, Float> enemyScales = new HashMap<>();
     private final String hero;
-
-    R5SceneArt(R5Assets assets, int height, String heroId) {
-        this(assets, height, heroId, 82);
-    }
 
     R5SceneArt(R5Assets assets, int height, String heroId, float heroHeight) {
         this.assets = assets;
@@ -49,47 +44,13 @@ final class R5SceneArt {
         shadow.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
     }
 
-    void preload(Exploration.Room room) {
-        assets.picture("backgrounds", room.background);
-        for (Exploration.Prop prop : room.props) {
-            if (!paintedInCamp(prop, prop.cell)) propFrame(prop, prop.cell);
-        }
-        if ("camp".equals(room.id)) assets.cell("prop.gate", "closed");
-        layerFrame(room.id, "foreground");
-        layerFrame(room.id, "atmosphere");
-    }
-
-    void background(SpriteBatch batch, Exploration.Room room, int width) {
-        batch.draw(assets.picture("backgrounds", room.background), 0, 0, width, height);
-    }
-
-    void foreground(SpriteBatch batch, String room) {
-        layerFrame(room, "foreground").fit(batch, 8, -2, 178, 40, true);
-    }
-
-    void atmosphere(SpriteBatch batch, String room, int width, float time) {
-        batch.setColor(1, 1, 1, 0.28f);
-        float drift = (float) Math.sin(time * 0.32f) * 14;
-        layerFrame(room, "atmosphere").fit(batch, width * 0.14f + drift, height * 0.42f, 340, 160, false);
-        batch.setColor(Color.WHITE);
-    }
-
-    private R5Assets.Frame layerFrame(String room, String layer) {
-        JsonValue binding = assets.manifest().require("scenes").require(room).require("layerPlan").require(layer);
-        return assets.cell(binding.getString("assetId"), binding.getString("cell"));
-    }
-
-    private R5Assets.Frame propFrame(Exploration.Prop prop, String cell) {
+    private R5Assets.Frame propFrame(SceneProp prop, String cell) {
         JsonValue binding = assets.manifest().require("npcBindings").get(prop.asset);
         if (binding != null) return assets.frame(assets.action(binding.getString("group"), binding.getString("action")), 0);
         return assets.cell(prop.asset, cell == null ? "cell_0" : cell);
     }
 
-    void prop(SpriteBatch batch, Exploration.Prop prop, String cell) {
-        prop(batch, prop, cell, 77);
-    }
-
-    void prop(SpriteBatch batch, Exploration.Prop prop, String cell, float npcHeight) {
+    void prop(SpriteBatch batch, SceneProp prop, String cell, float npcHeight) {
         if (paintedInCamp(prop, cell)) return;
         R5Assets.Frame frame = propFrame(prop, cell);
         float target;
@@ -108,15 +69,7 @@ final class R5SceneArt {
         frame.drawAt(batch, prop.x, height - prop.y, frame.scaleForHeight(target), false);
     }
 
-    void trainingTarget(SpriteBatch batch, float x, float y, boolean ranged, boolean hit) {
-        R5Assets.Frame frame = assets.cell(OpeningTutorial.TARGET_ID, ranged ? "archery_target" : hit ? "dummy_marked" : "dummy");
-        shadow(batch, x, y, 30, 10);
-        if (hit) batch.setColor(1, 0.81f, 0.58f, 1);
-        frame.drawAt(batch, x, height - y, frame.scaleForHeight(52), false);
-        batch.setColor(Color.WHITE);
-    }
-
-    private static boolean paintedInCamp(Exploration.Prop prop, String cell) {
+    private static boolean paintedInCamp(SceneProp prop, String cell) {
         return "prop.forge".equals(prop.asset) || "prop.merchant_stall".equals(prop.asset)
             || ("prop.gate".equals(prop.asset) && "open".equals(cell));
     }
@@ -225,42 +178,6 @@ final class R5SceneArt {
             scale = cached;
         }
         clip(batch, asset, animation, x, y, facing, progress, ticks, scale);
-    }
-
-    void emberCore(SpriteBatch batch, String cell) {
-        assets.cell("prop.ember_core", cell).fit(batch, 256, height - 180, 112, 112, false);
-    }
-
-    void effect(SpriteBatch batch, String animation, float x, float y, int facing, float progress, int ticks) {
-        clip(batch, VFX, animation, x, y, facing, progress, ticks, 0.24f);
-    }
-
-    void dodgeTrail(SpriteBatch batch, Texture pixel, String school, Exploration state, float progress) {
-        float x0 = state.dodgeOriginX(), y0 = state.dodgeOriginY();
-        float dx = state.dodgeEndX() - x0, dy = state.dodgeEndY() - y0;
-        JsonValue clip = assets.action(VFX, "dodge_dust");
-        int frames = clip.require("frames").size;
-        R5Assets.Frame dust = assets.frame(clip, Math.min(frames - 1, (int) (frames * progress)));
-        float fade = 1 - progress;
-        batch.setColor(1, 0.86f, 0.65f, fade);
-        dust.drawAt(batch, x0, height - y0, dust.scaleForHeight(32), dx < 0);
-        if (dx * dx + dy * dy > 18 * 18) {
-            batch.setColor(0.65f, 0.81f, 1, 0.31f * fade);
-            hero(batch, school, "dodge", x0 + dx * 0.22f, y0 + dy * 0.22f, state.dodgeFacing(), 0.15f, 0);
-            batch.setColor(0.88f, 0.93f, 1, 0.53f * fade);
-            hero(batch, school, "dodge", x0 + dx * 0.53f, y0 + dy * 0.53f, state.dodgeFacing(), 0.38f, 0);
-            float length = (float) Math.sqrt(dx * dx + dy * dy);
-            float angle = (float) Math.toDegrees(Math.atan2(-dy, dx));
-            batch.setColor(1, 0.80f, 0.53f, 0.87f * fade);
-            batch.draw(pixel, x0, height - y0 + 11, 0, 0, length * 0.78f, 3,
-                1, 1, angle, 0, 0, 1, 1, false, false);
-            batch.setColor(0.83f, 0.91f, 1, 0.80f * fade);
-            batch.draw(pixel, x0 + dx * 0.09f, height - y0 - dy * 0.09f + 24, 0, 0, length * 0.56f, 2,
-                1, 1, angle, 0, 0, 1, 1, false, false);
-            batch.draw(pixel, x0 + dx * 0.23f, height - y0 - dy * 0.23f + 33, 0, 0, length * 0.29f, 1,
-                1, 1, angle, 0, 0, 1, 1, false, false);
-        }
-        batch.setColor(Color.WHITE);
     }
 
     void projectile(SpriteBatch batch, String school, float x, float y, float direction) {

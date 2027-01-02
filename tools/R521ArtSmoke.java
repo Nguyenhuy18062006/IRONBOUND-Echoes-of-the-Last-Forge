@@ -11,15 +11,15 @@ import java.util.TreeSet;
 
 public final class R521ArtSmoke {
     public static void main(String[] args) throws Exception {
-        FileHandle root = new FileHandle("frontend/assets/r521");
+        FileHandle root = new FileHandle("frontend/assets/data/presentation/base");
         JsonReader reader = new JsonReader();
         if (args.length > 0 && "--audit-projectile-sockets".equals(args[0])) {
-            auditProjectileSockets(root, new FileHandle("frontend/assets/r522"), new FileHandle("frontend/assets/r53"));
+            auditProjectileSockets(root, new FileHandle("frontend/assets/data/presentation/combat"), new FileHandle("frontend/assets/data/presentation/lighting"));
             return;
         }
         JsonValue manifest = reader.parse(root.child("art.json"));
         JsonValue assets = manifest.require("assets");
-        FileHandle expansion = new FileHandle("frontend/assets/r522");
+        FileHandle expansion = new FileHandle("frontend/assets/data/presentation/combat");
         JsonValue expansionAssets = reader.parse(expansion.child("art.json")).require("assets");
         R521Assets runtime = new R521Assets(root, expansion);
         for (String hero : new String[] {"smith", "runebound", "rogue", "gadgeteer"}) {
@@ -186,7 +186,7 @@ public final class R521ArtSmoke {
     }
 
     private static void checkR53(FileHandle root, FileHandle expansion, JsonReader reader) {
-        FileHandle pack = new FileHandle("frontend/assets/r53");
+        FileHandle pack = new FileHandle("frontend/assets/data/presentation/lighting");
         R521Assets art = new R521Assets(root, expansion, pack);
         JsonValue sync = reader.parse(pack.child("bindings.json")).require("sync");
         for (String hero : new String[] {"smith", "runebound", "rogue", "gadgeteer"}) {
@@ -254,7 +254,7 @@ public final class R521ArtSmoke {
     }
 
     private static void checkR532(FileHandle root, FileHandle expansion, JsonReader reader) {
-        FileHandle pack = new FileHandle("frontend/assets/r53");
+        FileHandle pack = new FileHandle("frontend/assets/data/presentation/lighting");
         R521Assets art = new R521Assets(root, expansion, pack);
         JsonValue assets = reader.parse(pack.child("art.json")).require("assets");
         JsonValue materials = reader.parse(pack.child("materials.json"));

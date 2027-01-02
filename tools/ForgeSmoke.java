@@ -10,7 +10,7 @@ import java.util.Random;
 
 public final class ForgeSmoke {
     public static void main(String[] args) {
-        JsonValue campaign = new JsonReader().parse(new FileHandle("frontend/assets/r5/assets.json")).require("campaign");
+        JsonValue campaign = new JsonReader().parse(new FileHandle("frontend/assets/data/campaign.json")).require("campaign");
         Map<String, Integer> wallet = new HashMap<>();
         wallet.put("forge_hammer", 1);
         wallet.put("scrap", 40);

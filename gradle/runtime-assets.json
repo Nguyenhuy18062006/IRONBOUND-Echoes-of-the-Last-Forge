@@ -2,13 +2,18 @@
   "trees": [
     "audio",
     "fonts",
-    "r5",
-    "r521",
-    "r522",
-    "r53",
-    "exploration/licenses"
+    "bosses/atlases",
+    "characters/atlases",
+    "characters/idle",
+    "cinematics",
+    "data",
+    "effects/atlases",
+    "enemies/atlases",
+    "environments",
+    "items/atlases",
+    "lighting",
+    "ui",
+    "weapons"
   ],
-  "files": [
-    "exploration/scenes.json"
-  ]
+  "files": []
 }

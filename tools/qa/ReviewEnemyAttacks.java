@@ -17,8 +17,8 @@ import java.util.Set;
 /** Kiểm đòn chính/phụ và các phase từ manifest trong một phòng mô phỏng cô lập. */
 public final class ReviewEnemyAttacks {
     private static final JsonReader JSON = new JsonReader();
-    private static final JsonValue BASE = JSON.parse(new FileHandle("frontend/assets/exploration/scenes.json"));
-    private static final JsonValue DATA = JSON.parse(new FileHandle("frontend/assets/r5/assets.json"));
+    private static final JsonValue BASE = JSON.parse(new FileHandle("frontend/assets/data/progression/rules.json"));
+    private static final JsonValue DATA = JSON.parse(new FileHandle("frontend/assets/data/campaign.json"));
     private static final JsonValue CAMPAIGN = DATA.require("campaign");
     private static final float FLOOR = 610;
 

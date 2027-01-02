@@ -33,16 +33,14 @@ Tư liệu trước đây nằm tại `frontend/art-source/GEARSMITH Pixel Art A
 
 ## Runtime đang dùng
 
-| Đường dẫn dưới `frontend/assets` | Kích thước | Vai trò |
-| --- | --- | --- |
-| `characters/smith-motion.png` | 384×108 RGBA | Atlas prototype F2, ô 32×36, 12 cột và 3 góc nhìn. `DeveloperRoom` dùng khi chạy shell thử nghiệm React/GWT. |
-| `maps/forge-floor.png` | 672×400 RGB | Sàn và tường phòng hầm rèn, hiển thị gấp đôi. |
-| `props/forge-props.png` | 144×40 RGBA | Đe, xe quặng, thùng dụng cụ, ô 48×40. |
-| `enemies/beetle.png` | 87×59 RGBA | Bọ từ tư liệu nguồn, dùng bản đã cắt. |
-| `items/gold.png`, `items/potion.png` | 32×24, 22×32 RGBA | Chiến lợi phẩm. |
-| `effects/light.png` | 80×80 RGBA | Ánh lò, bóng và hiệu ứng đánh. |
+| Đường dẫn dưới `frontend/assets` | Vai trò |
+| --- | --- |
+| `data/campaign.json`, `data/progression`, `data/scenes`, `data/combat` | Danh mục chiến dịch, luật RPG, hình học phòng và profile địch. |
+| `data/presentation`, `lighting` | Atlas metadata, binding, shader và bản đồ ánh sáng. |
+| `characters`, `weapons`, `enemies`, `bosses`, `effects`, `items` | Sprite, hiệu ứng và icon theo chức năng. |
+| `environments`, `cinematics`, `ui`, `fonts`, `audio` | Bối cảnh, thẻ cảnh phim, giao diện, font và âm thanh. |
 
-Tạo thư mục `bosses`, `weapons`, `equipment`, `runes`, `tilesets`, `backgrounds`, `npc`, `ui`, `audio` và `fonts` khi có tệp runtime thực tế. Dùng tên tiếng Anh chữ thường với dấu gạch nối.
+`gradle/runtime-assets.json` là danh mục phát hành. Dùng `tools/check_runtime_assets.py` sau khi build để đối chiếu byte giữa nguồn, JAR Desktop và manifest Web. Ảnh prototype F2 và sprite R4 còn trong cây làm việc thuộc lượt rà caller của công cụ lịch sử.
 
 ## Đặc tả bổ sung cho MVP
 

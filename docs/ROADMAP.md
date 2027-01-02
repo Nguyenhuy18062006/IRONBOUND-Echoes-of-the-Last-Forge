@@ -12,6 +12,6 @@
 | 8. Tiến trình local | Save/Load, checkpoint và tử trận | Save giao dịch bảo toàn tiến trình, loot một lần và chi phí rèn |
 | 9. Phát hành chơi đơn | Playtest, cân bằng và tối ưu Web/Desktop | Bốn lớp hoàn thành chiến dịch solo, báo cáo build và chơi thực tế |
 
-MVP ưu tiên Trại Tro Tàn và Chương I. Windows Desktop là nền tảng chính. Web/GWT dùng chung gameplay để kiểm tra tính tương thích. Các thử nghiệm React/Vite và Spring Boot/H2 được giữ lại. Xác thực, MySQL, lobby và co-op 1–4 người thuộc giai đoạn online sau chơi đơn. Docker, Nginx, HTTPS và CI thuộc giai đoạn deployment.
+MVP ưu tiên Trại Tro Tàn và Chương I. Windows Desktop là nền tảng chính. Web/GWT dùng chung gameplay. Spring Boot/H2 giữ API thử nghiệm. Xác thực, MySQL, lobby và co-op 1–4 người thuộc giai đoạn online sau chơi đơn. Docker, Nginx, HTTPS và CI thuộc giai đoạn deployment.
 
 Chiến dịch platformer phát triển từng chương và dùng chung core cho Desktop và Web. Đối chiếu mốc triển khai và bằng chứng tại [tiến độ hiện hành](PROGRESS.md). Phạm vi chơi đơn cho phép chọn một trong bốn lớp. Ba nhiệm vụ cá nhân vẫn là nhánh truyện tùy chọn.
